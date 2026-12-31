@@ -1,10 +1,10 @@
 # AGENTS.md — Jarvis contribution contract
 
-Read [PROJECT.md](PROJECT.md), [ROADMAP.md](ROADMAP.md), [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY_PRIVACY.md](SECURITY_PRIVACY.md), and the relevant subsystem specification before changing anything. The documentation is the source of intended behavior; it does not imply implementation is complete.
+Read [CODING_PROMPT.md](CODING_PROMPT.md), [EXECUTION_PLAN.md](EXECUTION_PLAN.md), [PROGRESS.md](PROGRESS.md), [API_ACCESS.md](API_ACCESS.md), [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), [PROJECT.md](PROJECT.md), [ROADMAP.md](ROADMAP.md), [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY_PRIVACY.md](SECURITY_PRIVACY.md), and the relevant subsystem specification before changing anything. The documentation is the source of intended behavior; it does not imply implementation is complete.
 
 ## Working agreement
 - Start by checking the repository and current branch. Do not overwrite user changes.
-- Implement small vertical slices by backlog ID. Update acceptance criteria, test results and status in BACKLOG.md.
+- Implement small vertical slices by backlog ID. Update acceptance criteria, test results and status in BACKLOG.md and PROGRESS.md.
 - Keep the system modular, usable on a 2 GiB VPS, and simple to run locally.
 - Use Python/FastAPI, React/TypeScript and SQLite as the initial stack. Avoid introducing services without documenting their resource and maintenance costs.
 - Model and provider IDs must be configuration, not hard-coded throughout the application. Use a deterministic mock provider for CI.

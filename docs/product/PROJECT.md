@@ -14,25 +14,25 @@ Jarvis is a private personal assistant that understands goals, maintains memory,
 ## Specification map
 | Document | Purpose |
 |---|---|
-| [EXECUTION_PLAN.md](EXECUTION_PLAN.md) | Detailed sprint-by-sprint execution playbook |
-| [CODING_PROMPT.md](CODING_PROMPT.md) | Copy-ready coding agent bootstrap |
-| [PROGRESS.md](PROGRESS.md) | Current implementation status and evidence log |
-| [API_ACCESS.md](API_ACCESS.md) | Verified free-tier quotas and actual API smoke-test gate |
-| [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) | Explicit visual design system and layout |
+| [EXECUTION_PLAN.md](../planning/EXECUTION_PLAN.md) | Detailed sprint-by-sprint execution playbook |
+| [CODING_PROMPT.md](../../CODING_PROMPT.md) | Copy-ready coding agent bootstrap |
+| [PROGRESS.md](../planning/PROGRESS.md) | Current implementation status and evidence log |
+| [API_ACCESS.md](../ai/API_ACCESS.md) | Verified free-tier quotas and actual API smoke-test gate |
+| [DESIGN_SYSTEM.md](../design/DESIGN_SYSTEM.md) | Explicit visual design system and layout |
 | [PRODUCT.md](PRODUCT.md) | Features, user stories, priority, success criteria |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Components, boundaries, event flow and repository layout |
-| [MODEL_ROUTER.md](MODEL_ROUTER.md) | Gemini, Live, local fallback, quotas and evaluation |
-| [TELEGRAM_VOICE.md](TELEGRAM_VOICE.md) | Bot messaging and native call proof of concept |
-| [SKILLS_AUTOMATION.md](SKILLS_AUTOMATION.md) | Skills, mission planner, persistent scheduler, desktop agent |
-| [DATA_API.md](DATA_API.md) | Data model, REST contracts, events and state machine |
-| [UX_UI.md](UX_UI.md) | Interface, states, accessibility and flows |
-| [SECURITY_PRIVACY.md](SECURITY_PRIVACY.md) | Threat model, approvals, secrets, privacy |
-| [DEPLOYMENT.md](DEPLOYMENT.md) | Local/VPS deployment and practical operating constraints |
-| [TESTING.md](TESTING.md) | Verification plan and release gates |
-| [ROADMAP.md](ROADMAP.md) | Milestones, dependencies and definition of done |
-| [BACKLOG.md](BACKLOG.md) | Ordered implementation work with IDs and acceptance criteria |
-| [DECISIONS.md](DECISIONS.md) | Agreed decisions, open questions, research sources |
-| [AGENTS.md](AGENTS.md) | Instructions for all coding agents |
+| [ARCHITECTURE.md](../architecture/ARCHITECTURE.md) | Components, boundaries, event flow and repository layout |
+| [MODEL_ROUTER.md](../ai/MODEL_ROUTER.md) | Gemini, Live, local fallback, quotas and evaluation |
+| [TELEGRAM_VOICE.md](../integrations/TELEGRAM_VOICE.md) | Bot messaging and native call proof of concept |
+| [SKILLS_AUTOMATION.md](../integrations/SKILLS_AUTOMATION.md) | Skills, mission planner, persistent scheduler, desktop agent |
+| [DATA_API.md](../architecture/DATA_API.md) | Data model, REST contracts, events and state machine |
+| [UX_UI.md](../design/UX_UI.md) | Interface, states, accessibility and flows |
+| [SECURITY_PRIVACY.md](../operations/SECURITY_PRIVACY.md) | Threat model, approvals, secrets, privacy |
+| [DEPLOYMENT.md](../operations/DEPLOYMENT.md) | Local/VPS deployment and practical operating constraints |
+| [TESTING.md](../operations/TESTING.md) | Verification plan and release gates |
+| [ROADMAP.md](../planning/ROADMAP.md) | Milestones, dependencies and definition of done |
+| [BACKLOG.md](../planning/BACKLOG.md) | Ordered implementation work with IDs and acceptance criteria |
+| [DECISIONS.md](../architecture/DECISIONS.md) | Agreed decisions, open questions, research sources |
+| [AGENTS.md](../../AGENTS.md) | Instructions for all coding agents |
 
 ## V1 target demonstration
 Owner asks in Darija, French or English: “Jarvis, tomorrow at 09:00 remind me to check applications and prepare a summary.” Jarvis confirms the schedule in local time, persists the job, runs it after a service restart (even with PC offline), reads only authorized sources, and sends a factual result or clear limitation through Telegram. The dashboard shows the job and delivery status. No unapproved external communications or false completion.

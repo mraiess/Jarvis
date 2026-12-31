@@ -1,0 +1,35 @@
+# Telegram and real-time voice
+
+## Two distinct integrations
+1. **Bot channel**: official Bot API for owner messages, voice notes, attachments, reminders and approval buttons. Use owner numeric ID allowlist, long polling initially (no inbound public webhook required); verify callback ownership, deduplicate update IDs.
+2. **Native call adapter**: Telegram client account registered separately from owner's own Telegram account, with an authorized phone number. A bot account cannot use phone.requestCall/phone.acceptCall. No third-party number purchases or account changes by default.
+
+Research: [Telegram request call](https://core.telegram.org/method/phone.requestCall), [accept call](https://core.telegram.org/method/phone.acceptCall), [call architecture](https://core.telegram.org/api/calls), [Telegram API ID](https://core.telegram.org/api/obtaining_api_id/), [API terms](https://core.telegram.org/api/terms), [NTgCalls](https://github.com/pytgcalls/ntgcalls), [PyTgCalls private P2P example](https://github.com/pytgcalls/pytgcalls/blob/master/example/p2p_example/example_p2p.py). Private call support is documented, not yet validated on our devices. No guarantees of availability.
+
+## Prerequisites
+Owner authorizes account and completes login securely on device. Use separate dedicated client identity and legitimate number; no personal client session sharing. Register API ID/hash; keep API credential and session encrypted/permission-restricted outside Git. OTP and two-factor auth entered interactively and never logged. Pin compatible library versions after test; check official terms and account privacy settings. Only owner can call/receive calls, no bulk or unsolicited call behavior.
+
+## Media pipeline
+```
+Owner Telegram native call
+   <-> MTProto signaling + PyTgCalls/NTgCalls media
+   <-> PCM frame adapter (sample-rate conversion, VAD, buffering)
+   <-> Gemini Live eligible speech-to-speech session
+   <-> Jarvis context + policy-controlled tools
+```
+TTS/STT fallback can use separately configured providers or local PC; never substitute a recording for live response. Use audio format negotiation per actual library/API, normalize PCM and handle jitter/overruns. Stream both directions; implement turn interruption/barge-in, echo cancellation as needed, flush playback queues on cancellation. Terminate both sessions on either-party hangup, timeout or disconnect. Do not keep microphone active after call.
+
+## Call lifecycle
+Idle → ringing inbound/outbound → accepted → connecting → connected → ending → ended; rejected/busy/timeout/provider failure are terminal states with reason. Cap one concurrent call. Reject non-owner before processing media. Outbound call only on a user request or explicit opted-in reminder rule; quiet hours, cooldown, one attempt, no repeated dialing. Show upcoming rule and provide disable/stop.
+
+## Proof-of-concept gates (before full integration)
+- Separate authorized identity, Linux x86_64 installation with pinned version, no secrets committed.
+- Make test native outbound call to owner; accept and hang up on phone.
+- Owner makes inbound call; adapter accepts only allowlisted caller.
+- Verify two-way audio (not just a connected status) using short generated test tone or spoken fixture, owner consent. No recordings unless opted in; delete fixture captures.
+- Integrate Gemini Live and demonstrate two-way speech, interruption, hangup, reconnect and clean teardown.
+- Measure memory, CPU, latency, network stability and quota on t3.small. Test iOS/Android/desktop client where owner has them. Reject unauthorized or repeated calls, test mock incoming update and quiet hours.
+- Document observed limitations. If native calls fail, continue bot voice notes and optional HTTPS Mini App voice session with explicit notification invitation. Do not imply that notification is an actual native call.
+
+## Bot commands
+/start (owner enrollment), /help, /status, /tasks, /remind, /cancel, /call (when enabled), /pause, /resume. Natural language also supported; confirmation for external actions and call settings. Keep HTML/Markdown escaped and file limits enforced.

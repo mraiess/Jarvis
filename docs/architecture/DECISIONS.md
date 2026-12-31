@@ -17,7 +17,7 @@ Date: 2026-12-31. This log distinguishes decisions from untested proposals and o
 - ADR-010: Dark minimal command center, cyan accent, accessible and responsive.
 
 ## Open decisions / prerequisites
-- Actual Google AI Studio inference and Live smoke tests; existing Free tier/quota dashboard verified and two keys exist in account, no key resides in repo; no billing authorization. See API_ACCESS.md.
+- Actual Google AI Studio inference and Live smoke tests; existing Free tier/quota dashboard verified and two keys exist in account, no key resides in repo; no billing authorization. See docs/ai/API_ACCESS.md.
 - Dedicated Telegram identity/second number, owner allowlist, consent and safe ringing windows; feasibility of P2P tests.
 - Voice language/personality (Darija recognition and pace benchmark; prefer natural, dry voice).
 - Dashboard access method (private tunnel/HTTPS domain), auth choice, backup destination, retention policy.

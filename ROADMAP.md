@@ -3,7 +3,7 @@
 Status legend: [ ] planned, [~] in progress, [x] verified complete. Only planning docs completed after publication. No code/deployment yet.
 
 ## M0 — Specification and project hygiene
-- [ ] Publish complete Markdown specification and review decisions.
+- [x] Publish complete Markdown specification; decisions documented for implementation review.
 - [ ] Confirm demo scope and missing real-world credentials (no secret in repo).
 - [ ] Prepare repository structure, .gitignore, .env.example and CI in subsequent coding phase.
 Gate: docs-only repo contains requirements and acceptance criteria; user chooses when to begin coding.

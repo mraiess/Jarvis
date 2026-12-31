@@ -4,7 +4,7 @@ Date: 2026-12-31. This log distinguishes decisions from untested proposals and o
 
 ## Accepted
 - ADR-001: Jarvis is hybrid (voice, chat, automation, PC/VPS, real-time calls). Private single-owner project.
-- ADR-002: Gemini primary cloud intelligence for V1. Use eligible free tier; no autonomous paid upgrades. Optional local model postponed, architecture still provider-agnostic.
+- ADR-002: Gemini primary cloud intelligence for V1: Flash-Lite default and Flash for complex reasoning. AI Studio existing project Free tier and quota dashboard verified on 2026-12-31; actual inference not tested. Use eligible free tier; no autonomous paid upgrades. Optional local model postponed, architecture still provider-agnostic.
 - ADR-003: Telegram is the mobile interface. Owner wants genuine inbound/outbound calls. Standard bot cannot make native private calls; dedicated legitimate account and P2P adapter are the candidate path, conditional on proof.
 - ADR-004: Existing 2 GiB Ubuntu VPS hosts core and scheduler. PC/GPU optional for heavy local tasks; no claim of control when PC off.
 - ADR-005: Documentation-first, only Markdown now. Code later after owner direction.
@@ -17,7 +17,7 @@ Date: 2026-12-31. This log distinguishes decisions from untested proposals and o
 - ADR-010: Dark minimal command center, cyan accent, accessible and responsive.
 
 ## Open decisions / prerequisites
-- Actual Google AI Studio account plan/free-model availability, quota and key setup; no key exists in repo; no billing authorization.
+- Actual Google AI Studio inference and Live smoke tests; existing Free tier/quota dashboard verified and two keys exist in account, no key resides in repo; no billing authorization. See API_ACCESS.md.
 - Dedicated Telegram identity/second number, owner allowlist, consent and safe ringing windows; feasibility of P2P tests.
 - Voice language/personality (Darija recognition and pace benchmark; prefer natural, dry voice).
 - Dashboard access method (private tunnel/HTTPS domain), auth choice, backup destination, retention policy.

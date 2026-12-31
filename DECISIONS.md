@@ -1,0 +1,35 @@
+# Decision log
+
+Date: 2026-12-31. This log distinguishes decisions from untested proposals and open items.
+
+## Accepted
+- ADR-001: Jarvis is hybrid (voice, chat, automation, PC/VPS, real-time calls). Private single-owner project.
+- ADR-002: Gemini primary cloud intelligence for V1. Use eligible free tier; no autonomous paid upgrades. Optional local model postponed, architecture still provider-agnostic.
+- ADR-003: Telegram is the mobile interface. Owner wants genuine inbound/outbound calls. Standard bot cannot make native private calls; dedicated legitimate account and P2P adapter are the candidate path, conditional on proof.
+- ADR-004: Existing 2 GiB Ubuntu VPS hosts core and scheduler. PC/GPU optional for heavy local tasks; no claim of control when PC off.
+- ADR-005: Documentation-first, only Markdown now. Code later after owner direction.
+- ADR-006: Secure scoped skills, human approval for consequential actions, audit and emergency stop. No unrestricted shell, external action or paid service by default.
+
+## Proposed (validate during implementation)
+- ADR-007: React/TypeScript/Vite, Python/FastAPI/SQLite/Docker Compose, event stream, small core + worker. Prefer simplicity and measure resource usage. Revisit storage if concurrency warrants.
+- ADR-008: Separate bot adapter, native call worker, desktop connector, and configurable model router. Long polling initially; outbound paired PC connection.
+- ADR-009: Native voice path PyTgCalls + NTgCalls + Gemini Live. Check actual versions, API quota, sample formats, bidirectional compatibility and authorizations before calling feature complete.
+- ADR-010: Dark minimal command center, cyan accent, accessible and responsive.
+
+## Open decisions / prerequisites
+- Actual Google AI Studio account plan/free-model availability, quota and key setup; no key exists in repo; no billing authorization.
+- Dedicated Telegram identity/second number, owner allowlist, consent and safe ringing windows; feasibility of P2P tests.
+- Voice language/personality (Darija recognition and pace benchmark; prefer natural, dry voice).
+- Dashboard access method (private tunnel/HTTPS domain), auth choice, backup destination, retention policy.
+- Which read-only integration first beyond bot; account scope and project targets.
+- Local agent platforms/support: Linux initially likely, Windows later; tool allowlist and directory permissions.
+- Budget: no new fees by default; AWS credit exhaustion/migration contingency.
+- Project visual identity beyond Jarvis working name, branding/licensing if ever distributed publicly.
+
+## Primary reference links
+- [Google Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing), [billing setup](https://ai.google.dev/gemini-api/docs/billing), [Gemini Live API](https://ai.google.dev/gemini-api/docs/live).
+- [Telegram Bot API](https://core.telegram.org/bots/api), [phone.requestCall](https://core.telegram.org/method/phone.requestCall), [phone.acceptCall](https://core.telegram.org/method/phone.acceptCall), [calls overview](https://core.telegram.org/api/calls), [API terms](https://core.telegram.org/api/terms).
+- [NTgCalls](https://github.com/pytgcalls/ntgcalls), [PyTgCalls private P2P example](https://github.com/pytgcalls/pytgcalls/blob/master/example/p2p_example/example_p2p.py).
+- [Ollama Qwen3](https://ollama.com/library/qwen3).
+
+Re-check current provider docs before implementation; specs describe intended architecture, not tested behavior.

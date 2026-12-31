@@ -6,7 +6,7 @@ Jarvis is a private personal assistant that understands goals, maintains memory,
 
 ## Agreed direction
 - Hybrid voice + text + autonomous task assistant, with a futuristic but practical command center.
-- Gemini is the primary AI for V1; Gemini Live is a candidate for speech-to-speech. Start with eligible free API quotas, no paid billing enabled. Ollama/local model remains optional.
+- Gemini Flash-Lite is the primary/default AI for V1; Flash is reserved for complex reasoning and Gemini Live 1 is the candidate for calls. Start with eligible free API quotas, no paid billing enabled. Ollama/local model remains optional.
 - Telegram is the mobile channel. Native inbound/outbound Telegram calls are an explicit goal; a normal bot cannot perform them. Test a separate, authorized Telegram user account with an MTProto media adapter.
 - Existing AWS Ubuntu x86_64 t3.small (2 vCPU, 2 GiB RAM, 20 GiB disk) is the deployment target for core orchestration. Personal RTX 3050 8 GB PC is an optional worker; physical PC cannot be controlled when powered off.
 - All actions are scoped, auditable, cancellable, and approval-gated where needed. No extra paid service by default.
@@ -14,6 +14,11 @@ Jarvis is a private personal assistant that understands goals, maintains memory,
 ## Specification map
 | Document | Purpose |
 |---|---|
+| [EXECUTION_PLAN.md](EXECUTION_PLAN.md) | Detailed sprint-by-sprint execution playbook |
+| [CODING_PROMPT.md](CODING_PROMPT.md) | Copy-ready coding agent bootstrap |
+| [PROGRESS.md](PROGRESS.md) | Current implementation status and evidence log |
+| [API_ACCESS.md](API_ACCESS.md) | Verified free-tier quotas and actual API smoke-test gate |
+| [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) | Explicit visual design system and layout |
 | [PRODUCT.md](PRODUCT.md) | Features, user stories, priority, success criteria |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Components, boundaries, event flow and repository layout |
 | [MODEL_ROUTER.md](MODEL_ROUTER.md) | Gemini, Live, local fallback, quotas and evaluation |

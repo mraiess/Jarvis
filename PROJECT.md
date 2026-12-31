@@ -1,0 +1,36 @@
+# JARVIS — Product and engineering specification
+
+**Status:** pre-implementation. All documents here are requirements or proposals, not deployed capabilities.
+
+Jarvis is a private personal assistant that understands goals, maintains memory, plans and executes approved tasks, speaks naturally, and works continuously even if the owner's personal computer is offline. It should eventually feel like a personal operating system rather than a chat widget.
+
+## Agreed direction
+- Hybrid voice + text + autonomous task assistant, with a futuristic but practical command center.
+- Gemini is the primary AI for V1; Gemini Live is a candidate for speech-to-speech. Start with eligible free API quotas, no paid billing enabled. Ollama/local model remains optional.
+- Telegram is the mobile channel. Native inbound/outbound Telegram calls are an explicit goal; a normal bot cannot perform them. Test a separate, authorized Telegram user account with an MTProto media adapter.
+- Existing AWS Ubuntu x86_64 t3.small (2 vCPU, 2 GiB RAM, 20 GiB disk) is the deployment target for core orchestration. Personal RTX 3050 8 GB PC is an optional worker; physical PC cannot be controlled when powered off.
+- All actions are scoped, auditable, cancellable, and approval-gated where needed. No extra paid service by default.
+
+## Specification map
+| Document | Purpose |
+|---|---|
+| [PRODUCT.md](PRODUCT.md) | Features, user stories, priority, success criteria |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Components, boundaries, event flow and repository layout |
+| [MODEL_ROUTER.md](MODEL_ROUTER.md) | Gemini, Live, local fallback, quotas and evaluation |
+| [TELEGRAM_VOICE.md](TELEGRAM_VOICE.md) | Bot messaging and native call proof of concept |
+| [SKILLS_AUTOMATION.md](SKILLS_AUTOMATION.md) | Skills, mission planner, persistent scheduler, desktop agent |
+| [DATA_API.md](DATA_API.md) | Data model, REST contracts, events and state machine |
+| [UX_UI.md](UX_UI.md) | Interface, states, accessibility and flows |
+| [SECURITY_PRIVACY.md](SECURITY_PRIVACY.md) | Threat model, approvals, secrets, privacy |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | Local/VPS deployment and practical operating constraints |
+| [TESTING.md](TESTING.md) | Verification plan and release gates |
+| [ROADMAP.md](ROADMAP.md) | Milestones, dependencies and definition of done |
+| [BACKLOG.md](BACKLOG.md) | Ordered implementation work with IDs and acceptance criteria |
+| [DECISIONS.md](DECISIONS.md) | Agreed decisions, open questions, research sources |
+| [AGENTS.md](AGENTS.md) | Instructions for all coding agents |
+
+## V1 target demonstration
+Owner asks in Darija, French or English: “Jarvis, tomorrow at 09:00 remind me to check applications and prepare a summary.” Jarvis confirms the schedule in local time, persists the job, runs it after a service restart (even with PC offline), reads only authorized sources, and sends a factual result or clear limitation through Telegram. The dashboard shows the job and delivery status. No unapproved external communications or false completion.
+
+## Non-goals for the first release
+General unrestricted tool execution, guaranteed free unlimited external model availability, control of an offline PC, public multi-tenant or always-listening surveillance, autonomous purchases, handling emergency calls, or training foundation models.

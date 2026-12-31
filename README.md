@@ -8,25 +8,25 @@ JARVIS is a private, single-owner assistant designed to understand goals, mainta
 
 ## Start implementing
 1. Open [CODING_PROMPT.md](CODING_PROMPT.md) and give it to your coding agent in the repository root.
-2. Follow [EXECUTION_PLAN.md](EXECUTION_PLAN.md) and implement dependency-ready items in [BACKLOG.md](BACKLOG.md), starting J-001.
-3. Record real results in [PROGRESS.md](PROGRESS.md). Read [AGENTS.md](AGENTS.md) for coding and security rules.
+2. Follow [EXECUTION_PLAN.md](docs/planning/EXECUTION_PLAN.md) and implement dependency-ready items in [BACKLOG.md](docs/planning/BACKLOG.md), starting J-001.
+3. Record real results in [PROGRESS.md](docs/planning/PROGRESS.md). Read [AGENTS.md](AGENTS.md) for coding and security rules.
 
 ## Specification index
-- [PROJECT.md](PROJECT.md) — full specification index and first demo
-- [PRODUCT.md](PRODUCT.md) — capabilities, user stories and priorities
-- [ARCHITECTURE.md](ARCHITECTURE.md) — component boundaries and topology
-- [MODEL_ROUTER.md](MODEL_ROUTER.md) — Gemini, voice model and optional local AI
-- [API_ACCESS.md](API_ACCESS.md) — actual Free tier quotas and smoke-test gate
-- [TELEGRAM_VOICE.md](TELEGRAM_VOICE.md) — real inbound/outbound Telegram call research and test gates
-- [SKILLS_AUTOMATION.md](SKILLS_AUTOMATION.md) — missions, scheduler and secure desktop agent
-- [DATA_API.md](DATA_API.md) — data model, events, API contract
-- [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) — visual identity, tokens, layout
-- [UX_UI.md](UX_UI.md) — UI routes, states and interactions
-- [SECURITY_PRIVACY.md](SECURITY_PRIVACY.md) — permission policy and privacy boundaries
-- [DEPLOYMENT.md](DEPLOYMENT.md) — resource budget, backup and operations
-- [TESTING.md](TESTING.md) — acceptance tests and release gates
-- [DECISIONS.md](DECISIONS.md) — architectural decisions and open questions
-- [ROADMAP.md](ROADMAP.md) — milestones and release gates
+- [PROJECT.md](docs/product/PROJECT.md) — full specification index and first demo
+- [PRODUCT.md](docs/product/PRODUCT.md) — capabilities, user stories and priorities
+- [ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md) — component boundaries and topology
+- [MODEL_ROUTER.md](docs/ai/MODEL_ROUTER.md) — Gemini, voice model and optional local AI
+- [API_ACCESS.md](docs/ai/API_ACCESS.md) — actual Free tier quotas and smoke-test gate
+- [TELEGRAM_VOICE.md](docs/integrations/TELEGRAM_VOICE.md) — real inbound/outbound Telegram call research and test gates
+- [SKILLS_AUTOMATION.md](docs/integrations/SKILLS_AUTOMATION.md) — missions, scheduler and secure desktop agent
+- [DATA_API.md](docs/architecture/DATA_API.md) — data model, events, API contract
+- [DESIGN_SYSTEM.md](docs/design/DESIGN_SYSTEM.md) — visual identity, tokens, layout
+- [UX_UI.md](docs/design/UX_UI.md) — UI routes, states and interactions
+- [SECURITY_PRIVACY.md](docs/operations/SECURITY_PRIVACY.md) — permission policy and privacy boundaries
+- [DEPLOYMENT.md](docs/operations/DEPLOYMENT.md) — resource budget, backup and operations
+- [TESTING.md](docs/operations/TESTING.md) — acceptance tests and release gates
+- [DECISIONS.md](docs/architecture/DECISIONS.md) — architectural decisions and open questions
+- [ROADMAP.md](docs/planning/ROADMAP.md) — milestones and release gates
 
 ## Product direction
 | Module | Purpose |

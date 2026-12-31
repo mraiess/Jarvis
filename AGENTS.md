@@ -1,10 +1,10 @@
 # AGENTS.md — Jarvis contribution contract
 
-Read [CODING_PROMPT.md](CODING_PROMPT.md), [EXECUTION_PLAN.md](EXECUTION_PLAN.md), [PROGRESS.md](PROGRESS.md), [API_ACCESS.md](API_ACCESS.md), [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), [PROJECT.md](PROJECT.md), [ROADMAP.md](ROADMAP.md), [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY_PRIVACY.md](SECURITY_PRIVACY.md), and the relevant subsystem specification before changing anything. The documentation is the source of intended behavior; it does not imply implementation is complete.
+Read [CODING_PROMPT.md](CODING_PROMPT.md), [EXECUTION_PLAN.md](docs/planning/EXECUTION_PLAN.md), [PROGRESS.md](docs/planning/PROGRESS.md), [API_ACCESS.md](docs/ai/API_ACCESS.md), [DESIGN_SYSTEM.md](docs/design/DESIGN_SYSTEM.md), [PROJECT.md](docs/product/PROJECT.md), [ROADMAP.md](docs/planning/ROADMAP.md), [ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md), [SECURITY_PRIVACY.md](docs/operations/SECURITY_PRIVACY.md), and the relevant subsystem specification before changing anything. The documentation is the source of intended behavior; it does not imply implementation is complete.
 
 ## Working agreement
 - Start by checking the repository and current branch. Do not overwrite user changes.
-- Implement small vertical slices by backlog ID. Update acceptance criteria, test results and status in BACKLOG.md and PROGRESS.md.
+- Implement small vertical slices by backlog ID. Update acceptance criteria, test results and status in docs/planning/BACKLOG.md and docs/planning/PROGRESS.md.
 - Keep the system modular, usable on a 2 GiB VPS, and simple to run locally.
 - Use Python/FastAPI, React/TypeScript and SQLite as the initial stack. Avoid introducing services without documenting their resource and maintenance costs.
 - Model and provider IDs must be configuration, not hard-coded throughout the application. Use a deterministic mock provider for CI.
@@ -20,7 +20,7 @@ Read [CODING_PROMPT.md](CODING_PROMPT.md), [EXECUTION_PLAN.md](EXECUTION_PLAN.md
 2. Implement a minimal, end-to-end slice; write migrations and tests where relevant.
 3. Run linting, type checks and tests, then verify the real entry point.
 4. Record actual commands/results, limitations, screenshots when meaningful, and remaining work.
-5. Submit a small commit/PR, documenting any architectural decision in DECISIONS.md.
+5. Submit a small commit/PR, documenting any architectural decision in docs/architecture/DECISIONS.md.
 6. Do not mark done until acceptance criteria pass; do not represent mocks as live services.
 
 ## Definition of done

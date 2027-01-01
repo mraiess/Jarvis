@@ -3,6 +3,7 @@
 use std::{
     io::{Read, Write},
     net::{Ipv4Addr, TcpStream},
+    path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, Ordering},
         Arc,
@@ -12,7 +13,7 @@ use std::{
 use tauri::{
     menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    webview::NewWindowResponse,
+    webview::{DownloadEvent, NewWindowResponse},
     AppHandle, Manager, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent,
 };
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
@@ -53,6 +54,43 @@ fn ready(port: u16) -> bool {
     probe(port).unwrap_or(false)
 }
 
+// Never let a webview pick the process working directory or a server-provided
+// filename for plaintext owner data. The browser keeps its own download UI.
+fn export_path(downloads: &Path) -> Option<PathBuf> {
+    if !downloads.is_absolute() || !downloads.is_dir() {
+        return None;
+    }
+    let folder = downloads.join("JARVIS");
+    let mut builder = std::fs::DirBuilder::new();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        builder.mode(0o700);
+    }
+    if let Err(e) = builder.create(&folder) {
+        if e.kind() != std::io::ErrorKind::AlreadyExists {
+            return None;
+        }
+    }
+    let metadata = folder.symlink_metadata().ok()?;
+    if !metadata.is_dir() {
+        return None;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if metadata.permissions().mode() & 0o077 != 0 {
+            return None;
+        }
+    }
+    let id = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?
+        .as_nanos();
+    let path = folder.join(format!("jarvis-memory-{id}.json"));
+    (!path.try_exists().ok()?).then_some(path)
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| reveal(app)))
@@ -66,6 +104,12 @@ fn main() {
             }
             let backend = Url::parse(&format!("http://127.0.0.1:{port}/"))?;
             let allowed = backend.clone();
+            let export = backend.join("api/v1/memory/export")?;
+            let downloads = app
+                .path()
+                .download_dir()
+                .ok()
+                .or_else(|| app.path().home_dir().ok().map(|p| p.join("Downloads")));
             let window =
                 WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                     .title("JARVIS")
@@ -75,6 +119,27 @@ fn main() {
                     .center()
                     .background_color(tauri::window::Color(16, 19, 22, 255))
                     .on_navigation(move |url| permitted(url, &allowed))
+                    .on_download(move |view, event| {
+                        let success = match event {
+                            DownloadEvent::Requested { url, destination } if url == export => {
+                                if let Some(path) = downloads.as_deref().and_then(export_path) {
+                                    *destination = path;
+                                    return true;
+                                }
+                                false
+                            }
+                            DownloadEvent::Finished { url, success, .. } if url == export => {
+                                success
+                            }
+                            _ => return false,
+                        };
+                        let _ = view.eval(if success {
+                            "window.dispatchEvent(new Event('jarvis-export-saved'))"
+                        } else {
+                            "window.dispatchEvent(new Event('jarvis-export-failed'))"
+                        });
+                        success
+                    })
                     .on_new_window(|_, _| NewWindowResponse::Deny)
                     .build()?;
             // Closing quits by default. Hide only on explicit opt-in with a usable tray.
@@ -174,6 +239,19 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn exports_require_a_real_download_directory_and_unique_names() {
+        assert!(export_path(Path::new(".")).is_none());
+        let root = std::env::temp_dir().join(format!("jarvis-test-export-{}", std::process::id()));
+        std::fs::create_dir(&root).unwrap();
+        assert!(export_path(&root.join("missing")).is_none());
+        let first = export_path(&root).unwrap();
+        assert!(first.starts_with(root.join("JARVIS")));
+        std::fs::write(&first, b"[]").unwrap();
+        assert_ne!(first, export_path(&root).unwrap());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
     #[test]
     fn allow_only_the_configured_origin_and_the_bundled_page() {
         let backend = Url::parse("http://127.0.0.1:18743").unwrap();

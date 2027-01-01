@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowUp,
   CalendarClock,
@@ -318,6 +318,23 @@ export function Notebook({
   clear: () => void;
 }) {
   const [editing, set] = useState<Memory>();
+  const [exportStatus, setExportStatus] = useState("");
+  useEffect(() => {
+    const saved = () =>
+      setExportStatus(
+        "Export saved in Downloads/JARVIS. Keep this plaintext file private.",
+      );
+    const failed = () =>
+      setExportStatus(
+        "Export failed. Check that your Downloads folder exists and its JARVIS folder is private.",
+      );
+    window.addEventListener("jarvis-export-saved", saved);
+    window.addEventListener("jarvis-export-failed", failed);
+    return () => {
+      window.removeEventListener("jarvis-export-saved", saved);
+      window.removeEventListener("jarvis-export-failed", failed);
+    };
+  }, []);
   const draft = initial?.skill === "memory.propose" ? initial : undefined;
   const [query, search] = useState(
     initial?.skill === "memory.find" ? initial.query : "",
@@ -332,11 +349,16 @@ export function Notebook({
       <section className="panel">
         <div className="between">
           <h2>Saved facts</h2>
-          <a href={base + "/memory/export"} download>
+          <a
+            href={base + "/memory/export"}
+            onClick={() => setExportStatus("")}
+            download
+          >
             <Download />
             Export JSON
           </a>
         </div>
+        {exportStatus && <p role="status">{exportStatus}</p>}
         <input
           aria-label="Search memory"
           type="search"

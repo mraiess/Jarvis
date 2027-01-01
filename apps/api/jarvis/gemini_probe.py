@@ -1,6 +1,7 @@
 """J-010. Optional, owner-invoked inference check, isolated from the web app."""
 
 import argparse
+import hmac
 import json
 import logging
 import os
@@ -39,6 +40,10 @@ def check_config() -> str:
     if not os.getenv("GEMINI_API_KEY", "").strip():
         return "missing_key"
     return "configured"
+
+
+def binding(model: str) -> str:
+    return hmac.digest(os.environ["GEMINI_API_KEY"].encode(), model.encode(), "sha256").hex()
 
 
 def probe(*, free_confirmed: bool = False, send_once: bool = False) -> Result:
@@ -111,6 +116,14 @@ def probe(*, free_confirmed: bool = False, send_once: bool = False) -> Result:
         status = "invalid_response"
     elapsed = round(1000 * (time.monotonic() - start))
     quota.record(key, status, elapsed, reported)
+    if status == "verified":
+        from jarvis.db import connect
+
+        with connect() as db:
+            db.execute(
+                "INSERT OR REPLACE INTO free_probe VALUES(?,?,?)",
+                (model, binding(model), time.time()),
+            )
     return Result(status, code, elapsed)
 
 

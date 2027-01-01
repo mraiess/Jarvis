@@ -3,6 +3,7 @@ import { base } from "./api";
 import type { OrbState } from "./Orb";
 
 export function useVoice(enabled: boolean, paused: boolean) {
+  const [level, meter] = useState(0);
   const [mode, setMode] = useState<OrbState>("idle");
   const [notice, report] = useState("");
   const [voices, available] = useState<SpeechSynthesisVoice[]>([]);
@@ -24,6 +25,7 @@ export function useVoice(enabled: boolean, paused: boolean) {
         : "";
 
   function cancel() {
+    meter(0);
     version.current++;
     release.current();
     release.current = () => {};
@@ -121,10 +123,20 @@ export function useVoice(enabled: boolean, paused: boolean) {
         numberOfOutputs: 0,
       });
       const samples = new Int16Array(160000);
+      let next = 0;
       let length = 0,
         submitted = false;
       node.port.onmessage = ({ data }: { data: Float32Array }) => {
         if (version.current !== token || submitted) return;
+        if (length >= next) {
+          meter(
+            Math.min(
+              1,
+              Math.sqrt(data.reduce((s, v) => s + v * v, 0) / data.length) * 5,
+            ),
+          );
+          next = length + 1200;
+        }
         for (const n of data) {
           if (length >= samples.length) break;
           samples[length++] = Math.round(Math.max(-1, Math.min(1, n)) * 32767);
@@ -178,6 +190,7 @@ export function useVoice(enabled: boolean, paused: boolean) {
   }
   return {
     mode,
+    level,
     notice,
     waiting,
     record,

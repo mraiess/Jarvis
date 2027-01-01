@@ -20,7 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from jarvis import approvals as review
-from jarvis import cortex, daily, devices
+from jarvis import cloud, cortex, daily, devices
 from jarvis.core import cancel_task, create_task, revoke_notifications, set_paused, timestamp, uid
 from jarvis.db import connect, event, migrate, paused
 from jarvis.events import fetch_events, stream
@@ -38,6 +38,10 @@ attempts: dict[str, list[float]] = {}
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if os.getenv("JARVIS_CLOUD_CHAT") == "1" and os.name == "posix":
+        from jarvis.configure import load_private
+
+        load_private("gemini")
     migrate()
     with connect() as db:
         db.execute("DELETE FROM sessions")
@@ -548,6 +552,7 @@ def lock(request: Request, _: Auth):
     return {"locked": True}
 
 
+app.include_router(cloud.router, prefix=prefix, dependencies=[Depends(owner)])
 app.include_router(cortex.router, prefix=prefix, dependencies=[Depends(owner)])
 app.include_router(daily.router, prefix=prefix, dependencies=[Depends(owner)])
 

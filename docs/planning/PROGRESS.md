@@ -174,3 +174,6 @@ Stable nodes project the existing records. Confirmed edges alone expand local re
 
 ### J-029 • Integrated Cortex
 Added the graph, projected 3D rotation, keyboard list, project and timeline controls, correction review, handoffs, follow-ups and named threads. A focused Chromium run verified capture preview, save, edit, four exact highlights, 3D toggle, list pin and opening approval review. Axe reported zero findings on the synthetic graph.
+
+### J-030 • Sharing review and hold to talk
+Optional one-turn Gemini text behind owner opt-in, recent same-key probe, one-use session preview and existing budgets. The normal composer remains local. Added Alt+Space with microphone level, release and Escape. Ruff and mypy passed and 19 focused tests passed with synthetic responses, including altered previews, replay and exhausted quota. No live call.

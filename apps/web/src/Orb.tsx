@@ -7,9 +7,11 @@ export type OrbState = "idle" | "listening" | "thinking" | "speaking" | "error";
 export const Orb = memo(function Orb({
   state,
   small = false,
+  level = 0,
 }: {
   state: OrbState;
   small?: boolean;
+  level?: number;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -108,6 +110,13 @@ export const Orb = memo(function Orb({
   return (
     <canvas
       ref={canvas}
+      style={{
+        scale:
+          state === "listening" &&
+          !matchMedia("(prefers-reduced-motion: reduce)").matches
+            ? 1 + level * 0.12
+            : 1,
+      }}
       className={small ? "orb smallOrb" : "orb"}
       data-state={state}
       role="img"

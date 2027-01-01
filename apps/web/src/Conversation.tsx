@@ -1,3 +1,4 @@
+import { Sharing } from "./Sharing";
 import { Threads, openRecall } from "./Cortex";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -33,6 +34,8 @@ export function Conversation({
   failed,
   thinking,
 }: Props) {
+  const [sharing, share] = useState(false);
+  const held = useRef(false);
   const [message, set] = useState("");
   const tail = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -56,11 +59,45 @@ export function Conversation({
   }, [data.conversations[0]?.id, empty]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !document.querySelector("dialog[open]"))
+      if (document.querySelector("dialog[open]")) return;
+      if (e.key === "Escape") {
+        held.current = false;
         voice.cancel();
+      }
+      if (
+        e.code === "Space" &&
+        e.altKey &&
+        !e.repeat &&
+        !busy &&
+        !voice.disabled &&
+        !voice.waiting &&
+        voice.mode === "idle"
+      ) {
+        e.preventDefault();
+        held.current = true;
+        voice.record();
+      }
+    };
+    const release = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || !held.current) return;
+      held.current = false;
+      if (listening) voice.record();
+      else if (voice.waiting) voice.cancel();
+    };
+    const blur = () => {
+      if (held.current) {
+        held.current = false;
+        voice.cancel();
+      }
     };
     window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
+    window.addEventListener("keyup", release);
+    window.addEventListener("blur", blur);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("keyup", release);
+      window.removeEventListener("blur", blur);
+    };
   });
   async function send(content: string) {
     if (!content.trim() || busy) return;
@@ -82,9 +119,21 @@ export function Conversation({
   return (
     <section className="conversation" aria-label="Conversation">
       <Threads data={data} />
+      {sharing && (
+        <Sharing
+          data={data}
+          text={message}
+          close={() => share(false)}
+          sent={() => {
+            share(false);
+            set("");
+            focus(false);
+          }}
+        />
+      )}
       {empty ? (
         <div className="welcome">
-          <Orb state={state} />
+          <Orb level={voice.level} state={state} />
           <h2>
             {offline
               ? "Connection interrupted"
@@ -247,12 +296,33 @@ export function Conversation({
                 title={focused ? "Show conversation" : "Show voice orb"}
                 onClick={() => focus(!focused)}
               >
-                {focused ? <History /> : <Orb state={state} small />}
+                {focused ? (
+                  <History />
+                ) : (
+                  <Orb level={voice.level} state={state} small />
+                )}
               </button>
             )}
             <button type="button" className="tools" onClick={openCommands}>
               <Command />
               Commands
+            </button>
+            <button
+              type="button"
+              disabled={busy || !message.trim()}
+              onClick={() => openRecall(message)}
+            >
+              Recall
+            </button>
+            <button
+              type="button"
+              disabled={busy || !message.trim()}
+              onClick={() => {
+                voice.cancel();
+                share(true);
+              }}
+            >
+              Preview
             </button>
             <div className="grow" />
             <span className="micHint">
@@ -260,7 +330,7 @@ export function Conversation({
                 ? "Mic off"
                 : listening
                   ? "Finish"
-                  : "Local voice"}
+                  : "Hold Alt+Space"}
             </span>
             <button
               type="button"

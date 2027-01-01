@@ -33,7 +33,7 @@ def setting(name: str, default: int, maximum: int) -> int:
         raise LimitReached("invalid_local_budget") from None
 
 
-def reserve(model: str, now: float | None = None) -> int:
+def reserve(model: str, now: float | None = None, *, budget: int = PROBE_RESERVATION) -> int:
     """Reserve before any network request. A crash still consumes the attempt."""
     per_minute = setting("GEMINI_PROBE_RPM", 1, 5)
     per_day = setting("GEMINI_PROBE_RPD", 5, 25)
@@ -56,11 +56,11 @@ def reserve(model: str, now: float | None = None) -> int:
             raise LimitReached("provider_cooldown")
         if active[1] >= per_day:
             raise LimitReached("local_daily_limit")
-        if active[2] >= per_minute or active[3] + PROBE_RESERVATION > tokens:
+        if active[2] >= per_minute or active[3] + budget > tokens:
             raise LimitReached("local_minute_limit")
         key = db.execute(
             """INSERT INTO model_attempts(model,started,reserved_tokens) VALUES(?,?,?) RETURNING id""",
-            (model, now, PROBE_RESERVATION),
+            (model, now, budget),
         ).fetchone()[0]
         event(db, "probe.started", str(key))
         return key

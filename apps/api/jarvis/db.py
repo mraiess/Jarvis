@@ -124,6 +124,10 @@ MIGRATIONS = [
     CREATE TABLE phone_actions(occurrence TEXT PRIMARY KEY REFERENCES alerts,
         revision INTEGER,done_hash TEXT,snooze_hash TEXT,expires REAL);
     """,
+    """
+    CREATE TABLE free_probe(model TEXT PRIMARY KEY, binding TEXT, verified REAL);
+    CREATE TABLE previews(nonce TEXT PRIMARY KEY,digest TEXT,expires REAL);
+    """,
 ]
 
 

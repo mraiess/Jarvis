@@ -937,8 +937,8 @@ function App() {
                   <p>Chat · Deterministic mock</p>
                   <p>Delivery · Local activity log</p>
                   <p>
-                    Calls, calendar and cloud chat are off. The optional Gemini
-                    test runs separately.
+                    Calls and calendar are disconnected. Cloud answers require
+                    an explicit preview. The Gemini test runs separately.
                   </p>
                   <h3>Gemini diagnostic</h3>
                   <p>
@@ -1090,7 +1090,7 @@ function App() {
         <div className="grow" />
         <span>
           <CloudOff />
-          Cloud chat off
+          Local by default
         </span>
         <time
           title={

@@ -476,6 +476,11 @@ try {
     .waitFor();
 
   await navigate("Chat");
+  await field("Message").fill("Summarize my question");
+  await btn("Preview").click();
+  await btn("Preview exact text").click();
+  await text("Local preview only").waitFor();
+  await btn("Stay local").click();
   // Chromium supplies synthetic samples. Intercept only the capability and
   // decoder here. Generated English phrases exercise the API in test-voice.
   await page.route(
@@ -532,10 +537,12 @@ try {
   await page.keyboard.press("Escape");
   await btn("Start a local voice query").waitFor();
   assert.equal(audioBytes, 0);
-  await btn("Start a local voice query").click();
+  await page.keyboard.down("Alt");
+  await page.keyboard.down("Space");
   await btn("Finish voice query").waitFor();
   await wait(650);
-  await btn("Finish voice query").click();
+  await page.keyboard.up("Space");
+  await page.keyboard.up("Alt");
   await page.getByRole("img", { name: "Assistant thinking" }).waitFor();
   respond();
   await text("Synthetic audio rejected").waitFor();

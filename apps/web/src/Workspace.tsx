@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
   ArrowUp,
   CalendarClock,
@@ -6,7 +6,6 @@ import {
   Download,
   History,
   LockKeyhole,
-  MicOff,
   Pencil,
   Plus,
   Repeat2,
@@ -18,6 +17,7 @@ import {
   localDate,
   stamp,
   zone,
+  utcFallback,
   type Update,
   type Task,
   type Snapshot,
@@ -62,51 +62,12 @@ export function Composer({ update, busy }: { update: Update; busy: boolean }) {
         }}
       />
       <div className="composeRow">
-        <span>
-          <MicOff size={15} />
-          Voice unavailable
-        </span>
+        <span>Local mock</span>
         <button className="primary" disabled={busy || !message.trim()}>
           Send <ArrowUp size={16} />
         </button>
       </div>
     </form>
-  );
-}
-
-export function Chat({ data, update, busy }: Common) {
-  const tail = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    tail.current?.scrollIntoView({ block: "nearest" });
-  }, [data.conversations[0]?.id]);
-  return (
-    <section className="panel chat">
-      <h2>Conversation</h2>
-      <p>
-        Try “List tasks”, “System status”, “Remember Course: Physics” or “Recall
-        Course”. Memory drafts open for review before saving.
-      </p>
-      <div
-        className="messages"
-        role="log"
-        aria-label="Recent messages"
-        tabIndex={0}
-      >
-        {!data.conversations.length && (
-          <p className="empty">Your first message will appear here.</p>
-        )}
-        {[...data.conversations].reverse().map((m) => (
-          <article className={m.role} key={m.id}>
-            <small>
-              {m.role === "user" ? "You" : "JARVIS · Mock"} · {stamp(m.created)}
-            </small>
-            <div dir="auto">{m.content}</div>
-          </article>
-        ))}
-        <div ref={tail} />
-      </div>
-      <Composer update={update} busy={busy} />
-    </section>
   );
 }
 
@@ -286,7 +247,12 @@ export function Tasks({
               defaultValue={editing ? localDate(editing.due) : undefined}
             />
           </label>
-          <small>{zone} · Local mock delivery</small>
+          <small>
+            {zone} · Local mock delivery
+            {utcFallback()
+              ? " · Browser and server clocks disagree. Enter times in UTC."
+              : ""}
+          </small>
           {(editing?.notification === "pending" ||
             editing?.notification === "review") && (
             <p>
@@ -448,7 +414,9 @@ export function Notebook({
                   source: editing?.source ?? (draft ? "owner chat" : "owner"),
                   value: f.get("value"),
                   expires: expiry
-                    ? new Date(String(expiry)).getTime() / 1000
+                    ? new Date(
+                        String(expiry) + (utcFallback() ? "Z" : ""),
+                      ).getTime() / 1000
                     : null,
                 },
               )

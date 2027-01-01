@@ -48,6 +48,7 @@ export interface SystemStatus {
   bot_last_poll: number | null;
   bot_reminders: boolean;
   local_voice: boolean;
+  utc_offset_minutes: number | null;
   bot_voice_queries: boolean;
   unconfirmed_replies: number;
   probe: {
@@ -136,10 +137,16 @@ export async function snapshot(): Promise<Snapshot> {
     api<Memory[]>("/memory"),
     api<Approval[]>("/approvals"),
     api<Message[]>("/conversations"),
-    api<SystemStatus>("/system"),
+    api<SystemStatus>("/system?timezone=" + encodeURIComponent(browserZone)),
     api<Snapshot["devices"]>("/devices"),
     api<Snapshot["jobs"]>("/jobs"),
   ]);
+  // Freeze the choice for this page so a refresh cannot reinterpret an open form.
+  if (!clockChecked) {
+    if (system.utc_offset_minutes !== -new Date().getTimezoneOffset())
+      zone = "UTC";
+    clockChecked = true;
+  }
   return {
     tasks,
     memory,
@@ -151,11 +158,21 @@ export async function snapshot(): Promise<Snapshot> {
     jobs,
   };
 }
-export const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+export const browserZone =
+  Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+export let zone = browserZone;
+let clockChecked = false;
+export function utcFallback() {
+  return zone === "UTC" && browserZone !== zone;
+}
+export function dayKey(date: Date) {
+  return utcFallback() ? date.toISOString().slice(0, 10) : date.toDateString();
+}
 export function stamp(seconds: number) {
   return new Date(seconds * 1000).toLocaleString("en-GB", {
     day: "numeric",
     month: "short",
+    timeZone: zone,
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
@@ -164,7 +181,9 @@ export function stamp(seconds: number) {
 }
 export function localDate(seconds: number) {
   const date = new Date(seconds * 1000);
-  return new Date(date.getTime() - 60000 * date.getTimezoneOffset())
+  return new Date(
+    date.getTime() - (utcFallback() ? 0 : 60000 * date.getTimezoneOffset()),
+  )
     .toISOString()
     .slice(0, 19);
 }

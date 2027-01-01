@@ -20,6 +20,7 @@ const env = {
   ...process.env,
   PYTHONPATH: join(repo, "apps/api"),
   JARVIS_PASSWORD: password,
+  JARVIS_LOCAL_VOICE: "0",
   JARVIS_PASSWORD_HASH: "",
   JARVIS_DB: join(dir, "test.sqlite"),
   JARVIS_SECURE_COOKIE: "false",
@@ -75,7 +76,14 @@ try {
     });
   });
   worker = launch("jarvis.worker");
-  browser = await chromium.launch({ executablePath, headless: true });
+  browser = await chromium.launch({
+    executablePath,
+    headless: true,
+    args: [
+      "--use-fake-device-for-media-stream",
+      "--use-fake-ui-for-media-stream",
+    ],
+  });
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     reducedMotion: "reduce",
@@ -93,7 +101,10 @@ try {
   const btn = (name) => page.getByRole("button", { name, exact: true });
   const field = (name) => page.getByLabel(name, { exact: true });
   async function navigate(name) {
-    let link = page.getByRole("link", { name, exact: true });
+    const link = page.getByRole("link", {
+      name: name === "Approvals" ? /^Approvals( ?[0-9]+)?$/ : name,
+      exact: true,
+    });
     if (!(await link.isVisible())) await btn("More").click();
     await link.click();
     await page.getByRole("heading", { name, exact: true, level: 1 }).waitFor();
@@ -109,7 +120,7 @@ try {
         violation.nodes.map((n) => [n.target, n.failureSummary]),
       ]);
     const tree = await page.locator("body").ariaSnapshot();
-    assert.match(tree, /heading .*level=1/);
+    if (name !== "commands") assert.match(tree, /heading .*level=1/);
     if (process.env.JARVIS_SCREENSHOTS)
       await page.screenshot({
         path: resolve(process.env.JARVIS_SCREENSHOTS, name + ".png"),
@@ -130,6 +141,34 @@ try {
   await page.keyboard.type(password);
   await page.keyboard.press("Enter");
   await text("Online").waitFor();
+  await page.getByRole("img", { name: "Assistant idle" }).waitFor();
+  assert(await btn("Mic off · start with make run-voice").isDisabled());
+  await check("workspace");
+  await page.keyboard.press("Control+b");
+  assert.equal(
+    await btn("Toggle navigation").getAttribute("aria-pressed"),
+    "true",
+  );
+  await page.keyboard.press("Control+i");
+  assert.equal(await page.locator(".context").count(), 0);
+  await check("compact");
+  await btn("Toggle navigation").click();
+  await btn("Toggle context").click();
+  await page.keyboard.press("Control+k");
+  await page.getByRole("combobox", { name: "Find a command" }).waitFor();
+  await check("commands");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Control+k");
+  await page.getByRole("combobox", { name: "Find a command" }).fill("go to");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await page.getByRole("heading", { name: "Overview", level: 1 }).waitFor();
+  await page.keyboard.press("Control+1");
+  await page.getByRole("heading", { name: "Chat", level: 1 }).waitFor();
+  await page.keyboard.press("Control+/");
+  assert(
+    await field("Message").evaluate((el) => document.activeElement === el),
+  );
   await btn("Stop jobs").click();
   await btn("Resume jobs").waitFor();
   await field("Message").fill("Remind me in 1 second to review my notes");
@@ -165,10 +204,18 @@ try {
   await check("overview");
   await context.setOffline(true);
   await page.getByText(/Offline. Showing/).waitFor({ timeout: 17000 });
-  await text("Offline").waitFor();
+  await page.locator(".health").getByText("Offline", { exact: true }).waitFor();
   await context.setOffline(false);
+  await navigate("Chat");
+  await page.getByRole("img", { name: "Assistant error" }).waitFor();
+  assert(await btn("Send").isDisabled());
+  await check("offline");
+  await navigate("Overview");
   await btn("Retry").click();
-  await text("Connected").waitFor();
+  await page
+    .locator(".health")
+    .getByText("Connected", { exact: true })
+    .waitFor();
 
   await navigate("Tasks");
   await btn("Cancel").click();
@@ -277,7 +324,7 @@ try {
   );
   assert.equal(await field("Single-use code").count(), 0);
   await btn("Fingerprints match").click();
-  await text("Offline").waitFor();
+  await page.locator(".device").getByText("Offline", { exact: true }).waitFor();
   const report = () =>
     spawnSync(python, ["-m", "jarvis.device_client", "once"], {
       cwd: dir,
@@ -330,6 +377,80 @@ try {
   await btn("Send").click();
   await page.getByText(/Calendar is disconnected/).waitFor();
   await check("chat");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await btn("Show voice orb").click();
+  await btn("Show conversation").click();
+  await page.getByText(/Calendar is disconnected/).waitFor();
+  await check("history");
+
+  // Chromium supplies synthetic samples. Intercept only the capability and
+  // decoder here. Generated English phrases exercise the API in test-voice.
+  await page.route(
+    (url) => url.pathname === "/api/v1/system",
+    async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        json: {
+          ...(await response.json()),
+          local_voice: true,
+          utc_offset_minutes: 777,
+        },
+      });
+    },
+  );
+  let audioBytes = 0;
+  let respond;
+  const gate = new Promise((resolve) => {
+    respond = resolve;
+  });
+  await page.route("**/api/v1/voice/query", async (route) => {
+    audioBytes = route.request().postDataBuffer().length;
+    await gate;
+    await route.fulfill({
+      status: 422,
+      json: { detail: "Synthetic audio rejected" },
+    });
+  });
+  // Exercise speech callbacks without a device, audio playback or network voice.
+  await page.addInitScript(() => {
+    const synth = new EventTarget();
+    const voice = { lang: "en-GB", localService: true };
+    synth.getVoices = () => [{ lang: "en-US", localService: false }, voice];
+    synth.speak = (utterance) => {
+      if (utterance.voice !== voice)
+        throw new Error("Non-local speech requested");
+      utterance.onstart();
+    };
+    synth.cancel = () => {};
+    Object.defineProperty(window, "speechSynthesis", { value: synth });
+    Object.defineProperty(window, "SpeechSynthesisUtterance", {
+      value: class {},
+    });
+  });
+  await page.reload();
+  await page.locator(".status time").filter({ hasText: "UTC" }).waitFor();
+  await btn("Read reply aloud").first().click();
+  await page.getByRole("img", { name: "Assistant speaking" }).waitFor();
+  await page.keyboard.press("Escape");
+  await page.getByRole("img", { name: "Assistant idle" }).waitFor();
+  await btn("Start a local voice query").click();
+  await page.getByRole("img", { name: "Assistant listening" }).waitFor();
+  await page.keyboard.press("Escape");
+  await btn("Start a local voice query").waitFor();
+  assert.equal(audioBytes, 0);
+  await btn("Start a local voice query").click();
+  await btn("Finish voice query").waitFor();
+  await wait(650);
+  await btn("Finish voice query").click();
+  await page.getByRole("img", { name: "Assistant thinking" }).waitFor();
+  respond();
+  await text("Synthetic audio rejected").waitFor();
+  assert(audioBytes > 0 && audioBytes <= 320000);
+  await page.getByRole("img", { name: "Assistant error" }).waitFor();
+  await btn("Dismiss voice").click();
+  await page.getByRole("img", { name: "Assistant idle" }).waitFor();
+  await page.setViewportSize({ width: 360, height: 810 });
   await btn("More").click();
   await btn("Sign out").click();
   await field("Owner password").waitFor();

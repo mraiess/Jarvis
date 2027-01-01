@@ -1,33 +1,45 @@
-import { useEffect, useState, useRef, useCallback, memo } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useState,
+  useRef,
+  useCallback,
+} from "react";
 import { createRoot } from "react-dom/client";
 import {
   Activity,
   ArrowRight,
-  AudioLines,
   CalendarClock,
+  CheckCheck,
   ChevronRight,
   CircleCheck,
-  Clock3,
   CloudOff,
   Database,
-  Hexagon,
+  HardDrive,
+  Inbox,
   Laptop,
   Layers,
-  LayoutDashboard,
-  LockKeyhole,
+  LayoutGrid,
+  ListChecks,
   LogOut,
   Menu,
   MessageSquare,
   Monitor,
+  PanelLeft,
+  PanelRight,
   Pause,
   Play,
   Plus,
   Radio,
+  Search,
   Server,
   Settings,
   ShieldCheck,
   Square,
   X,
+  Keyboard,
+  Headphones,
+  TextCursorInput,
 } from "lucide-react";
 import {
   api,
@@ -36,19 +48,24 @@ import {
   snapshot,
   stamp,
   zone,
+  utcFallback,
   type Snapshot,
   type MemoryRequest,
   type Task,
   type Update,
 } from "./api";
-import { Tasks, Approvals, Notebook, Chat, Feed, Composer } from "./Workspace";
+import { Tasks, Approvals, Notebook, Feed, Composer } from "./Workspace";
 import { Devices } from "./Devices";
+import { Commands, type Command } from "./Commands";
+import { Conversation } from "./Conversation";
+import { Orb } from "./Orb";
+import "@fontsource-variable/inter";
 import "./style.css";
 
 const pages = {
-  Overview: LayoutDashboard,
   Chat: MessageSquare,
-  Tasks: CalendarClock,
+  Overview: LayoutGrid,
+  Tasks: ListChecks,
   Memory: Database,
   Activity,
   Approvals: ShieldCheck,
@@ -60,57 +77,21 @@ type Page = keyof typeof pages;
 const names = Object.keys(pages) as Page[];
 function route(): Page {
   return (
-    names.find((k) => k.toLowerCase() === location.hash.slice(1)) || "Overview"
+    names.find((k) => k.toLowerCase() === location.hash.slice(1)) || "Chat"
   );
 }
 function go(p: Page) {
   location.hash = p.toLowerCase();
 }
+
 function Brand() {
   return (
     <div className="brand">
-      <span>
-        <Hexagon />
-        <AudioLines />
-      </span>
+      <img src="/jarvis.svg" alt="" />
       JARVIS
     </div>
   );
 }
-const Orbit = memo(function Orbit() {
-  return (
-    <svg aria-hidden="true" className="orbit" viewBox="0 0 400 320" fill="none">
-      <defs>
-        <linearGradient id="wire" x1="0" y1="0" x2="1" y2="1">
-          <stop stopColor="#358b91" />
-          <stop offset=".42" stopColor="#7deada" />
-          <stop offset="1" stopColor="#1e5b78" />
-        </linearGradient>
-      </defs>
-      <g
-        stroke="url(#wire)"
-        strokeWidth=".9"
-        transform="translate(200 160) rotate(-25)"
-      >
-        {Array.from({ length: 61 }, (_, i) => (
-          <ellipse
-            key={i}
-            rx={144 - 0.55 * i}
-            ry={66 + i / 2}
-            transform={
-              "rotate(" +
-              i * 2.5 +
-              ") translate(" +
-              Math.sin(i / 11) * 30 +
-              " 0)"
-            }
-          />
-        ))}
-      </g>
-    </svg>
-  );
-});
-
 function SignIn({
   onLogin,
   offline,
@@ -122,19 +103,12 @@ function SignIn({
   const [error, alert] = useState("");
   return (
     <main className="login">
-      <div className="loginArt">
-        <Brand />
-        <Orbit />
-        <small>Local workspace</small>
-      </div>
+      <Brand />
       <section>
+        <Orb state={offline || error ? "error" : busy ? "thinking" : "idle"} />
         <div>
-          <small className="accent">
-            <LockKeyhole />
-            Owner access
-          </small>
           <h1>Sign in to JARVIS</h1>
-          <p>Use your local workspace password.</p>
+          <p>Enter your workspace password to continue.</p>
           <form
             onSubmit={async (e) => {
               e.preventDefault();
@@ -233,6 +207,128 @@ function Health({ data, offline }: { data: Snapshot; offline: boolean }) {
   );
 }
 
+function Context({ data, now }: { data: Snapshot; now: Date }) {
+  // Build the civil week in UTC to avoid transitions at local midnight.
+  const start = utcFallback()
+    ? new Date(now)
+    : new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+  start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7));
+  const pending = data.tasks
+    .filter((t) => t.status === "pending")
+    .sort((a, b) => a.due - b.due);
+  return (
+    <aside aria-label="Context" className="context">
+      <header>
+        <h2>Today</h2>
+        <time>
+          {now.toLocaleDateString("en-GB", {
+            timeZone: zone,
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          })}
+        </time>
+      </header>
+      <div className="week" aria-label="Current week">
+        {Array.from({ length: 7 }, (_, i) => {
+          const d = new Date(start);
+          d.setUTCDate(start.getUTCDate() + i);
+          const date = d.toISOString().slice(0, 10);
+          const scheduled = pending.some(
+            (t) =>
+              new Date(t.due * 1000).toLocaleDateString("sv-SE", {
+                timeZone: zone,
+              }) === date,
+          );
+          return (
+            <div
+              key={i}
+              aria-current={
+                now.toLocaleDateString("sv-SE", { timeZone: zone }) === date
+                  ? "date"
+                  : undefined
+              }
+              className={scheduled ? "scheduled" : ""}
+            >
+              <small>
+                {d.toLocaleDateString("en-GB", {
+                  weekday: "narrow",
+                  timeZone: "UTC",
+                })}
+              </small>
+              <span>{d.getUTCDate()}</span>
+            </div>
+          );
+        })}
+      </div>
+      <section>
+        <div className="between">
+          <h3>
+            <CalendarClock />
+            Upcoming
+          </h3>
+          <a href="#tasks" aria-label="Open reminders">
+            <ChevronRight />
+          </a>
+        </div>
+        {pending.length ? (
+          pending.slice(0, 3).map((t) => (
+            <a key={t.id} className="upcoming" href="#tasks">
+              <strong dir="auto">{t.title}</strong>
+              <small>
+                {new Date(t.due * 1000).toLocaleString("en-GB", {
+                  timeZone: zone,
+                  day: "numeric",
+                  month: "short",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </small>
+            </a>
+          ))
+        ) : (
+          <div className="clear">
+            <CheckCheck />
+            No pending reminders
+          </div>
+        )}
+      </section>
+      <section>
+        <div className="between">
+          <h3>
+            <Inbox />
+            Approvals
+          </h3>
+          <a href="#approvals" aria-label="Review approvals">
+            <ChevronRight />
+          </a>
+        </div>
+        {data.approvals.length ? (
+          <a className="accent" href="#approvals">
+            {data.approvals.length} awaiting review
+          </a>
+        ) : (
+          <div className="clear">
+            <CircleCheck />
+            All caught up
+          </div>
+        )}
+      </section>
+      <section>
+        <div className="between">
+          <h3>
+            <Activity />
+            Recent activity
+          </h3>
+          <a href="#activity" aria-label="Open activity">
+            <ChevronRight />
+          </a>
+        </div>
+        <Feed data={data} limit={4} />
+      </section>
+    </aside>
+  );
+}
 function Navigation({
   data,
   signOut,
@@ -248,14 +344,15 @@ function Navigation({
     return (
       <a
         key={key}
+        title={key}
         href={"#" + key.toLowerCase()}
         aria-current={key === page ? "page" : undefined}
         onClick={() => show(false)}
       >
         <Icon />
-        {key}
+        <span>{key}</span>
         {key === "Approvals" && data.approvals.length > 0 && (
-          <b>{data.approvals.length}</b>
+          <b> {data.approvals.length}</b>
         )}
       </a>
     );
@@ -266,7 +363,6 @@ function Navigation({
         if (e.key === "Escape") show(false);
       }}
     >
-      <Brand />
       <nav aria-label="Workspace" className="desktop">
         <small>Workspace</small>
         {names.slice(0, 4).map(item)}
@@ -274,9 +370,9 @@ function Navigation({
         {names.slice(4, 8).map(item)}
         <div className="foot">
           {item("Settings")}
-          <button onClick={signOut}>
+          <button title="Sign out" aria-label="Sign out" onClick={signOut}>
             <LogOut />
-            Sign out
+            <span>Sign out</span>
           </button>
         </div>
       </nav>
@@ -288,7 +384,7 @@ function Navigation({
         {open && (
           <div className="more">
             {names.slice(4).map(item)}
-            <button onClick={signOut}>
+            <button title="Sign out" aria-label="Sign out" onClick={signOut}>
               <LogOut />
               Sign out
             </button>
@@ -297,6 +393,25 @@ function Navigation({
       </nav>
     </aside>
   );
+}
+
+function usePreference(key: string) {
+  const [value, set] = useState(() => {
+    try {
+      return localStorage.getItem(key) === "1";
+    } catch {
+      return false;
+    }
+  });
+  function toggle() {
+    try {
+      localStorage.setItem(key, value ? "0" : "1");
+    } catch {
+      /* Private sessions may disable storage. */
+    }
+    set(!value);
+  }
+  return [value, toggle] as const;
 }
 
 function App() {
@@ -310,6 +425,10 @@ function App() {
   const [initial, edit] = useState<Task>();
   const [note, setNote] = useState<MemoryRequest>();
   const heading = useRef<HTMLHeadingElement>(null);
+  const [compact, toggleRail] = usePreference("jarvis.rail");
+  const [hidden, toggleContext] = usePreference("jarvis.context");
+  const [palette, show] = useState(false);
+  const [thinking, think] = useState(false);
   const revision = useRef(0);
   const signOut = useCallback(() => {
     revision.current++;
@@ -318,7 +437,8 @@ function App() {
     alert("");
     edit(undefined);
     disconnected(false);
-    go("Overview");
+    show(false);
+    go("Chat");
   }, []);
   const refresh = useCallback(async () => {
     const seq = ++revision.current;
@@ -344,8 +464,7 @@ function App() {
       if (next !== "Tasks") edit(undefined);
       if (next !== "Memory") setNote(undefined);
       alert("");
-      window.scrollTo(0, 0);
-      requestAnimationFrame(() => heading.current?.focus());
+      show(false);
     }
     window.addEventListener("hashchange", change);
     return () => window.removeEventListener("hashchange", change);
@@ -380,6 +499,7 @@ function App() {
     if (busy) return false;
     alert("");
     working(true);
+    think(path === "/conversations");
     try {
       const response = await api<{ memory?: MemoryRequest }>(
         path,
@@ -406,17 +526,96 @@ function App() {
       return false;
     } finally {
       working(false);
+      think(false);
     }
   };
+
+  useLayoutEffect(() => {
+    if (!signed) return;
+    heading.current?.focus({ preventScroll: true });
+    document.querySelector(".body")?.scrollTo(0, 0);
+  }, [page, signed]);
+
+  function focusMessage() {
+    if (page === "Chat")
+      document.querySelector<HTMLTextAreaElement>(".compose textarea")?.focus();
+    else go("Chat");
+  }
+  const commands: Command[] = [
+    {
+      label: page === "Chat" ? "Focus message" : "Open chat",
+      icon: TextCursorInput,
+      keys: "Ctrl + /",
+      run: focusMessage,
+    },
+    { label: "Set a reminder", icon: CalendarClock, run: () => go("Tasks") },
+    { label: "Save a fact", icon: Database, run: () => go("Memory") },
+    ...names.map((p, i) => ({
+      label: "Go to " + p,
+      icon: pages[p],
+      keys: "Ctrl + " + (i + 1),
+      run: () => go(p),
+    })),
+    {
+      label: "Toggle navigation",
+      icon: PanelLeft,
+      keys: "Ctrl + B",
+      run: toggleRail,
+    },
+    {
+      label: "Toggle chat context",
+      icon: PanelRight,
+      keys: "Ctrl + I",
+      run: toggleContext,
+    },
+  ];
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (
+        !signed ||
+        e.isComposing ||
+        e.altKey ||
+        e.shiftKey ||
+        (!e.ctrlKey && !e.metaKey)
+      )
+        return;
+      const letter = e.key.toLowerCase();
+      if (letter === "k") {
+        e.preventDefault();
+        show(!palette);
+        return;
+      }
+      if (palette) return;
+      if (letter === "b") {
+        e.preventDefault();
+        toggleRail();
+      } else if (letter === "i") {
+        e.preventDefault();
+        toggleContext();
+      } else if (letter === "/") {
+        e.preventDefault();
+        focusMessage();
+      } else if (/^[1-9]$/.test(letter)) {
+        e.preventDefault();
+        go(names[Number(letter) - 1]);
+      }
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  });
   if (loading)
     return <main className="loading">Connecting to the local API…</main>;
   if (!data) return <SignIn onLogin={refresh} offline={offline} />;
   const shared = { data, update, busy: busy || offline };
-  const hour = now.getHours();
   const pending = data.tasks.filter((t) => t.status === "pending").length;
   const paused = data.system.paused;
+  const context = page === "Chat" && !hidden;
   return (
-    <div className="shell">
+    <div
+      className={
+        "shell" + (compact ? " compact" : "") + (context ? " withContext" : "")
+      }
+    >
       <a
         href="#workspace"
         className="skip"
@@ -427,44 +626,81 @@ function App() {
       >
         Skip to workspace
       </a>
+      <header className="titlebar">
+        <div>
+          <Brand />
+          <button
+            className="icon railToggle"
+            title="Toggle navigation · Ctrl+B"
+            aria-label="Toggle navigation"
+            aria-pressed={compact}
+            onClick={toggleRail}
+          >
+            <PanelLeft />
+          </button>
+        </div>
+        <button
+          className="search"
+          aria-keyshortcuts="Control+k"
+          onClick={() => show(true)}
+        >
+          <Search />
+          <span>Find a command</span>
+          <kbd aria-hidden="true">Ctrl K</kbd>
+        </button>
+        <div>
+          <button
+            disabled={busy || offline}
+            className={paused ? "resume" : "stop"}
+            onClick={() => update(paused ? "/resume" : "/stop", "POST")}
+          >
+            {paused ? (
+              <>
+                <Play />
+                Resume jobs
+              </>
+            ) : (
+              <>
+                <Square />
+                Stop jobs
+              </>
+            )}
+          </button>
+          {page === "Chat" && (
+            <button
+              className="icon contextToggle"
+              aria-label="Toggle context"
+              title="Toggle context · Ctrl+I"
+              aria-pressed={context}
+              onClick={toggleContext}
+            >
+              <PanelRight />
+            </button>
+          )}
+        </div>
+      </header>
       <Navigation
         data={data}
         signOut={() => update("/auth/logout", "POST")}
         page={page}
       />
       <main id="workspace">
-        <header>
-          <div>
-            <h1 tabIndex={-1} ref={heading}>
-              {page}
-            </h1>
-            <span className="mode">Mock mode</span>
-          </div>
-          <div>
-            <time>
-              <Clock3 />
-              {now.toLocaleTimeString("en-GB")}
-            </time>
-            <button
-              disabled={busy}
-              className={paused ? "primary" : "stop"}
-              onClick={() => update(paused ? "/resume" : "/stop", "POST")}
-            >
-              {paused ? (
-                <>
-                  <Play />
-                  Resume jobs
-                </>
-              ) : (
-                <>
-                  <Square />
-                  Stop jobs
-                </>
-              )}
-            </button>
-          </div>
+        <header className="pageTitle">
+          <h1 tabIndex={-1} ref={heading}>
+            {page}
+          </h1>
+          {page === "Chat" && <span className="model">Local mock</span>}
+          <div className="grow" />
+          <button
+            className="icon"
+            aria-label="Keyboard shortcuts"
+            title="Keyboard shortcuts"
+            onClick={() => show(true)}
+          >
+            <Keyboard />
+          </button>
         </header>
-        <div className="body">
+        <div className="alerts">
           {offline && (
             <p role="alert">
               Offline. Showing the last saved view.{" "}
@@ -479,200 +715,283 @@ function App() {
             </p>
           )}
           {error && <p role="alert">{error}</p>}
-          {page === "Overview" && (
-            <div className="grid">
-              <div className="stack">
-                <section className="panel hero">
-                  <Orbit />
-                  <small>
-                    {now.toLocaleDateString("en-GB", {
-                      weekday: "long",
-                      day: "numeric",
-                      month: "long",
-                    })}
-                  </small>
-                  <h2>
-                    Good{" "}
-                    {hour < 12
-                      ? "morning"
-                      : hour < 18
-                        ? "afternoon"
-                        : "evening"}
-                    .
-                  </h2>
-                  <p>
-                    {pending
-                      ? pending +
-                        " pending reminder" +
-                        (pending === 1 ? "" : "s") +
-                        "."
-                      : "Your schedule is clear."}
-                  </p>
-                  <Composer {...shared} />
-                </section>
-                <section className="panel">
-                  <div className="between">
-                    <h2>Upcoming reminders</h2>
-                    <button className="outline" onClick={() => go("Tasks")}>
-                      <Plus />
-                      New reminder
-                    </button>
-                  </div>
-                  <Tasks
-                    {...shared}
-                    edit={(task) => {
-                      edit(task);
-                      go("Tasks");
-                    }}
-                  />
-                  {pending > 4 && (
-                    <a href="#tasks">
-                      All reminders <ArrowRight />
-                    </a>
-                  )}
-                </section>
-              </div>
-              <div className="stack">
-                {data.approvals.length > 0 && (
-                  <a className="panel notice" href="#approvals">
-                    <ShieldCheck />
-                    {data.approvals.length} awaiting review <ChevronRight />
-                  </a>
-                )}
-                <Health offline={offline} data={data} />
-                <section className="panel">
-                  <div className="between">
-                    <h2>Activity</h2>
-                    <a href="#activity">
-                      View all <ChevronRight />
-                    </a>
-                  </div>
-                  <Feed data={data} limit={4} />
-                </section>
-              </div>
-            </div>
-          )}
-          {page === "Tasks" && <Tasks {...shared} initial={initial} />}
-          {page === "Chat" && <Chat {...shared} />}
-          {page === "Activity" && (
-            <section className="panel">
-              <h2>Recent events</h2>
-              <p>
-                Latest 200 events. Local delivery and Telegram confirmation are
-                tracked separately.
-              </p>
-              <Feed data={data} />
-            </section>
-          )}
-          {page === "Memory" && (
-            <Notebook
-              {...shared}
-              initial={note}
-              clear={() => setNote(undefined)}
-              review={() => go("Approvals")}
-            />
-          )}
-          {page === "Approvals" && <Approvals {...shared} />}
-          {page === "Settings" && (
-            <div className="grid">
-              <section className="panel details">
-                <h2>Local workspace</h2>
-                <p>Browser timezone · {zone}</p>
-                <p>Chat · Deterministic mock</p>
-                <p>Delivery · Local activity log</p>
-                <p>
-                  Calls, calendar and cloud chat are off. The optional Gemini
-                  test runs separately.
-                </p>
-                <h3>Gemini diagnostic</h3>
-                <p>
-                  {data.system.probe.attempts} local attempts today (Pacific
-                  time)
-                  {data.system.probe.tokens != null && (
-                    <>
-                      {" "}
-                      · {data.system.probe.tokens} tokens reported across{" "}
-                      {data.system.probe.reports} responses
-                    </>
-                  )}
-                  <br />
-                  {data.system.probe.last ? (
-                    <>
-                      Last result · {data.system.probe.last.model} ·{" "}
-                      {data.system.probe.last.result.replaceAll("_", " ")} ·{" "}
-                      {stamp(data.system.probe.last.started)}
-                    </>
-                  ) : (
-                    "No diagnostic has run on this database."
-                  )}
-                </p>
-                <h3>Private messaging</h3>
-                <p>
-                  Telegram ·{" "}
-                  {data.system.bot_recent
-                    ? data.system.bot_reminders
-                      ? "Recent poll, private reminders enabled"
-                      : "Recent poll, commands only"
-                    : "No recent poll"}
-                  <br />
-                  Voice queries ·{" "}
-                  {data.system.bot_voice_queries
-                    ? "Local English queries enabled"
-                    : "Off"}
-                  {data.system.bot_last_poll && (
-                    <>
-                      <br />
-                      Last successful poll {stamp(data.system.bot_last_poll)}
-                    </>
-                  )}
-                  {data.system.unconfirmed_replies > 0 && (
-                    <>
-                      <br />
-                      {data.system.unconfirmed_replies} unconfirmed replies.
-                      Check Telegram before repeating a command.
-                    </>
-                  )}
-                </p>
-                <p>
-                  Stop jobs pauses local reminders, cancels open approvals and
-                  revokes pending Telegram reminders. Sends already in progress
-                  may still arrive.
-                </p>
-                <a href="#memory">
-                  <Database />
-                  Manage or export memory
-                </a>
-              </section>
-              <Health offline={offline} data={data} />
-            </div>
-          )}
-          {page === "Devices" && (
-            <Devices
-              devices={data.devices}
-              update={update}
-              refresh={refresh}
-              busy={shared.busy}
-              paused={paused}
-              offline={offline}
-            />
-          )}
-          {page === "Missions" && (
-            <section className="panel">
-              <h2>Mission planning</h2>
-              <div className="empty">
-                <Layers />
-                Multi-step missions are unavailable in this build.
-                <a href="#tasks">
-                  <CircleCheck />
-                  Schedule a local task
-                </a>
-              </div>
-            </section>
-          )}
         </div>
+        {page === "Chat" ? (
+          <Conversation
+            {...shared}
+            openCommands={() => show(true)}
+            offline={offline}
+            failed={!!error}
+            thinking={thinking}
+          />
+        ) : (
+          <div
+            className="body"
+            tabIndex={0}
+            role="region"
+            aria-label={page + " workspace"}
+          >
+            {page === "Overview" && (
+              <div className="grid">
+                <div className="stack">
+                  <section className="panel">
+                    <h2>
+                      {now.toLocaleDateString("en-GB", {
+                        timeZone: zone,
+                        weekday: "long",
+                        day: "numeric",
+                        month: "long",
+                      })}
+                    </h2>
+                    <p>
+                      Try “List tasks”, “System status” or “Remember Course:
+                      Physics”. Review memory drafts before saving.
+                    </p>
+                    <Composer {...shared} />
+                  </section>
+                  <section className="panel">
+                    <div className="between">
+                      <h2>Upcoming reminders</h2>
+                      <button className="outline" onClick={() => go("Tasks")}>
+                        <Plus />
+                        New reminder
+                      </button>
+                    </div>
+                    <Tasks
+                      {...shared}
+                      edit={(task) => {
+                        edit(task);
+                        go("Tasks");
+                      }}
+                    />
+                    {pending > 4 && (
+                      <a href="#tasks">
+                        All reminders <ArrowRight />
+                      </a>
+                    )}
+                  </section>
+                </div>
+                <div className="stack">
+                  {data.approvals.length > 0 && (
+                    <a className="panel notice" href="#approvals">
+                      <ShieldCheck />
+                      {data.approvals.length} awaiting review <ChevronRight />
+                    </a>
+                  )}
+                  <Health offline={offline} data={data} />
+                  <section className="panel">
+                    <div className="between">
+                      <h2>Activity</h2>
+                      <a href="#activity">
+                        View all <ChevronRight />
+                      </a>
+                    </div>
+                    <Feed data={data} limit={4} />
+                  </section>
+                </div>
+              </div>
+            )}
+            {page === "Tasks" && <Tasks {...shared} initial={initial} />}
+
+            {page === "Activity" && (
+              <section className="panel">
+                <h2>Recent events</h2>
+                <p>
+                  Latest 200 events. Local delivery and Telegram confirmation
+                  are tracked separately.
+                </p>
+                <Feed data={data} />
+              </section>
+            )}
+            {page === "Memory" && (
+              <Notebook
+                {...shared}
+                initial={note}
+                clear={() => setNote(undefined)}
+                review={() => go("Approvals")}
+              />
+            )}
+            {page === "Approvals" && <Approvals {...shared} />}
+            {page === "Settings" && (
+              <div className="grid">
+                <section className="panel details">
+                  <h2>Local workspace</h2>
+                  <p>Workspace timezone · {zone}</p>
+                  <p>Chat · Deterministic mock</p>
+                  <p>Delivery · Local activity log</p>
+                  <p>
+                    Calls, calendar and cloud chat are off. The optional Gemini
+                    test runs separately.
+                  </p>
+                  <h3>Gemini diagnostic</h3>
+                  <p>
+                    {data.system.probe.attempts} local attempts today (Pacific
+                    time)
+                    {data.system.probe.tokens != null && (
+                      <>
+                        {" "}
+                        · {data.system.probe.tokens} tokens reported across{" "}
+                        {data.system.probe.reports} responses
+                      </>
+                    )}
+                    <br />
+                    {data.system.probe.last ? (
+                      <>
+                        Last result · {data.system.probe.last.model} ·{" "}
+                        {data.system.probe.last.result.replaceAll("_", " ")} ·{" "}
+                        {stamp(data.system.probe.last.started)}
+                      </>
+                    ) : (
+                      "No diagnostic has run on this database."
+                    )}
+                  </p>
+                  <h3>Private messaging</h3>
+                  <p>
+                    Telegram ·{" "}
+                    {data.system.bot_recent
+                      ? data.system.bot_reminders
+                        ? "Recent poll, private reminders enabled"
+                        : "Recent poll, commands only"
+                      : "No recent poll"}
+                    <br />
+                    Voice queries ·{" "}
+                    {data.system.bot_voice_queries
+                      ? "Local English queries enabled"
+                      : "Off"}
+                    {data.system.bot_last_poll && (
+                      <>
+                        <br />
+                        Last successful poll {stamp(data.system.bot_last_poll)}
+                      </>
+                    )}
+                    {data.system.unconfirmed_replies > 0 && (
+                      <>
+                        <br />
+                        {data.system.unconfirmed_replies} unconfirmed replies.
+                        Check Telegram before repeating a command.
+                      </>
+                    )}
+                  </p>
+                  <p>
+                    Stop jobs pauses local reminders, cancels open approvals and
+                    revokes pending Telegram reminders. Sends already in
+                    progress may still arrive.
+                  </p>
+                  <a href="#memory">
+                    <Database />
+                    Manage or export memory
+                  </a>
+                </section>
+                <div className="stack">
+                  <Health offline={offline} data={data} />
+                  <section className="panel details">
+                    <h2>Desktop</h2>
+                    <p>
+                      Ctrl + K opens commands. Ctrl + Alt + J shows the native
+                      window where supported. Closing it quits the app unless
+                      you enable Close to tray. The API and worker run
+                      separately.
+                    </p>
+                    <button
+                      className="outline"
+                      aria-pressed={compact}
+                      onClick={toggleRail}
+                    >
+                      Compact navigation · {compact ? "On" : "Off"}
+                    </button>
+                    <button
+                      className="outline"
+                      aria-pressed={!hidden}
+                      onClick={toggleContext}
+                    >
+                      Chat context · {hidden ? "Off" : "On"}
+                    </button>
+                    <h3>
+                      <Headphones /> Voice
+                    </h3>
+                    <p>
+                      {data.system.local_voice
+                        ? "Microphone queries enabled. Use the mic for “system status”, “list tasks” or “help me”. Up to ten seconds of audio go to this API."
+                        : "Mic off. Start the backend with make run-voice to enable three read-only English queries."}{" "}
+                      Playback requires a local English system voice.
+                    </p>
+                    <h3>
+                      <HardDrive /> Backup and restore
+                    </h3>
+                    <p>
+                      In the project terminal use <code>make backup</code>. Stop
+                      the API, worker and bot before <code>make restore</code>.
+                      Keep backups private.
+                    </p>
+                  </section>
+                </div>
+              </div>
+            )}
+            {page === "Devices" && (
+              <Devices
+                devices={data.devices}
+                update={update}
+                refresh={refresh}
+                busy={shared.busy}
+                paused={paused}
+                offline={offline}
+              />
+            )}
+            {page === "Missions" && (
+              <section className="panel">
+                <h2>Mission planning</h2>
+                <div className="empty">
+                  <Layers />
+                  Multi-step missions are unavailable in this build.
+                  <a href="#tasks">
+                    <CircleCheck />
+                    Schedule a local task
+                  </a>
+                </div>
+              </section>
+            )}
+          </div>
+        )}
       </main>
+      {context && <Context data={data} now={now} />}
+      <footer className="status">
+        <span className={offline ? "warn" : "ok"}>
+          <i />
+          {offline ? "Offline" : "Connected"}
+        </span>
+        <span className="worker">
+          <Radio />
+          Worker{" "}
+          <span>
+            {offline
+              ? "Unknown"
+              : data.system.worker_online
+                ? "Online"
+                : "Unconfirmed"}
+          </span>
+        </span>
+        <div className="grow" />
+        <span>
+          <CloudOff />
+          Cloud chat off
+        </span>
+        <time
+          title={
+            utcFallback()
+              ? "Browser and server time zone rules differ. Using UTC for this session."
+              : zone
+          }
+        >
+          {utcFallback() ? "UTC " : ""}
+          {now.toLocaleTimeString("en-GB", {
+            timeZone: zone,
+            hour: "2-digit",
+            minute: "2-digit",
+          })}
+        </time>
+      </footer>
+      {palette && <Commands items={commands} close={() => show(false)} />}
     </div>
   );
 }
-
 createRoot(document.getElementById("root")!).render(<App />);

@@ -6,6 +6,8 @@ JARVIS is a private, single-owner assistant designed to understand goals, mainta
 
 > **Status:** local mock-first prototype implemented. See [local setup](docs/operations/LOCAL_RUN.md) and [progress](docs/planning/PROGRESS.md). Real Gemini inference, native calls and deployment remain untested.
 
+[What I built and reviewed](WHAT_I_DID.md) · [Your setup and test checklist](WHAT_YOU_SHOULD_DO.md)
+
 ## Run locally
 
 Follow [LOCAL_RUN.md](docs/operations/LOCAL_RUN.md) for setup, commands and the restart demonstration.

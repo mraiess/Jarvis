@@ -5,7 +5,7 @@
 | Item | State | Verified evidence |
 |---|---|---|
 | Product specifications | Complete | Markdown requirements, architecture, roadmap, backlog, UI, security and testing |
-| Git repository | Complete | Private repo, docs-only commits |
+| Git repository | Complete | Local feature branch with implementation commits |
 | Gemini dashboard | Verified (read-only) | Existing Free tier project and model limits, 2026-12-31; see docs/ai/API_ACCESS.md |
 | Actual Gemini text inference | Not tested | Secure key injection + one synthetic request required |
 | Gemini Live | Not tested | Live session eligibility and audio quality required |
@@ -15,7 +15,7 @@
 | VPS deployment | Not started | M5; existing VPS, no paid resources |
 
 ## Active sprint
-Sprint 1 local prototype complete within mock scope. Next: J-010 requires owner-authorized free-tier inference testing. No external services have been connected.
+Sprint 1 local acceptance under review. Next: J-010 requires owner-authorized free-tier inference testing. No external services have been connected.
 
 ## Update template (append after each meaningful change)
 - Date/time:
@@ -42,3 +42,8 @@ Avoid marking mock tests as live integration verification; record both separatel
 - Chromium browser smoke passed against the real local API and built dashboard using an isolated SQLite database. Covered login, task cancellation, memory deletion and mobile chat.
 - `docker build -t jarvis-local-check .` was interrupted during very slow base-image downloads. Container build and Compose runtime remain unverified.
 - Setup and limitations are in [LOCAL_RUN.md](../operations/LOCAL_RUN.md). No push, deployment, paid resources or external messages.
+
+## Review of the first prototype
+
+- Rechecked baseline `342f4dd` with `make lint`, `make test` (10 passed) and `npm --prefix apps/web run build`. Found a port conflict, missing retries, a stale activity feed after 200 events, unbound approvals and expired records in memory export. Earlier evidence did not establish these behaviors.
+- Added [work summary](../../WHAT_I_DID.md) and [owner checklist](../../WHAT_YOU_SHOULD_DO.md).

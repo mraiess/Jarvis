@@ -1,6 +1,15 @@
 # Your JARVIS checklist
 
-**Review `feat/cortex-neural-atlas` with fictional records first.** No hosted account is needed. If you already have data, [back it up and choose a key store](docs/operations/CORTEX.md#protect-an-existing-installation) before opening it with this version.
+**Review `feat/jarvis-autonomous-agent` with fictional records first.**
+
+1. Run `make agent-demo` from this branch. Check the five findings and compare the report with the copied Studio project. No personal files or API key are needed.
+2. Use the [launch instructions](docs/operations/PROJECT_AGENT.md) to configure a small project and a separate private local output folder. Keep synced directories out of both lists. Open **Missions → Project agent**, choose the project and output, and check the exact permissions. Keep **Local** selected for offline use.
+3. Try Pause, Resume and Chat. Check the report path and verification receipt. Reports are plaintext. Only include records you can safely copy there.
+4. Before any merge, review the interface and check the exact branch commit in CI. Interactive Windows validation and any live provider test are separate. Authorize a provider test only if desired, after checking free use for your own project. Enter credentials privately in **Settings → Integrations**.
+
+## Existing installation
+
+ No hosted account is needed. If you already have data, [back it up and choose a key store](docs/operations/CORTEX.md#protect-an-existing-installation) before opening it with this version.
 
 After login, choose **Skip · Use offline** to try the atlas without an account at a model provider. To enable text answers later, follow [private setup](docs/operations/NEURAL_ATLAS.md#private-setup). Use a dedicated free project with billing disabled. Never paste a key in chat.
 

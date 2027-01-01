@@ -10,9 +10,17 @@ A private desktop assistant with local reminders, named conversations, owner app
 
 [Quick capture](docs/design/screenshots/linux-capture.png) · [Browser map](docs/design/screenshots/cortex.png) · [Mission rehearsal](docs/design/screenshots/rehearsal.png) · [Earlier desktop gallery](docs/design/screenshots/linux-orb.png)
 
+## Try the project agent
+
+Run `make agent-demo` with uv and Python 3.12–3.14. A synthetic project gets its own vault, reviewed scope and worker. The command prints the verified Markdown report and its local path. No API key is required.
+
+For the interface, configure two [authorized directories](docs/operations/PROJECT_AGENT.md#desktop-or-browser), restart the local service and open **Missions → Project agent**. Ask for a project review, check the scope, then approve. JARVIS checks files, cites findings, rechecks evidence, creates one plaintext report and verifies its bytes. You can keep chatting during execution.
+
+[Mission guide and limits](docs/operations/PROJECT_AGENT.md) · [Composer](docs/design/screenshots/agent-compose.png) · [Approval](docs/design/screenshots/agent-approval.png) · [Verified report](docs/design/screenshots/agent-report.png)
+
 ## Desktop and browser
 
-Development branch `feat/cortex-neural-atlas` builds on `dev/jarvis-cortex` at `ab33af8`. Windows release validation, a hosted CI run and interface review remain open. No live provider, Telegram delivery, VPS deployment or native call was tested.
+Development branch `feat/jarvis-autonomous-agent` builds on `feat/cortex-neural-atlas` at `2b27082`. Check [hosted CI](https://github.com/mraiess/Jarvis/actions/workflows/ci.yml?query=branch%3Afeat%2Fjarvis-autonomous-agent) for the exact commit. Windows interactive review remains open. No live provider, Telegram delivery, VPS deployment or native call was tested.
 
 **Before upgrading an existing database**, back it up with the previous version and stop its worker. Read the [key storage and recovery notes](docs/operations/CORTEX.md#protect-an-existing-installation) before first launch. Private text is encrypted automatically during migration. The PC needs both the database and its key. Skip initialization when a working `.env` already exists.
 
@@ -52,7 +60,7 @@ For later launches set `PYTHONPATH` as above and repeat the final command. Appen
 - **Ctrl+J** opens capture. In the running desktop client **Ctrl+Alt+Space** opens a compact window. **Ctrl+Shift+L** locks the visible workspace. Settings can shut down the supervised API and worker separately from the desktop window.
 - **Cortex** offers a volumetric WebGL 2 atlas, 2D fallback, keyboard-accessible List, project filters, a creation date cutoff and source inspection. Use **Recall** or type `/ask invoice` in Chat. **Find links** produces reviewable suggestions. See [the workflow guide](docs/operations/CORTEX.md#work-locally).
 - **First launch** follows owner authentication. Choose **Skip · Use offline** or open the Gemini setup. Revisit **Settings → Manage integrations** for private key replacement, removal, explicit re-testing or offline selection. The [private setup guide](docs/operations/NEURAL_ATLAS.md#private-setup) describes the free-project check and local limits.
-- **Missions** can execute an approved evidence brief, comparison or timeline. Each run is local and read-only. Check revisions, dependencies, progress and evidence before considering any optional provider question. Rehearsal is separate.
+- **Missions → Evidence plan** runs an approved read-only evidence brief, comparison or timeline. Check revisions, dependencies, progress and evidence before considering any optional provider question. Rehearsal is separate.
 - **Cloud preview** is optional. Sending requires explicit enrollment, a recent authorized diagnostic and a one-use preview. **Server handoff** is separately configured for individual tasks. Read the [sharing boundaries](docs/operations/CORTEX.md#optional-provider-boundary).
 
 - **Ctrl+K** opens commands. Type to filter, use the arrow keys and Enter to select, or Escape to dismiss. **Ctrl+/** focuses the composer in Chat. **Ctrl+B** toggles the rail and **Ctrl+I** toggles desktop chat context. **Ctrl+1** through **Ctrl+9** select the original nine screens where the host allows it. Browsers may reserve some shortcuts.

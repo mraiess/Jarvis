@@ -265,3 +265,21 @@ J-038 follow-up. Drafting now checks record metadata without invoking a tool. Ap
 J-038/J-040. Named tool completion events now accompany the revision-bound Cortex trace. Unsupported change requests are rejected and quoted literal searches can stand alone. All 29 focused tests passed. The isolated `make agent-demo` resumed a saved plan in a separate worker process and produced five findings, verifying the report digest and JSON citation. The CI matrix exercises this demo on Windows and Linux.
 
 J-040. The desktop and browser share an objective composer, scoped approval, mission history, expandable criteria, live dependencies, pause/resume/cancel and a verified Markdown receipt. The existing Evidence plan and rehearsal workflows remain available. Chromium passed the real API and worker flow including Enter to approve, Chat navigation, pause/resume, preview equality, Cortex event and 360 px layout. The four new axe checks reported zero findings. Linux Tauri ran a synthetic review to completion in Xvfb. The 1,166-byte file matched the preview and SHA-256 receipt.
+
+## Project agent verification
+
+Branch `feat/jarvis-autonomous-agent` starts at `2b27082`. [Baseline CI](https://github.com/mraiess/Jarvis/actions/runs/53190315389) passed all three jobs before implementation. Use [branch CI](https://github.com/mraiess/Jarvis/actions/workflows/ci.yml?query=branch%3Afeat%2Fjarvis-autonomous-agent) to check the pushed revision separately.
+
+| Local check | Observed result |
+| --- | --- |
+| `make lint` | Ruff, formatting, mypy, TypeScript and Prettier passed |
+| `make test` | 195 passed, including 29 focused project agent cases |
+| `make test-voice` | 30 passed using local fixtures |
+| `make browser` with screenshot capture | Production build and Chromium smoke passed. All 23 axe scans returned zero findings. Vite retained its large-chunk warning. |
+| `make compose-check` | Login, timezone, worker restart and one delivery passed in an isolated Compose project |
+| `make agent-demo` | Separate worker resumed the plan, verified seven steps and produced five findings |
+| Linux release | Cargo fmt, release Clippy with warnings denied, two Rust tests and `npm --prefix apps/web run desktop:build -- --ci` passed. A real Tauri WebKit window ran in an isolated Xvfb session. |
+
+[Synthetic run](../design/screenshots/agent-linux-running.png) · [Native report](../design/screenshots/agent-linux-report.png) · [Guide and limitations](../operations/PROJECT_AGENT.md)
+
+No interactive Windows session, physical accessibility review, owner project, live Gemini test, billing, remote delivery or deployment. The local planner covers a limited class of static project reviews. Verification covers the supported checks and delivery. Broader objectives remain outside the contract. Interface review remains pending. No merge.

@@ -1,5 +1,13 @@
 # What I built and reviewed
 
+## Project agent
+
+I extended the existing mission worker on `feat/jarvis-autonomous-agent` from `2b27082`. A project review now produces a prioritized, cited Markdown report. The local planner handles a bounded set of English objectives. An optional Gemini planner can choose permitted read steps and dependencies under a single grant. Its SDK calls were mocked. No real key, messages, paid services or deployment were used.
+
+The owner approves the precise project, report path and optional evidence. The worker records encrypted checkpoints, runs up to two jobs at once, replans once on project drift, and verifies the output against current inputs. An interrupted write can only be reconciled with identical bytes. The desktop and browser show live steps, permission review, pause and cancellation, verified progress, a report preview and receipt. Cortex uses actual retrieval and tool events.
+
+See the [runnable demo and screenshots](docs/operations/PROJECT_AGENT.md), [verification record](docs/planning/PROGRESS.md#project-agent-verification) and [technical boundaries](docs/architecture/ARCHITECTURE.md#project-missions).
+
 ## Neural atlas and mission execution
 
 On `feat/cortex-neural-atlas` I kept the desktop and browser shell, added a real Three.js scene and connected the inspector, recall and local speech controls to existing APIs. I added version-bound evidence plans to the worker and the five-step integration flow to the authenticated workspace. I used only synthetic test records and mocked provider traffic. The supplied source archive was a reference. The working atlas renders actual local records.

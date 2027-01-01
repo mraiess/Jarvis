@@ -59,7 +59,9 @@ Numbers below refer to [FEATURE_IDEAS](../../FEATURE_IDEAS.md), separate from J-
 ## Autonomous project missions
 | ID | Depends on | Acceptance | Status |
 |---|---|---|---|
-| J-037 | J-034 | Bounded typed inspection, search, documentation, selected task and memory tools, safe output paths | In review |
-| J-038 | J-037 | Versioned objective plans, leases, evidence, recovery, scoped approvals, verified Markdown output | In review |
-| J-039 | J-036, J-038 | Optional single scoped Gemini plan, validation, accounting, no automatic fallback | In review |
-| J-040 | J-038, J-039 | Desktop composer, execution timeline, local deliverable, reproducible demonstration | In review |
+| J-037 | J-034 | Bounded typed inspection, search, documentation, selected task and memory tools, safe output paths | Local tests passed, review pending |
+| J-038 | J-037 | Versioned objective plans, leases, evidence, recovery, scoped approvals, verified Markdown output | Local tests passed, review pending |
+| J-039 | J-036, J-038 | Optional single scoped Gemini plan, validation, accounting, no automatic fallback | Mock tests passed, live test gated |
+| J-040 | J-038, J-039 | Desktop composer, execution timeline, local deliverable, reproducible demonstration | Linux and browser passed, Windows UI pending |
+
+Acceptance evidence for J-037 through J-040 is in [project agent verification](PROGRESS.md#project-agent-verification). Before any merge, check the pushed commit in CI and review the interface. Follow-up work includes interactive Windows verification, optional owner-authorized Gemini validation and separate scope reviews for additional tool families.

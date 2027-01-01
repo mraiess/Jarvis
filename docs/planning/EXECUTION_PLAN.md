@@ -1,18 +1,18 @@
 # JARVIS — Implementation playbook
 
-This is the execution document for the coding agent. It complements BACKLOG.md rather than replacing its IDs. Owner has requested documentation; the coding agent that receives the repository may start implementation when asked. No services have been deployed.
+This is the execution document for the coding agent. It complements docs/planning/BACKLOG.md rather than replacing its IDs. Owner has requested documentation; the coding agent that receives the repository may start implementation when asked. No services have been deployed.
 
 ## 0. Preflight and Git workflow
-- Inspect working directory, `git status`, current branch/remote, latest commits and all Markdown. Preserve owner changes. Confirm dependency toolchains installed (Python, Node, Git, Docker optional for local); choose versions from supported official docs, pin them and record in DECISIONS.md. Do not assume the environment has Docker/GPU or credentials.
+- Inspect working directory, `git status`, current branch/remote, latest commits and all Markdown. Preserve owner changes. Confirm dependency toolchains installed (Python, Node, Git, Docker optional for local); choose versions from supported official docs, pin them and record in docs/architecture/DECISIONS.md. Do not assume the environment has Docker/GPU or credentials.
 - Work on feature branches `feat/jarvis-m1-core`, `feat/jarvis-m2-gemini-telegram`, etc. Small coherent commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`). No empty commits or rewriting history. Do not push/merge without the owner's instructions. PRs summarize actual change, risk, tests and limitations. Keep main stable.
-- Track every selected J-ID in PROGRESS.md with completed criterion, test command, observed result, commit reference and next steps; update BACKLOG.md status as tested. Never invent green tests or alter tests just to pass.
+- Track every selected J-ID in docs/planning/PROGRESS.md with completed criterion, test command, observed result, commit reference and next steps; update docs/planning/BACKLOG.md status as tested. Never invent green tests or alter tests just to pass.
 - Implement one usable slice at a time. When integration credentials unavailable, finish mock behavior, add clear connection flow and report blocker instead of stopping all coding.
 - Ask only when an unresolved choice materially changes scope or requires credentials, paid spending, external exposure, or an irreversible action.
 
 ## Sprint 1 — Local runnable core (J-001 – J-009)
 
 ### 1A. Scaffold and contracts (J-001/J-003)
-Create the proposed mono-repo layout from ARCHITECTURE.md. Add Python dependency manifest/lock, TypeScript package lock, local Docker Compose profile if supported, lint/test configuration, .gitignore, .env.example with placeholders, documentation for local run/test. Do not commit credentials/db/logs. Prefer simple scripts (`make dev`, `make test`, `make lint` or equivalent) working from fresh clone. Keep mock provider default.
+Create the proposed mono-repo layout from docs/architecture/ARCHITECTURE.md. Add Python dependency manifest/lock, TypeScript package lock, local Docker Compose profile if supported, lint/test configuration, .gitignore, .env.example with placeholders, documentation for local run/test. Do not commit credentials/db/logs. Prefer simple scripts (`make dev`, `make test`, `make lint` or equivalent) working from fresh clone. Keep mock provider default.
 Implement SQLite migrations and schema versions, typed entities, UTC timestamps, unique occurrence/dedup keys. Unit tests fresh database, migrations, constraints. Use isolated temp DB for tests, never owner data.
 
 ### 1B. Core auth, tasks and scheduler (J-002/J-004/J-005)
@@ -22,12 +22,12 @@ Single-owner bootstrap with explicit secret/password hash/session; no default pa
 Model adapter interface, deterministic mock; select known typed skills, strict input validation, result verification. Persist messages, action proposals, approvals and audit. Deny unknown tools; require exact approval for risky/external effects, no model shell. Memory CRUD with source, edit/delete/export, retrieval limits, secret rejection. Test prompt injection, denial/expiry/replay, misleading model results, malformed tool call. Model mock must not masquerade as Gemini.
 
 ### 1D. Dashboard and UI (J-009)
-Build cohesive app shell and routes with DESIGN_SYSTEM.md/UX_UI.md. React consumes actual API for chat, tasks, missions, memory, device placeholder state, settings/approval and events. Loading/empty/error/offline states should work. Show explicit mock mode and connected state. No fabricated telemetry or placeholder counts presented as live. Keyboard/mobile/reduced motion. Include one honest smoke demo: create reminder, see it, restart worker, see a single verified mock delivery, cancel another, record action history.
+Build cohesive app shell and routes with docs/design/DESIGN_SYSTEM.md and docs/design/UX_UI.md. React consumes actual API for chat, tasks, missions, memory, device placeholder state, settings/approval and events. Loading/empty/error/offline states should work. Show explicit mock mode and connected state. No fabricated telemetry or placeholder counts presented as live. Keyboard/mobile/reduced motion. Include one honest smoke demo: create reminder, see it, restart worker, see a single verified mock delivery, cancel another, record action history.
 
 **Sprint 1 exit:** clean setup documented, lint/typecheck, API unit/integration, browser E2E run; verify core works without network/API credentials. Report missing toolchain, no fake proof. Owner can run app locally.
 
 ## Sprint 2 — Gemini and Telegram messaging (J-010 – J-014)
-1. Use API_ACCESS.md. Confirm actual free-tier dashboard, securely inject existing key in ignored environment; make one harmless text request, validate response and record HTTP outcome without credentials. Discover model IDs; use Flash-Lite as default, Flash only complex tasks. Free dashboard caps as baseline, configurable. Test quota exhaustion without paid fallback. No paid billing or paid-only tools.
+1. Use docs/ai/API_ACCESS.md. Confirm actual free-tier dashboard, securely inject existing key in ignored environment; make one harmless text request, validate response and record HTTP outcome without credentials. Discover model IDs; use Flash-Lite as default, Flash only complex tasks. Free dashboard caps as baseline, configurable. Test quota exhaustion without paid fallback. No paid billing or paid-only tools.
 2. Integrate Gemini using official SDK or documented REST, provider adapter separate from domain. Use structured tool declarations and validation; timeouts/backoff, request/session budget, status. Provide mock and missing-key path.
 3. Telegram bot: dedicated token entered securely by owner, explicit owner ID allowlist, long poll, dedup, verify callback ownership. Text command, reminders/notifications, approval buttons, voice notes with configurable STT/TTS. Never send to third parties; complete read-only and synthetic fixture tests first.
 4. Test real owner-only notification with permission, verify sent status and failure handling. Mark STT/TTS unavailable if not proven. Record actual quota, model and test date. 

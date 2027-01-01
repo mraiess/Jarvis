@@ -133,6 +133,14 @@ MIGRATIONS = [
     CREATE TABLE received(origin TEXT PRIMARY KEY,task TEXT UNIQUE REFERENCES tasks);
     CREATE TABLE briefs(scope TEXT PRIMARY KEY,zone TEXT,start INTEGER,end INTEGER,expires REAL,state TEXT);
     """,
+    """
+    CREATE TABLE atlas_activity(
+        event_id INTEGER REFERENCES events ON DELETE CASCADE, position INTEGER,
+        src TEXT REFERENCES nodes ON DELETE CASCADE, revision REAL, dst TEXT REFERENCES nodes ON DELETE CASCADE,
+        target_revision REAL, relation TEXT, edge_created REAL, PRIMARY KEY(event_id,position));
+    CREATE INDEX atlas_src ON atlas_activity(src);
+    CREATE INDEX atlas_dst ON atlas_activity(dst);
+    """,
 ]
 
 

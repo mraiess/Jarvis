@@ -12,6 +12,7 @@ from pydantic import Field
 from jarvis import cortex, gemini_probe, quota
 from jarvis.core import uid
 from jarvis.db import connect, event, is_paused
+from jarvis.events import trace
 from jarvis.privacy import check_private
 
 router = APIRouter()
@@ -83,6 +84,8 @@ def preview(body: Draft, request: Request):
         prompt, model, digest, ready, _ = payload(db, body, request)
         nonce = secrets.token_hex(16)
         db.execute("DELETE FROM previews WHERE expires<?", (time.time(),))
+        if body.records:
+            trace(db, "cortex.selected", "preview", body.records)
         if ready:
             db.execute("INSERT INTO previews VALUES(?,?,?)", (nonce, digest, time.time() + 90))
         return {
@@ -207,5 +210,5 @@ def provided(key: str):
                 continue
             references.append(dict(edge))
             rows.append(node)
-            event(db, "cortex.recalled", node["id"])
+        trace(db, "cortex.selected", key, [key, *[n["id"] for n in rows]], references)
         return {"citations": rows, "edges": references, "direct": [key], "origin": key}

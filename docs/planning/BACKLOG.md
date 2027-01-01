@@ -46,3 +46,11 @@ Numbers below refer to [FEATURE_IDEAS](../../FEATURE_IDEAS.md), separate from J-
 | J-030 | 17–19 | Exact preview, gated answers and hold-to-talk | Synthetic API and voice tests passed. Free-tier and hardware checks gated |
 | J-031 | 21–24 | Single scheduling owner, acknowledgements, sourced brief and plan-only rehearsal | Two local databases, simulated messaging, brief and rehearsal checked. Real VPS and bot unverified |
 | Later | 07 Focus session, 12 Study from mistakes, 14 Estimate versus actual, 16 What fits in 20 minutes | Keep for a future review | Deferred by owner |
+
+## Neural atlas and mission execution
+| ID | Dependencies | Acceptance | Status |
+|---|---|---|---|
+| J-032 | J-029 | Stable volumetric atlas, confirmed path replay and accessible fallbacks | In progress |
+| J-033 | J-030, J-032 | Real speech lifecycle, explicit synthetic preview and cleanup | In progress |
+| J-034 | J-021, J-032 | Durable typed local plans, verified progress, approvals, recovery and controls | In progress |
+| J-035 | J-032–034 | Synthetic scale measurements, native/browser review and release evidence | In progress |

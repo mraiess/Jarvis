@@ -211,3 +211,8 @@ The optional coordinator refuses a database containing PC memories, messages or 
 | Synthetic scale check | A single local Python process with 2,500 fixture records measured 64 ms for graph projection, 92 ms for recall and 159 ms for consolidation. Process peak RSS was 62 MiB. This excludes UI rendering and is not a production benchmark |
 
 The Windows Clippy fix is in the development branch. Windows, a real desktop tray, Wayland, physical sleep/wake and audio, OS keyring interoperability, screen readers, the hosted CI matrix and live external services remain unverified. No account changes, paid calls, real notifications to third parties, deployment or merge. A provider's supplied sources do not establish answer correctness. The local concept vocabulary is intentionally small. No private fact synchronization is enabled. Native calls require their own milestone.
+
+## Neural atlas development
+Started from `dev/jarvis-cortex` at `ab33af8` on `feat/cortex-neural-atlas`. Preserve the original vault, the 2D map, List and mission rehearsal. Use isolated key directories and synthetic data.
+
+J-032 added versioned, ordered references to authenticated event replay. Only existing, current nodes and confirmed edges survive replay. The desktop schema 13 archive restores through a temporary copy. Focused Ruff, mypy and 14 tests passed.

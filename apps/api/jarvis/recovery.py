@@ -140,6 +140,21 @@ def restore(archive: Path, destination: Path, password: str) -> None:
                 if old.execute("PRAGMA user_version").fetchone()[0] != 9:
                     raise ValueError()
             migrate(str(file))
+        # Upgrade authenticated v2 snapshots from the desktop branch in the
+        # temporary destination, with a fresh key reference on this machine.
+        if not legacy:
+            with closing(sqlite3.connect(file)) as old:
+                old.row_factory = sqlite3.Row
+                version = old.execute("PRAGMA user_version").fetchone()[0]
+                if not 13 <= version <= len(MIGRATIONS) or not is_paused(old):
+                    raise ValueError()
+                old.execute("PRAGMA trusted_schema=OFF")
+                ref = secrets.token_hex(16)
+                vault.secret(ref, raw)
+                old.execute("UPDATE vault SET ref=?", (ref,))
+                old.commit()
+            if version < len(MIGRATIONS):
+                migrate(str(file))
         with closing(sqlite3.connect(file)) as db:
             validate(db)
             db.execute("PRAGMA journal_mode=DELETE")
@@ -148,10 +163,6 @@ def restore(archive: Path, destination: Path, password: str) -> None:
                 raise ValueError()
             with db:
                 db.execute("DELETE FROM memories WHERE expires<=?", (time.time(),))
-                if not legacy:
-                    ref = secrets.token_hex(16)
-                    vault.secret(ref, raw)
-                    db.execute("UPDATE vault SET ref=?", (ref,))
                 event(db, "recovery.restored", "system")
             validate(db)
         os.link(file, destination)

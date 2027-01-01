@@ -166,3 +166,30 @@ def test_upgrade_original_archive(tmp_path):
     assert b"old-private-text" not in target.read_bytes()
     with connect(str(target)) as db:
         assert db.execute("SELECT value FROM memories").fetchone()[0] == "old-private-text"
+
+
+def test_restore_desktop_branch_vault(tmp_path, monkeypatch):
+    monkeypatch.setenv("JARVIS_DB", str(tmp_path / "before.sqlite"))
+    monkeypatch.setattr(recovery, "MIGRATIONS", recovery.MIGRATIONS[:13])
+    from jarvis import db as database
+
+    current = database.MIGRATIONS
+    monkeypatch.setattr(database, "MIGRATIONS", current[:13])
+    migrate()
+    with connect() as db:
+        db.execute("INSERT INTO memories VALUES('m','Old','preserved','owner',1,1,NULL)")
+        recovery.event(db, "system.paused", "system")
+        db.commit()
+        salt = b"1" * 16
+        raw = recovery.vault.secret(db.execute("SELECT ref FROM vault").fetchone()[0])
+        archive = tmp_path / "v13.jbackup"
+        archive.write_bytes(
+            recovery.HEADER + salt + recovery.cipher(PASS, salt).encrypt(raw + db.serialize())
+        )
+    monkeypatch.setattr(database, "MIGRATIONS", current)
+    monkeypatch.setattr(recovery, "MIGRATIONS", current)
+    dest = tmp_path / "after.sqlite"
+    recovery.restore(archive, dest, PASS)
+    with connect(str(dest)) as db:
+        assert db.execute("SELECT value FROM memories").fetchone()[0] == "preserved"
+        assert db.execute("PRAGMA user_version").fetchone()[0] == len(current)

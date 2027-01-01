@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from jarvis.core import uid
 from jarvis.db import connect, event, is_paused
+from jarvis.events import trace
 from jarvis.privacy import check_private
 
 router = APIRouter()
@@ -245,7 +246,13 @@ def link(body: Link):
               DO UPDATE SET confirmed=1,provenance='owner',created=excluded.created""",
                 (*args, time.time()),
             )
-        event(db, "cortex.link", body.src)
+        trace(
+            db,
+            "cortex.link",
+            body.src,
+            [body.src, body.dst],
+            [] if body.remove else [body.model_dump()],
+        )
     return {"ok": True}
 
 
@@ -328,9 +335,8 @@ def recall(body: Query):
                 chosen[a] = chosen[b] = None
                 traversed.append(edge)
         cited = [items[k] for k in chosen]
-        for k in chosen:
-            event(db, "cortex.recalled", k)
-        return {"citations": cited, "edges": traversed, "direct": hits}
+        cursor = trace(db, "cortex.recalled", "local", list(chosen), traversed)
+        return {"event_id": cursor, "citations": cited, "edges": traversed, "direct": hits}
 
 
 @router.post("/consolidate")

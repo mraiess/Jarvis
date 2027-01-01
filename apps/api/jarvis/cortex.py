@@ -21,7 +21,15 @@ Kind = Literal[
     "fact", "preference", "project", "decision", "person", "note", "source", "handoff", "lead"
 ]
 Relation = Literal[
-    "related", "depends on", "cites", "works with", "supersedes", "duplicate", "conflict", "about"
+    "related",
+    "depends on",
+    "cites",
+    "works with",
+    "supersedes",
+    "duplicate",
+    "conflict",
+    "about",
+    "provided",
 ]
 
 
@@ -98,19 +106,31 @@ def save(db, body, key=None):
         current = items.get(key)
         if not current or current["kind"] in ("task", "conversation"):
             raise HTTPException(404, "Use the source to edit this record.")
+        if any(
+            k != key
+            and not n["archived"]
+            and n["project"] == project
+            and n["kind"] == body.kind
+            and normalize(n["subject"]) == normalize(body.subject)
+            and normalize(n["value"]) == normalize(body.value)
+            for k, n in items.items()
+        ):
+            raise HTTPException(409, "An identical record already exists. Review both originals.")
         if current["updated"] != body.version:
             raise HTTPException(409, "This memory changed. Reopen it first.")
     else:
-        for item in items.values():
-            if (
-                item["project"] != project
-                or item["kind"] != body.kind
-                or normalize(item["subject"]) != normalize(body.subject)
-                or item["archived"]
-            ):
-                continue
+        matches = [
+            item
+            for item in items.values()
+            if item["project"] == project
+            and item["kind"] == body.kind
+            and not item["archived"]
+            and normalize(item["subject"]) == normalize(body.subject)
+        ]
+        for item in matches:
             if normalize(item["value"]) == normalize(body.value):
                 return {"id": item["id"], "duplicate": True}
+        for item in matches:
             if body.choice == "review":
                 linked = [
                     e["dst"] if e["src"] == item["id"] else e["src"]
@@ -214,6 +234,8 @@ def link(body: Link):
         items = records(db)
         if body.src == body.dst or body.src not in items or body.dst not in items:
             raise HTTPException(422, "Select two current records.")
+        if body.relation == "provided" and not body.remove:
+            raise HTTPException(422, "Only an approved request creates a provided source.")
         args = (body.src, body.dst, body.relation)
         if body.remove:
             db.execute("DELETE FROM edges WHERE src=? AND dst=? AND relation=?", args)
@@ -294,7 +316,12 @@ def recall(body: Query):
         chosen = dict.fromkeys(hits)
         traversed = []
         for edge in links(db, items):
-            if not edge["confirmed"] or edge["relation"] in ("conflict", "duplicate", "supersedes"):
+            if not edge["confirmed"] or edge["relation"] in (
+                "conflict",
+                "duplicate",
+                "supersedes",
+                "provided",
+            ):
                 continue
             a, b = edge["src"], edge["dst"]
             if (a in hits or b in hits) and len(chosen) < 8:

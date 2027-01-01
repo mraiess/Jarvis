@@ -186,3 +186,6 @@ A dedicated coordinator accepts encrypted individual tasks. The PC commits the t
 
 ### J-027 • Review follow-up
 Added explicit supervised-service shutdown and an owner login-start switch. The API only exposes them to the supervised loopback app. Unauthenticated shutdown and missing request headers were rejected in isolated process tests. The supervised server exited cleanly after the owner request. The Linux source launcher now uses the prepared environment directly.
+
+### J-029 / J-030 • Source review
+Provider answers expose the exact supplied sources through owner-selected links. The server writes no additional source text into the transcript and refuses client-created provider links. Changed sources are labelled and unavailable sources are omitted. Focused tests passed, including scope, disclosure replay and archived records. The browser rerun passed after correcting the two brief link labels.

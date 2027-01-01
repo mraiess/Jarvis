@@ -40,6 +40,7 @@ export interface Activity {
   created: number;
 }
 export interface Message {
+  sources: number;
   id: string;
   content: string;
   role: "user" | "assistant";

@@ -43,3 +43,17 @@ def test_preview_send(owner, monkeypatch):
     assert not owner.get("tasks").json()
     assert owner.post("conversations", json={"content": "help"}).is_success
     assert owner.post("cloud/preview", json={"text": "api_key=example"}).status_code == 422
+    response = next(m for m in owner.get("conversations").json() if m["sources"])
+    assert "Review daily" not in response["content"]
+    path = "cloud/sources/" + response["id"]
+    cited = owner.post(path).json()
+    assert cited["edges"][0]["dst"] == data["records"][0]
+    assert cited["origin"] == response["id"]
+    assert (
+        owner.post(
+            "links", json={"relation": "provided", "src": response["id"], "dst": data["records"][0]}
+        ).status_code
+        == 422
+    )
+    owner.patch("cortex/" + data["records"][0], json={"archived": True}).raise_for_status()
+    assert not owner.post(path).json()["citations"]

@@ -35,6 +35,8 @@ def payload(db, body, request):
         and not db.execute("SELECT 1 FROM threads WHERE id=?", (body.thread,)).fetchone()
     ):
         raise HTTPException(409, "Thread no longer exists.")
+    if len(set(body.records)) != len(body.records):
+        raise HTTPException(422, "Select each source once.")
     selected = []
     nodes = cortex.records(db) if body.records else {}
     for index, key in enumerate(body.records, 1):
@@ -63,7 +65,13 @@ def payload(db, body, request):
         ).fetchone()
     )
     ready = bool(os.getenv("JARVIS_CLOUD_CHAT") == "1" and verified and not is_paused(db))
-    exact = [prompt, model, body.records, body.thread, request.cookies["jarvis_session"]]
+    exact = [
+        prompt,
+        model,
+        [(k, nodes[k]["updated"]) for k in body.records],
+        body.thread,
+        request.cookies["jarvis_session"],
+    ]
     digest = hashlib.sha256(json.dumps(exact).encode()).hexdigest()
     return prompt, model, digest, ready, selected
 
@@ -163,11 +171,41 @@ def send(body: Approved, request: Request):
             raise HTTPException(409, "Sent, but sources changed. Reply discarded.")
         response = f"{model} · Unverified\n{answer}"
         if sources:
-            response += "\n\nProvided sources\n" + "\n".join(sources)
+            response += (
+                f"\n\n{len(sources)} sources provided. Check references against the originals."
+            )
+        assistant = uid()
         for role, content in [("user", body.text), ("assistant", response)]:
             db.execute(
-                "INSERT INTO messages VALUES(?,?,?,?,?)", (uid(), key, role, content, time.time())
+                "INSERT INTO messages VALUES(?,?,?,?,?)",
+                (assistant if role == "assistant" else uid(), key, role, content, time.time()),
             )
         cortex.attach(db, body.thread, key)
+        for i, source in enumerate(body.records, 1):
+            db.execute(
+                "INSERT INTO edges VALUES(?,?,'provided',?,1,?)",
+                (assistant, source, f"Owner selected [{i}]", time.time()),
+            )
         event(db, "response.complete", key)
     return {"id": key}
+
+
+@router.post("/cloud/sources/{key}")
+def provided(key: str):
+    with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        items = cortex.records(db)
+        if key not in items or items[key]["kind"] != "conversation":
+            raise HTTPException(404)
+        references = []
+        rows = []
+        for edge in db.execute(
+            "SELECT * FROM edges WHERE src=? AND relation='provided' ORDER BY rowid", (key,)
+        ):
+            node = items.get(edge["dst"])
+            if not node or node["archived"]:
+                continue
+            references.append(dict(edge))
+            rows.append(node)
+            event(db, "cortex.recalled", node["id"])
+        return {"citations": rows, "edges": references, "direct": [key], "origin": key}

@@ -457,7 +457,8 @@ def chat(body: Message, _: Auth):
 @app.get(prefix + "/conversations")
 def conversations(_: Auth, thread: str | None = None):
     return rows(
-        """SELECT m.* FROM messages m LEFT JOIN thread_messages tm ON tm.message=m.id
+        """SELECT m.*,(SELECT count(*) FROM edges WHERE src=m.id AND relation='provided') AS sources
+            FROM messages m LEFT JOIN thread_messages tm ON tm.message=m.id
         WHERE tm.thread IS ? ORDER BY m.created DESC,m.rowid DESC LIMIT 200""",
         (thread,),
     )

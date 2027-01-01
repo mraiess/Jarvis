@@ -13,7 +13,12 @@ import "./cortex.css";
 
 const memoryKinds = Object.keys(colors).slice(0, -2);
 type Review = { review: Node; affected: string[] };
-export type Recall = { citations: Node[]; edges: Edge[]; direct: string[] };
+export type Recall = {
+  origin?: string;
+  citations: Node[];
+  edges: Edge[];
+  direct: string[];
+};
 const error = (e: unknown) =>
   e instanceof RequestError
     ? e.message
@@ -222,6 +227,11 @@ function Editor({
   );
 }
 
+let sourceId = "";
+export function openSources(id: string) {
+  sourceId = id;
+  location.hash = "cortex";
+}
 let recallDraft = "";
 export function openRecall(q: string) {
   recallDraft = q;
@@ -249,7 +259,7 @@ export function Cortex({ data }: { data: Snapshot }) {
   const event = [...data.events]
     .reverse()
     .find((e) =>
-      /^(memory\.(created|updated|deleted)|task\.|cortex\.|thread\.|response\.|delivery\.)/.test(
+      /^(memory\.(created|updated|deleted)|task\.|job\.|cortex\.|thread\.|response\.|delivery\.)/.test(
         e.type,
       ),
     );
@@ -257,6 +267,21 @@ export function Cortex({ data }: { data: Snapshot }) {
   const seq = useRef(0);
   const currentThread = data.threads.find((t) => t.id === data.thread);
   useEffect(() => {
+    if (sourceId) {
+      const origin = sourceId;
+      sourceId = "";
+      const run = ++seq.current;
+      api<Recall>("/cloud/sources/" + origin, "POST")
+        .then((r) => {
+          if (run !== seq.current) return;
+          reply(r);
+          select(origin);
+          report(
+            "Owner-selected context. Archived or deleted records are unavailable.",
+          );
+        })
+        .catch((e) => report(error(e)));
+    }
     const pending = recallDraft;
     recallDraft = "";
     if (pending) {
@@ -330,7 +355,16 @@ export function Cortex({ data }: { data: Snapshot }) {
             .toLowerCase()
             .includes(query.toLowerCase())),
   );
-  const visible = filtered.slice(0, limit);
+  const visible =
+    filtered.length <= limit || list
+      ? filtered.slice(0, limit)
+      : [...filtered]
+          .sort(
+            (a, b) =>
+              Number(cited.has(b.id) || b.id === id) -
+              Number(cited.has(a.id) || a.id === id),
+          )
+          .slice(0, limit);
   const pin = (n: Node) => {
     select(n.id);
     focus(false);
@@ -594,7 +628,10 @@ export function Cortex({ data }: { data: Snapshot }) {
               </button>
             </div>
             {answer.citations.map((n, i) =>
-              row(n, `[${i + 1}] ${n.source} · ${n.value.slice(0, 85)}`),
+              row(
+                n,
+                `${answer.origin ? answer.edges[i].provenance + (n.updated > answer.edges[i].created ? " · changed since request" : "") : "[" + (i + 1) + "]"} ${n.source} · ${n.value.slice(0, 85)}`,
+              ),
             )}
             <small>{used.size} confirmed links followed</small>
           </section>
@@ -659,6 +696,27 @@ export function Cortex({ data }: { data: Snapshot }) {
                 </button>
               )}
             </div>
+            {current.kind === "task" && (
+              <form
+                className="bar"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  mark({
+                    project: new FormData(e.currentTarget).get("project"),
+                  });
+                }}
+              >
+                <input
+                  name="project"
+                  defaultValue={current.project || ""}
+                  list="projects"
+                  placeholder="Global"
+                  aria-label="Task project"
+                  maxLength={80}
+                />
+                <button>Set project</button>
+              </form>
+            )}
             <div className="between">
               <h3>Connections · {connections.length}</h3>
               <button aria-pressed={focused} onClick={() => focus(!focused)}>

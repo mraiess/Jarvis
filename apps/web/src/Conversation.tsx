@@ -1,5 +1,5 @@
 import { Sharing } from "./Sharing";
-import { Threads, openRecall } from "./Cortex";
+import { Threads, openRecall, openSources } from "./Cortex";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
@@ -226,6 +226,11 @@ export function Conversation({
                         )}
                       </div>
                       <p dir="auto">{m.content}</p>
+                      {m.sources > 0 && (
+                        <button onClick={() => openSources(m.id)}>
+                          Check supplied sources · {m.sources}
+                        </button>
+                      )}
                     </div>
                   </article>
                 </div>

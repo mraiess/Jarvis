@@ -1,0 +1,120 @@
+import time
+
+import pytest
+from fastapi.testclient import TestClient
+from jarvis import api
+from jarvis.core import create_task, tick, timestamp
+from jarvis.db import connect, migrate
+from jarvis.policy import authorize
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.setenv("JARVIS_DB", str(tmp_path / "test.sqlite"))
+    monkeypatch.setattr(api, "_hash", api.hasher.hash("test-password-only"))
+    api.attempts.clear()
+    with TestClient(api.app) as c:
+        yield c
+
+
+def sign_in(c):
+    assert c.post("/api/v1/auth/login", json={"password": "test-password-only"}).status_code == 200
+    c.headers["X-Jarvis-Request"] = "1"
+
+
+def test_auth_and_csrf(client):
+    assert client.get("/api/v1/tasks").status_code == 401
+    assert client.post("/api/v1/auth/login", json={"password": "wrong"}).status_code == 401
+    sign_in(client)
+    client.headers.pop("X-Jarvis-Request")
+    assert client.post("/api/v1/auth/logout").status_code == 403
+    client.headers["X-Jarvis-Request"] = "1"
+    assert client.post("/api/v1/auth/logout").status_code == 200
+    assert client.get("/api/v1/me").status_code == 401
+
+
+def test_restart_delivery_and_cancel(client):
+    sign_in(client)
+    key = create_task("test", time.time() - 5, "UTC")
+    migrate()
+    assert tick()
+    assert not tick()
+    with connect() as db:
+        assert db.execute("SELECT count(*) FROM deliveries").fetchone()[0] == 1
+    assert client.delete("/api/v1/tasks/" + key).status_code == 409
+    key = create_task("cancel", time.time() - 5, "UTC")
+    assert client.delete("/api/v1/tasks/" + key).status_code == 200
+    assert not tick()
+
+
+def test_expired_lease_and_recurrence(client):
+    key = create_task("repeat", 100, "UTC", 60)
+    with connect() as db:
+        db.execute("UPDATE occurrences SET status='claimed',lease=110 WHERE task_id=?", (key,))
+    assert not tick(105)
+    assert tick(111)
+    assert not tick(111)
+    assert tick(160)
+
+
+def test_timezone_and_reschedule(client):
+    with pytest.raises(ValueError):
+        timestamp("2025-11-02T01:30", "America/New_York")
+    with pytest.raises(ValueError):
+        timestamp("2025-03-09T02:30", "America/New_York")
+    sign_in(client)
+    key = create_task("test", 100, "UTC")
+    assert (
+        client.patch("/api/v1/tasks/" + key, json={"due": "2030-01-01T09:00Z"}).status_code == 200
+    )
+    assert not tick(101)
+
+
+def test_chat_policy_memory(client):
+    sign_in(client)
+    assert (
+        client.post(
+            "/api/v1/conversations",
+            json={"content": '/remind {"title":"test","due":"2030-01-01T09:00Z"}'},
+        ).status_code
+        == 200
+    )
+    assert len(client.get("/api/v1/tasks").json()) == 1
+    client.post(
+        "/api/v1/conversations",
+        json={"content": '/remind {"skill":"shell","title":"bad","due":"2030-01-01"}'},
+    )
+    assert len(client.get("/api/v1/tasks").json()) == 1
+    with pytest.raises(ValueError):
+        authorize("shell", {})
+    assert (
+        client.post(
+            "/api/v1/memory", json={"subject": "key", "value": "password=secret"}
+        ).status_code
+        == 422
+    )
+    key = client.post("/api/v1/memory", json={"subject": "study", "value": "Math"}).json()["id"]
+    assert client.get("/api/v1/memory/export").json()[0]["value"] == "Math"
+    assert (
+        client.patch(
+            "/api/v1/memory/" + key, json={"subject": "study", "value": "Physics"}
+        ).status_code
+        == 200
+    )
+    assert client.delete("/api/v1/memory/" + key).status_code == 200
+
+
+def test_stop_and_resume(client):
+    sign_in(client)
+    create_task("due", 10, "UTC")
+    assert client.post("/api/v1/stop").status_code == 200
+    assert not tick(20)
+    assert client.post("/api/v1/resume").status_code == 200
+    assert tick(20)
+
+
+def test_fresh_migration_is_repeatable(client):
+    migrate()
+    with connect() as db:
+        assert db.execute("PRAGMA user_version").fetchone()[0] == 1
+        assert db.execute("PRAGMA foreign_keys").fetchone()[0] == 1

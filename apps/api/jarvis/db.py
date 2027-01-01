@@ -1,7 +1,7 @@
 import os
 import sqlite3
-from contextlib import contextmanager
 from collections.abc import Iterator
+from contextlib import contextmanager
 
 MIGRATIONS = [
     """
@@ -21,9 +21,10 @@ MIGRATIONS = [
     """
 ]
 
+
 @contextmanager
 def connect(path: str | None = None) -> Iterator[sqlite3.Connection]:
-    db = sqlite3.connect(path or os.getenv("JARVIS_DB", "./jarvis.sqlite"), timeout=10)
+    db = sqlite3.connect(path or os.getenv("JARVIS_DB") or "./jarvis.sqlite", timeout=10)
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys=ON")
     try:
@@ -32,13 +33,26 @@ def connect(path: str | None = None) -> Iterator[sqlite3.Connection]:
     finally:
         db.close()
 
+
 def migrate() -> None:
     with connect() as db:
         db.execute("PRAGMA journal_mode=WAL")
         version = db.execute("PRAGMA user_version").fetchone()[0]
         for i in range(version, len(MIGRATIONS)):
-            db.executescript("BEGIN IMMEDIATE;\n" + MIGRATIONS[i] + f"\nPRAGMA user_version={i+1};\nCOMMIT;")
+            db.executescript(
+                "BEGIN IMMEDIATE;\n" + MIGRATIONS[i] + f"\nPRAGMA user_version={i + 1};\nCOMMIT;"
+            )
+
 
 def event(db: sqlite3.Connection, kind: str, obj: str) -> None:
     import time
-    db.execute("INSERT INTO events(type,object_id,created) VALUES(?,?,?)", (kind,obj,time.time()))
+
+    db.execute("INSERT INTO events(type,object_id,created) VALUES(?,?,?)", (kind, obj, time.time()))
+
+
+def paused() -> bool:
+    with connect() as db:
+        row = db.execute(
+            "SELECT type FROM events WHERE type IN ('system.paused','system.resumed') ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+        return bool(row and row["type"] == "system.paused")

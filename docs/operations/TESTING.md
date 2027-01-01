@@ -18,7 +18,7 @@ Use temp SQLite DB with migrations, actual API auth, scoped requests, event stre
 Login → dashboard → ask text → create reminder → view job → simulate worker run → see verified notification; cancellation/quiet hours; memory edit/delete; approval deny then no action; device disconnect; stop; mobile and keyboard navigation. Show actual status and no fake test messages. Accessibility contrast, labels and reduced motion.
 
 ## Native Telegram calls experimental test
-See TELEGRAM_VOICE.md prerequisites. Actual distinct owner-approved account and two native calls (one in each direction); verify media both ways, owner-only, reject unauthorized with no recording, barge-in and hangup, timeout, offline/429 fallback. Capture latency/RAM/CPU and exact client/version/device tested; never mark calls done merely from connection success. Manual real-world test only after approval; mock CI uses fabricated call identifiers.
+See docs/integrations/TELEGRAM_VOICE.md prerequisites. Actual distinct owner-approved account and two native calls (one in each direction); verify media both ways, owner-only, reject unauthorized with no recording, barge-in and hangup, timeout, offline/429 fallback. Capture latency/RAM/CPU and exact client/version/device tested; never mark calls done merely from connection success. Manual real-world test only after approval; mock CI uses fabricated call identifiers.
 
 ## Security and resource acceptance
 - Secret scan: repository and logs contain no sensitive values.

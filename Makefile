@@ -26,3 +26,5 @@ web:
 	npm --prefix apps/web run dev
 worker:
 	umask 077 && uv run --frozen python -m jarvis.worker
+browser: build
+	npm --prefix apps/web test

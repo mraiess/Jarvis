@@ -1,0 +1,579 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowUp,
+  CalendarClock,
+  CircleCheck,
+  Download,
+  History,
+  LockKeyhole,
+  MicOff,
+  Pencil,
+  Plus,
+  Repeat2,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
+import {
+  base,
+  localDate,
+  stamp,
+  zone,
+  type Update,
+  type Task,
+  type Snapshot,
+  type Memory,
+} from "./api";
+
+export type Common = { data: Snapshot; update: Update; busy: boolean };
+
+export function Composer({
+  update,
+  busy,
+  sent,
+}: {
+  update: Update;
+  busy: boolean;
+  sent?: () => void;
+}) {
+  const [message, set] = useState("");
+  return (
+    <form
+      className="compose"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (
+          message.trim() &&
+          (await update("/conversations", "POST", {
+            content: message.trim(),
+            timezone: zone,
+          }))
+        ) {
+          set("");
+          sent?.();
+        }
+      }}
+    >
+      <textarea
+        aria-label="Message"
+        placeholder="Ask about your day or set a reminder…"
+        rows={2}
+        maxLength={4000}
+        required
+        value={message}
+        disabled={busy}
+        onChange={(e) => set(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            e.currentTarget.form?.requestSubmit();
+          }
+        }}
+      />
+      <div className="composeRow">
+        <span>
+          <MicOff size={15} />
+          Voice unavailable
+        </span>
+        <button className="primary" disabled={busy || !message.trim()}>
+          Send <ArrowUp size={16} />
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export function Chat({ data, update, busy }: Common) {
+  const tail = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    tail.current?.scrollIntoView({ block: "nearest" });
+  }, [data.conversations[0]?.id]);
+  return (
+    <section className="panel chat">
+      <h2>Conversation</h2>
+      <p>
+        Local rules understand commands like “List tasks” and “Remind me in 5
+        minutes to stretch”.
+      </p>
+      <div
+        className="messages"
+        role="log"
+        aria-label="Recent messages"
+        tabIndex={0}
+      >
+        {!data.conversations.length && (
+          <p className="empty">Your first message will appear here.</p>
+        )}
+        {[...data.conversations].reverse().map((m) => (
+          <article className={m.role} key={m.id}>
+            <small>
+              {m.role === "user" ? "You" : "JARVIS · Mock"} · {stamp(m.created)}
+            </small>
+            <div dir="auto">{m.content}</div>
+          </article>
+        ))}
+        <div ref={tail} />
+      </div>
+      <Composer update={update} busy={busy} />
+    </section>
+  );
+}
+
+function cadence(seconds: number) {
+  const labels: Record<number, string> = {
+    60: "Every minute",
+    3600: "Hourly",
+    86400: "Every 24 hours",
+    604800: "Every 7 days",
+  };
+  return labels[seconds] || "Every " + seconds + " seconds";
+}
+
+export function Tasks({
+  data,
+  busy,
+  update,
+  edit,
+  initial,
+}: { edit?: (t: Task) => void; initial?: Task } & Common) {
+  const [editing, set] = useState<Task | undefined>(initial);
+  const titleRef = useRef<HTMLInputElement>(null);
+  const [filter, filterBy] = useState("All");
+  function begin(t: Task) {
+    set(t);
+    requestAnimationFrame(() => titleRef.current?.focus());
+  }
+  const shown = data.tasks.filter((t) =>
+    edit
+      ? t.status === "pending"
+      : filter === "All" ||
+        (filter === "Recurring"
+          ? t.interval_seconds && t.status === "pending"
+          : t.status === filter.toLowerCase()),
+  );
+  const list = (
+    <div>
+      {!shown.length && (
+        <div className="empty">
+          <CalendarClock />
+          <strong>{edit ? "Nothing scheduled" : "No reminders here"}</strong>
+          {edit
+            ? "Add a reminder or use the command box."
+            : "Choose a time to schedule a reminder."}
+        </div>
+      )}
+      {(edit ? shown.slice(0, 4) : shown).map((t) => (
+        <article className="entry" key={t.id}>
+          <div className="entryIcon">
+            {t.status === "completed" ? (
+              <CircleCheck />
+            ) : t.interval_seconds ? (
+              <Repeat2 />
+            ) : (
+              <CalendarClock />
+            )}
+          </div>
+          <div className="grow">
+            <strong dir="auto">{t.title}</strong>
+            <p>
+              {stamp(t.due)}{" "}
+              {t.interval_seconds ? " · " + cadence(t.interval_seconds) : ""}
+            </p>
+            <small>
+              {t.status}
+              {t.retry_at ? " · Retrying " + stamp(t.retry_at) : ""}
+              {t.timezone !== zone ? " · Scheduled in " + t.timezone : ""}
+            </small>
+          </div>
+          {t.status === "pending" && (
+            <div className="actions">
+              <button
+                onClick={() => (edit ? edit(t) : begin(t))}
+                disabled={busy}
+              >
+                Reschedule
+              </button>
+              <button
+                className="danger"
+                onClick={async () => {
+                  if (
+                    (await update("/tasks/" + t.id, "DELETE")) &&
+                    editing?.id === t.id
+                  )
+                    set(undefined);
+                }}
+                disabled={busy}
+              >
+                Cancel
+              </button>
+            </div>
+          )}
+        </article>
+      ))}
+    </div>
+  );
+  if (edit) return list;
+  return (
+    <div className="split">
+      <section className="panel">
+        <div className="between">
+          <h2>Reminders</h2>
+          <select
+            aria-label="Filter reminders"
+            value={filter}
+            onChange={(e) => filterBy(e.target.value)}
+          >
+            {[
+              "All",
+              "Pending",
+              "Recurring",
+              "Completed",
+              "Cancelled",
+              "Failed",
+            ].map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+        </div>
+        {list}
+      </section>
+      <section className="panel form">
+        <h2>{editing ? "Edit reminder" : "New reminder"}</h2>
+        <form
+          key={editing?.id || "new"}
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const form = e.currentTarget;
+            const fields = new FormData(form);
+            const interval = Number(fields.get("repeat"));
+            if (
+              await update(
+                editing ? "/tasks/" + editing.id : "/tasks",
+                editing ? "PATCH" : "POST",
+                {
+                  title: fields.get("title"),
+                  due: fields.get("due"),
+                  timezone: zone,
+                  interval_seconds: interval || null,
+                },
+              )
+            ) {
+              form.reset();
+              set(undefined);
+              filterBy("All");
+            }
+          }}
+        >
+          <label>
+            Reminder title
+            <input
+              name="title"
+              ref={titleRef}
+              required
+              maxLength={300}
+              defaultValue={editing?.title}
+              placeholder="What should I remember?"
+            />
+          </label>
+          <label>
+            Local date and time
+            <input
+              name="due"
+              type="datetime-local"
+              step="1"
+              required
+              defaultValue={editing ? localDate(editing.due) : undefined}
+            />
+          </label>
+          <small>{zone} · Local mock delivery</small>
+          <label>
+            Repeat
+            <select name="repeat" defaultValue={editing?.interval_seconds || 0}>
+              <option value="0">Once</option>
+              {Array.from(
+                new Set([
+                  60,
+                  3600,
+                  86400,
+                  604800,
+                  ...(editing?.interval_seconds
+                    ? [editing.interval_seconds]
+                    : []),
+                ]),
+              ).map((v) => (
+                <option key={v} value={v}>
+                  {cadence(v)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button className="primary" disabled={busy}>
+            {editing ? (
+              <>
+                <Pencil />
+                Save schedule
+              </>
+            ) : (
+              <>
+                <Plus />
+                Create reminder
+              </>
+            )}
+          </button>
+          {editing && (
+            <button type="button" onClick={() => set(undefined)}>
+              Cancel edit
+            </button>
+          )}
+        </form>
+      </section>
+    </div>
+  );
+}
+
+export function Notebook({
+  data,
+  busy,
+  update,
+  review,
+}: Common & { review: () => void }) {
+  const [editing, set] = useState<Memory>();
+  const [query, search] = useState("");
+  const first = useRef<HTMLInputElement>(null);
+  const matches = data.memory.filter((m) =>
+    (m.subject + " " + m.value)
+      .toLocaleLowerCase()
+      .includes(query.toLocaleLowerCase()),
+  );
+  return (
+    <div className="split">
+      <section className="panel">
+        <div className="between">
+          <h2>Saved facts</h2>
+          <a href={base + "/memory/export"} download>
+            <Download />
+            Export JSON
+          </a>
+        </div>
+        <input
+          aria-label="Search memory"
+          type="search"
+          placeholder="Search saved facts"
+          value={query}
+          onChange={(e) => search(e.target.value)}
+        />
+        {!matches.length && (
+          <div className="empty">
+            <LockKeyhole />
+            {query
+              ? "No matches. Try a different search."
+              : "Save a fact to keep it here on this device."}
+          </div>
+        )}
+        {matches.map((m) => (
+          <article className="memory" key={m.id}>
+            <strong dir="auto">{m.subject}</strong>
+            <p dir="auto">{m.value}</p>
+            <small>
+              {m.source} · Updated {stamp(m.updated)}
+              {m.expires ? " · Expires " + stamp(m.expires) : ""}
+            </small>
+            <div className="actions">
+              <button
+                disabled={busy}
+                onClick={() => {
+                  set(m);
+                  requestAnimationFrame(() => first.current?.focus());
+                }}
+              >
+                <Pencil />
+                Edit
+              </button>
+              <button
+                className="danger"
+                disabled={busy || data.system.paused}
+                onClick={async () => {
+                  if (await update("/memory/" + m.id, "DELETE")) review();
+                }}
+              >
+                <Trash2 />
+                Forget
+              </button>
+            </div>
+          </article>
+        ))}
+      </section>
+      <section className="panel form">
+        <h2>{editing ? "Edit memory" : "New memory"}</h2>
+        <p>Stored locally. Keep credentials out of your notes.</p>
+        <form
+          key={editing?.id || "new"}
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const form = e.currentTarget;
+            const f = new FormData(form);
+            const expiry = f.get("expiry");
+            if (
+              await update(
+                editing ? "/memory/" + editing.id : "/memory",
+                editing ? "PATCH" : "POST",
+                {
+                  subject: f.get("subject"),
+                  value: f.get("value"),
+                  expires: expiry
+                    ? new Date(String(expiry)).getTime() / 1000
+                    : null,
+                },
+              )
+            ) {
+              form.reset();
+              set(undefined);
+              search("");
+            }
+          }}
+        >
+          <label>
+            Subject
+            <input
+              required
+              ref={first}
+              name="subject"
+              maxLength={100}
+              defaultValue={editing?.subject}
+            />
+          </label>
+          <label>
+            Fact
+            <textarea
+              name="value"
+              required
+              rows={4}
+              maxLength={2000}
+              defaultValue={editing?.value}
+            />
+          </label>
+          <label>
+            Expires (optional)
+            <input
+              type="datetime-local"
+              step="1"
+              name="expiry"
+              defaultValue={
+                editing?.expires ? localDate(editing.expires) : undefined
+              }
+            />
+          </label>
+          <button className="primary" disabled={busy}>
+            Save memory
+          </button>
+          {editing && (
+            <button type="button" onClick={() => set(undefined)}>
+              Cancel edit
+            </button>
+          )}
+        </form>
+      </section>
+    </div>
+  );
+}
+
+export function Approvals({ data, update, busy }: Common) {
+  return (
+    <section className="panel">
+      <h2>Review requests</h2>
+      {!data.approvals.length && (
+        <div className="empty">
+          <ShieldCheck />
+          No pending approvals
+        </div>
+      )}
+      {data.approvals.map((a) => (
+        <article key={a.id} className="memory">
+          <h3>Delete “{a.subject}” permanently?</h3>
+          <p dir="auto">{a.value}</p>
+          <p>
+            This removes the saved fact from local memory. Any previous exports
+            remain on disk.
+          </p>
+          <small>Expires {stamp(a.expires)}</small>
+          <div className="actions">
+            <button
+              disabled={busy}
+              onClick={() => update("/approvals/" + a.id + "/deny", "POST")}
+            >
+              Deny
+            </button>
+            <button
+              className="danger"
+              disabled={busy}
+              onClick={() =>
+                update("/approvals/" + a.id + "/approve", "POST", {
+                  digest: a.digest,
+                })
+              }
+            >
+              Approve deletion
+            </button>
+          </div>
+        </article>
+      ))}
+    </section>
+  );
+}
+
+const actions: Record<string, string> = {
+  "job.delivered": "Delivered locally · mock",
+  "job.failed": "Delivery failed",
+  "job.retry": "Retry scheduled",
+  "job.claimed": "Worker claimed reminder",
+  "task.created": "Reminder scheduled",
+  "task.cancelled": "Reminder cancelled",
+  "task.rescheduled": "Reminder updated",
+  "memory.deleted": "Memory deleted",
+  "memory.created": "Memory saved",
+  "memory.updated": "Memory updated",
+  "system.paused": "Jobs stopped",
+  "system.resumed": "Jobs resumed",
+  "approval.requested": "Approval requested",
+  "approval.approve": "Deletion approved",
+  "approval.deny": "Deletion denied",
+  "approval.expired": "Approval expired",
+  "response.complete": "Chat reply ready",
+  "action.succeeded": "Local task created",
+  "action.denied": "Action declined",
+};
+export function Feed({
+  data,
+  limit = 200,
+}: {
+  data: Snapshot;
+  limit?: number;
+}) {
+  const tasks = new Map(data.tasks.map((t) => [t.id, t.title]));
+  const jobs = new Map(data.jobs.map((j) => [j.id, j.task_id]));
+  return (
+    <div>
+      {!data.events.length && (
+        <div className="empty">
+          <History />
+          Your actions will appear here.
+        </div>
+      )}
+      {[...data.events]
+        .reverse()
+        .slice(0, limit)
+        .map((e) => {
+          const name = tasks.get(jobs.get(e.object_id) || e.object_id);
+          return (
+            <article className="feed" key={e.id}>
+              <i />
+              <div>
+                <div>{actions[e.type] || e.type}</div>
+                {name && <p dir="auto">{name}</p>}
+                <small>{stamp(e.created)}</small>
+              </div>
+            </article>
+          );
+        })}
+    </div>
+  );
+}

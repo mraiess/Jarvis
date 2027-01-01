@@ -12,7 +12,7 @@ Sprint 1 local prototype under review. See PROGRESS.md for scope and verificatio
 | J-006 | P0 | Skill registry/policy/audit | J-002/003 | Unknown skill/invalid args/denied action cannot execute | Local policy and retention tests passed |
 | J-007 | P0 | Conversation API & mock provider | J-006 | Typed intent validated, fixture chat produces real local task | Local grammar and policy tested |
 | J-008 | P0 | Memory CRUD/retention | J-003/007 | Source, edit, delete/export; secret redaction verified | Local policy and retention tests passed |
-| J-009 | P0 | React dashboard and events | J-002/004/007 | Auth/chat/task/approval/memory screens reflect actual state | Local tests passed, under review |
+| J-009 | P0 | React dashboard and events | J-002/004/007 | Auth/chat/task/approval/memory screens reflect actual state | API and browser flows passed |
 | J-010 | P0 | Free Gemini adapter spike | J-007 | Owner-authorized free test, no billing, error mapping | Planned |
 | J-011 | P0 | Model router/quota limits | J-010 | 429/no-key/no-model handled, no paid fallback | Planned |
 | J-012 | P0 | Telegram bot owner allowlist | J-002/006 | Unauthorized chat denied, deduplicated update | Planned |

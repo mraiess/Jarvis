@@ -16,12 +16,14 @@ The prototype is intended for loopback use. Do not expose it publicly. Set secur
 
 ## Demo
 
-Create a reminder a minute in the future. Stop and restart the worker before it is due. Activity records a single local mock delivery. Cancel a second reminder before it is due. Use Stop jobs to pause processing and Resume jobs to continue. Chat accepts `/remind {"title":"Check applications","due":"2030-01-01T09:00:00Z"}`. Memory supports create, edit, delete and API export at `/api/v1/memory/export`.
+In the command box, send `Remind me in 15 seconds to review my notes`. Stop and restart the worker before it is due. The Activity screen shows a single local mock delivery. Cancel another reminder before it is due. Stop jobs pauses delivery and cancels open approvals. Resume jobs reactivates pending reminders.
 
-The mock provider is deterministic. Deliveries are SQLite records, with no Telegram messages. Device pairing, external approvals, voice, real AI and missions are not available. The local skill registry only permits task creation. Recurrence uses fixed seconds, so daylight saving changes may shift wall-clock time. Ambiguous local times require an explicit offset through the API.
+Other local examples include `List tasks`, `chno 3ndi lyoma?`, `Rappelle-moi demain à 09:00 de réviser` and `/remind {"title":"Check applications","due":"2030-01-01T09:00:00Z"}`. Commands use your browser timezone unless you supply an explicit offset. The Tasks screen handles fixed intervals. Daylight saving changes may shift wall-clock time. For ambiguous local times, supply an explicit offset through chat or the API.
+
+Save, edit and export facts in Memory. Forget opens a deletion request in Approvals. Confirm within five minutes or deny to keep the entry. Entries with expiry dates are hidden at expiry and removed by worker maintenance. Local JSON exports remain your responsibility.
+
+Only deterministic local commands and the SQLite mock delivery log are available. Native voice, external actions, cloud models, device pairing and missions remain unavailable.
 
 ## Checks
 
-Run `make lint`, `make test`, and `cd apps/web && npm run build`. CI runs these checks on Python 3.12 and Node 24.
-
-For browser smoke testing install Playwright separately and run `node scripts/browser-smoke.mjs` against a running test instance with `JARVIS_URL` and `JARVIS_TEST_PASSWORD` set. Set `CHROMIUM_PATH` for a system Chromium and `PLAYWRIGHT_MODULE` if Playwright is installed outside the repository. Use an isolated database and a synthetic password. The smoke test creates and cancels a task and creates and deletes a memory.
+Run `make lint`, `make test`, then `make browser`. The latter builds the dashboard, starts an isolated API on an ephemeral loopback port and restarts a test worker against temporary data. It uses system Chromium at `/usr/bin/chromium` or `CHROMIUM_PATH`. Otherwise install the locked Playwright browser with `(cd apps/web && npx playwright install chromium)`. Set `JARVIS_SCREENSHOTS` to an absolute directory to retain screenshots of the synthetic demo. CI is configured for Python 3.12 and Node 24.

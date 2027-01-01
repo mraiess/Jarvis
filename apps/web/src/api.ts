@@ -1,0 +1,138 @@
+export interface Task {
+  id: string;
+  title: string;
+  due: number;
+  status: "pending" | "completed" | "cancelled" | "failed";
+  timezone: string;
+  interval_seconds: number | null;
+  retry_at: number | null;
+  attempts: number;
+}
+export interface Memory {
+  id: string;
+  subject: string;
+  value: string;
+  source: string;
+  updated: number;
+  expires: number | null;
+}
+export interface Approval {
+  id: string;
+  target: string;
+  subject: string;
+  value: string;
+  expires: number;
+  digest: string;
+}
+export interface Activity {
+  id: number;
+  type: string;
+  object_id: string;
+  created: number;
+}
+export interface Message {
+  id: string;
+  content: string;
+  role: "user" | "assistant";
+  created: number;
+}
+export interface SystemStatus {
+  paused: boolean;
+  provider: string;
+  worker_online: boolean;
+  last_seen: number | null;
+}
+export interface Snapshot {
+  tasks: Task[];
+  memory: Memory[];
+  approvals: Approval[];
+  events: Activity[];
+  conversations: Message[];
+  system: SystemStatus;
+  devices: { id: string; label: string }[];
+  jobs: { id: string; task_id: string; delivered_at: number | null }[];
+}
+export type Update = (
+  path: string,
+  method: string,
+  body?: unknown,
+) => Promise<boolean>;
+export const base = "/api/v1";
+export class RequestError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+export async function api<T>(
+  path: string,
+  method = "GET",
+  body?: unknown,
+): Promise<T> {
+  const response = await fetch(base + path, {
+    method,
+    headers: { "Content-Type": "application/json", "X-Jarvis-Request": "1" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => null);
+    throw new RequestError(
+      response.status,
+      typeof error?.detail === "string"
+        ? error.detail
+        : "Request failed. Check the connection.",
+    );
+  }
+  return response.json();
+}
+export async function snapshot(): Promise<Snapshot> {
+  const [
+    events,
+    tasks,
+    memory,
+    approvals,
+    conversations,
+    system,
+    devices,
+    jobs,
+  ] = await Promise.all([
+    api<Activity[]>("/events"),
+    api<Task[]>("/tasks"),
+    api<Memory[]>("/memory"),
+    api<Approval[]>("/approvals"),
+    api<Message[]>("/conversations"),
+    api<SystemStatus>("/system"),
+    api<Snapshot["devices"]>("/devices"),
+    api<Snapshot["jobs"]>("/jobs"),
+  ]);
+  return {
+    tasks,
+    memory,
+    approvals,
+    events,
+    conversations,
+    system,
+    devices,
+    jobs,
+  };
+}
+export const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+export function stamp(seconds: number) {
+  return new Date(seconds * 1000).toLocaleString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+}
+export function localDate(seconds: number) {
+  const date = new Date(seconds * 1000);
+  return new Date(date.getTime() - 60000 * date.getTimezoneOffset())
+    .toISOString()
+    .slice(0, 19);
+}

@@ -107,7 +107,7 @@ def preview(body: Draft, request: Request):
         }
 
 
-def generate(model, prompt, credential):
+def generate(model, prompt, credential, *, schema=None, max_tokens=256):
     import httpx2
     from google import genai
     from google.genai import errors, types
@@ -123,13 +123,20 @@ def generate(model, prompt, credential):
             reply = client.models.generate_content(
                 model=model,
                 contents=prompt,
-                config=types.GenerateContentConfig(max_output_tokens=256, candidate_count=1),
+                config=types.GenerateContentConfig(
+                    max_output_tokens=max_tokens,
+                    candidate_count=1,
+                    response_mime_type="application/json" if schema else None,
+                    response_json_schema=schema,
+                ),
             )
             return (
                 reply.text,
                 reply.usage_metadata.total_token_count if reply.usage_metadata else None,
             )
     except errors.APIError as exc:
+        if exc.code == 400 and "API_KEY_INVALID" in str(exc):
+            raise ProviderError("unauthorized") from None
         raise ProviderError(gemini_probe.STATUS.get(exc.code, "provider_unavailable")) from None
     except httpx2.HTTPError:
         raise ProviderError("transport_error") from None

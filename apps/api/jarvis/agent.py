@@ -5,12 +5,14 @@ import secrets
 import sqlite3
 import time
 from pathlib import Path
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import Field
 
 from jarvis import agent_files as fs
 from jarvis import agent_planner as planner
+from jarvis import agent_provider
 from jarvis import agent_tools as tools
 from jarvis import agent_verifier as verifier
 from jarvis import missions as jobs
@@ -26,6 +28,7 @@ LIFETIME = 900
 
 
 class Objective(Contract):
+    provider: Literal["local", "gemini"] = "local"
     goal: str = Field(min_length=1, max_length=240)
     project: str = Field(max_length=1024)
     output: str = Field(max_length=1024)
@@ -101,6 +104,11 @@ def draft(body: Objective):
         db.execute("BEGIN IMMEDIATE")
         if is_paused(db):
             raise HTTPException(409, "Jobs stopped.")
+        if body.provider == "gemini":
+            try:
+                scope = agent_provider.bind(db, scope)
+            except Blocked as exc:
+                raise HTTPException(409, str(exc)) from None
         now = time.time()
         db.execute(
             "INSERT INTO missions VALUES(?,seal(?),'agent',1,'review',?,NULL,NULL)",
@@ -136,6 +144,7 @@ def presentation(db, m, steps):
         "memories": list(scope.memories),
         "tasks": list(scope.tasks),
         "model": scope.model,
+        "prompt": agent_provider.request(scope)[0] if scope.model else None,
         "expires": row["expires"],
         "approval": row["approval"] if m["state"] == "review" else None,
         "reason": row["reason"],
@@ -157,6 +166,11 @@ def permit(db, m, body):
         raise HTTPException(409, "Approval expired. Review a new mission.")
     if m["goal"] != scope.goal:
         raise HTTPException(409, "Objective changed.")
+    if scope.model and not row["dispatched"]:
+        try:
+            agent_provider.credentials(db, scope)
+        except Blocked as exc:
+            raise HTTPException(409, str(exc)) from None
     if body.action == "approve":
         if (
             not row["approval"]
@@ -297,7 +311,7 @@ def work(token):
         if name == "publish":
             expected = artifact(db, m, "validate")
     if name == "plan":
-        result = planner.local(scope)
+        result = agent_provider.plan(token, scope) if scope.model else planner.local(scope)
     elif name == "summarize":
         result = tools.invoke(name, {"scope": scope, "sources": sources})
     elif name in ("validate", "publish"):

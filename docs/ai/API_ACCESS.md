@@ -1,5 +1,7 @@
 # Gemini API access — verified dashboard and smoke-test gate
 
+The current [owner validation guide](../operations/LIVE_INTELLIGENCE.md#owner-only-gemini-validation) distinguishes the response receipt from billing and quota checks. Historical observations below do not establish present eligibility.
+
 **Observed 2026-12-31:** owner’s primary Google account had an existing project named My First Project, two existing Gemini API keys marked Free tier, and visible non-zero model limits in AI Studio Rate Limit. This is a read-only dashboard verification. No API key was revealed, created, copied or tested; no billing was enabled.
 
 | Model in account dashboard | Requests/min | Tokens/min | Requests/day |

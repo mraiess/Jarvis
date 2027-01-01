@@ -28,7 +28,7 @@ Sprint 1 verified locally after review. See PROGRESS.md for scope and verificati
 | J-022 | P1 | Docker deploy and backup/restore | M1/M2 | 2 GiB budget measured; TLS/backup/rollback verified | Encrypted native local restore tested with fictional data. Deployment, resource budget, TLS and remote rollback pending |
 | J-023 | P1 | Security and release review | J-022 | No critical findings, no exposed secrets or paid defaults | Planned |
 | J-024 | P2 | Local model worker | J-017/011 | Qwen/Ollama benchmark, privacy routing and PC offline fallback | Planned |
-| J-025 | P2 | Wake word and richer voice | J-016/017 | Explicit opt-in, mic off when disabled, latency measured | Planned |
+| J-025 | P2 | Wake word and richer voice | J-016/017 | Explicit opt-in, mic off when disabled, latency measured | Streaming tested with synthetic speech. Physical latency, wake word and live audio pending |
 | J-026 | P2 | Specialist agents and skill SDK | J-021 | Scoped workers, reviewer, schema versioning & audit | Planned |
 
 ## First sprint
@@ -69,5 +69,5 @@ Acceptance evidence for J-037 through J-040 is in [project agent verification](P
 ## Live intelligence acceptance
 
 - J-010/J-011/J-039 · Proxy regression, response receipt, quota handling and in-flight revocation tested offline. Owner-only free-tier and synthetic mission checks pending.
-- J-025 · Implement bounded conversational audio. Require genuine media events and separate physical acceptance.
-- J-041 · Extend J-038 with multilingual objectives, capability discovery and typed read-only sources. Verify citations, missing permissions and replay behavior.
+- J-025 · Bounded voice sessions and actual capture events implemented. Synthetic tests passed. Physical acceptance and live languages pending.
+- J-041 · Multilingual objectives, source discovery and read-only adapters tested with local files and mocked HTTP. Live public reads and direct Google account connections remain unverified.

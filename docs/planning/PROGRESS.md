@@ -1,6 +1,6 @@
 # Progress log — single source of implementation status
 
-**Current stage** — The desktop prototype runs in Linux Tauri and Chromium on `feat/jarvis-desktop-experience`. Windows and hosted CI are pending. [Review the interface and launch instructions](../../README.md#desktop-and-browser). Sprint 1 verified locally. Sprint 2 in progress with synthetic transports. J-017 verified on Linux loopback. Real API inference, bot delivery, native calls and deployment remain untested.
+**Current stage** — [Live intelligence verification](#live-intelligence) covers the feature branch, local test evidence and remaining owner checks. Earlier sections are historical.
 
 | Item | State | Verified evidence |
 |---|---|---|
@@ -301,3 +301,10 @@ J-041. Added capability discovery, record-only briefs, English, French and Darij
 J-025 hardening. On a mocked WebSocket, the installed Google SDK sent the reviewed model ID, manual activity controls and input/output transcription options. A missing setup acknowledgment now closes the stream before capture. Recheck permission before each outbound frame. All 40 voice tests passed, including the SDK transport and a fail-closed proxy case.
 
 J-041 UI and evidence. Added discovery in Missions, explicit source choice and a preview of public network access. Agenda entries are ordered by due time in UTC. Briefs show up to three highlights per source with further excerpts below. Chromium exercised a synthetic French [calendar brief](../design/screenshots/calendar-brief.png), real voice WebSocket and the existing desktop flows. A previous run timed out during relogin. The browser test now waits for the lock acknowledgment, asserts HTTP 423 before reload and HTTP 200 after login. It passed with all 25 axe scans clean. The disabled-mic fixture uses an isolated system snapshot only during its assertion.
+
+### Local regression evidence
+
+- `make lint` passed Ruff, formatting, mypy, TypeScript and Prettier. `make test` passed 210 tests including the baseline suite. `make test-voice` passed 40 tests with generated speech and mocked Gemini traffic.
+- `make browser` passed the production build and Chromium smoke with all 25 axe checks clear. Vite still reports a large-chunk warning. `make compose-check` passed login, timezone, worker restart and one delivery. `make agent-demo` completed the original seven verified steps and five findings.
+- Linux release fmt, Clippy, two Rust tests and the Tauri CI build passed. The Linux Tauri app ran under Xvfb and completed a French mission over a fictional calendar export. No physical devices were used. Check the exact published revision in [branch CI](https://github.com/mraiess/Jarvis/actions/workflows/ci.yml?query=branch%3Afeat%2Fjarvis-live-intelligence) for cross-platform results.
+- [Owner instructions](../operations/LIVE_INTELLIGENCE.md) cover the separate live gates. No Windows desktop interaction, live account eligibility, provider inference, physical speech, native calls, external messages or deployment. No merge.

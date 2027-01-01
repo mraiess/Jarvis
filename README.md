@@ -10,6 +10,14 @@ A private desktop assistant with local reminders, named conversations, owner app
 
 [Quick capture](docs/design/screenshots/linux-capture.png) · [Browser map](docs/design/screenshots/cortex.png) · [Mission rehearsal](docs/design/screenshots/rehearsal.png) · [Earlier desktop gallery](docs/design/screenshots/linux-orb.png)
 
+## Live intelligence
+
+[Launch and validation guide](docs/operations/LIVE_INTELLIGENCE.md) · [Voice controls](docs/design/screenshots/voice-stream.png) · [Calendar brief](docs/design/screenshots/calendar-brief.png)
+
+**Missions → Project agent** accepts selected English, French and Darija objectives. Use authorized projects, selected Cortex records and tasks or local Calendar and Gmail metadata snapshots. The optional public documentation and GitHub issue readers require configured destinations and an explicit review. Their HTTP checks use mocks.
+
+On a prepared Linux checkout, `make run-voice` starts the local browser version with voice features. Choose **Voice session** in Chat or Cortex to use push-to-talk with English commands. The optional Gemini Live path stays disabled by default. Provider transport tests used mocks, and audio tests used synthetic input. Physical devices, account billing status and live language quality remain unverified.
+
 ## Try the project agent
 
 Run `make agent-demo` with uv and Python 3.12–3.14. A synthetic project gets its own vault, reviewed scope and worker. The command prints the verified Markdown report and its local path. No API key is required.
@@ -20,7 +28,7 @@ For the interface, configure two [authorized directories](docs/operations/PROJEC
 
 ## Desktop and browser
 
-Development branch `feat/jarvis-autonomous-agent` builds on `feat/cortex-neural-atlas` at `2b27082`. Check [hosted CI](https://github.com/mraiess/Jarvis/actions/workflows/ci.yml?query=branch%3Afeat%2Fjarvis-autonomous-agent) for the exact commit. Windows interactive review remains open. No live provider, Telegram delivery, VPS deployment or native call was tested.
+Development branch `feat/jarvis-live-intelligence` builds on `feat/jarvis-autonomous-agent` at `2d51f51`. Check [hosted CI](https://github.com/mraiess/Jarvis/actions/workflows/ci.yml?query=branch%3Afeat%2Fjarvis-live-intelligence) for the exact commit. Windows interactive review remains open. No live provider, Telegram delivery, VPS deployment or native call was tested.
 
 **Before upgrading an existing database**, back it up with the previous version and stop its worker. Read the [key storage and recovery notes](docs/operations/CORTEX.md#protect-an-existing-installation) before first launch. Private text is encrypted automatically during migration. The PC needs both the database and its key. Skip initialization when a working `.env` already exists.
 

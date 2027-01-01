@@ -1,5 +1,15 @@
 # What I built and reviewed
 
+## Live intelligence
+
+I created `feat/jarvis-live-intelligence` from `2d51f51`. I reproduced the SOCKS failure and installed the supported HTTPX transport extra. Gemini text requests honor configured proxies. The wizard checks response completion, shows a diagnostic receipt and keeps billing eligibility separate. Mission grants recheck the active model and key before accepting late results.
+
+I added short voice sessions to Chat and Cortex. Generated English speech exercised the real offline decoder. The Gemini SDK sent only synthetic traffic to mocked HTTP and WebSocket transports. Audio permissions, network authorization and output limits are separate. I did not use a personal key, physical microphone or speakers.
+
+Missions now offer multilingual objective matching, summaries of selected evidence, UTC reminder agendas, local Gmail subject and Calendar event imports, and reviewed public read destinations. The API validates the approved source and produces a cited Markdown file. Public reads were mocked. No mailbox, calendar or phone account was connected.
+
+[Verification results](docs/planning/PROGRESS.md#live-intelligence) · [Controls and owner checks](docs/operations/LIVE_INTELLIGENCE.md)
+
 ## Project agent
 
 I extended the existing mission worker on `feat/jarvis-autonomous-agent` from `2b27082`. A project review now produces a prioritized, cited Markdown report. The local planner handles a bounded set of English objectives. An optional Gemini planner can choose permitted read steps and dependencies under a single grant. Its SDK calls were mocked. No real key, messages, paid services or deployment were used.

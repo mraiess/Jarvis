@@ -1,6 +1,12 @@
 # Your JARVIS checklist
 
-**Review `feat/jarvis-autonomous-agent` with fictional records first.**
+**Review `feat/jarvis-live-intelligence` offline first.**
+
+Use the [launch and validation guide](docs/operations/LIVE_INTELLIGENCE.md). Keep Gemini Live disabled and use `make test-voice` for generated audio. To check a calendar brief, use the fictional JSON example and select that local file in Missions.
+
+When you want a live test, first check billing is disabled and the exact model has free quota for your project. Enter your key privately in Settings. The connection probe, synthetic planning request and Live session each have their own authorization. A successful probe cannot verify billing. Physical microphone and playback checks are optional and separate.
+
+## Local mission checklist
 
 1. Run `make agent-demo` from this branch. Check the five findings and compare the report with the copied Studio project. No personal files or API key are needed.
 2. Use the [launch instructions](docs/operations/PROJECT_AGENT.md) to configure a small project and a separate private local output folder. Keep synced directories out of both lists. Open **Missions → Project agent**, choose the project and output, and check the exact permissions. Keep **Local** selected for offline use.

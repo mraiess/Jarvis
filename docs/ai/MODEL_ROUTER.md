@@ -1,5 +1,7 @@
 # AI and model routing
 
+See [current model gates](../operations/LIVE_INTELLIGENCE.md) for the one-use text preview, single planning grant and optional bounded voice channel. Earlier routing plans below are historical.
+
 ## V1 provider choice (agreed)
 Gemini primary. Candidate IDs verified in Google pricing docs at planning time (2026-12-31): `gemini-3.8-flash` for complex reasoning and tool planning, `gemini-3.5-flash-lite` for the routine/default model, and `gemini-live-1` or a verified eligible live model for calls. Discover available models and quotas in owner's AI Studio project; these IDs and availability may change. The owner’s primary AI Studio dashboard was verified on 2026-12-31: existing Free tier project and two existing API keys; actual text inference and Live calls are still untested. See [API_ACCESS.md](API_ACCESS.md) for observed quotas and the smoke-test gate. Google AI subscription is not an unlimited API billing plan.
 

@@ -1,5 +1,7 @@
 # Run a project mission
 
+For multilingual objectives, selected-record briefs, schedule ordering and approved sources, see [live intelligence](LIVE_INTELLIGENCE.md#try-a-multilingual-mission). The original project review remains available.
+
 ## Offline acceptance demo
 
 From the repository root, run `make agent-demo` or `uv run --frozen python scripts/agent_demo.py`. Python 3.12–3.14 and uv are required. The demo uses the real FastAPI handlers through an in-process client, an isolated SQLite vault, and a second Python worker process. It grants access only to a temporary copy of [Studio](../../examples/Studio) and a separate empty report directory. It introduces one invalid JSON file. No desktop login, paid account, or model is needed.

@@ -20,7 +20,7 @@ make run
 
 ## When you want live services
 
-- **Gemini** — confirm the intended project is still on the free tier with billing disabled. Review [the smoke test](docs/ai/API_ACCESS.md) before authorizing a single synthetic request.
+- **Gemini** — confirm the intended project is still on the free tier with billing disabled. You can run `make test-gemini` offline. Review [the smoke test](docs/ai/API_ACCESS.md) before authorizing a single synthetic request.
 - **Telegram** — decide whether to enable an owner-only bot and authorize a test message to yourself. Calls require a separate account and a later media test.
 - **Publishing** — decide separately whether to push this branch or deploy anything.
 

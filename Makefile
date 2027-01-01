@@ -28,3 +28,7 @@ worker:
 	umask 077 && uv run --frozen python -m jarvis.worker
 browser: build
 	npm --prefix apps/web test
+
+.PHONY: test-gemini
+test-gemini:
+	uv run --frozen --extra gemini pytest -q tests/test_gemini_probe.py

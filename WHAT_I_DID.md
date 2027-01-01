@@ -27,3 +27,7 @@ Automated accessibility checks reported no findings on six sampled views. I chec
 - I kept the work local. No push, merge, deployment, account change, paid resource or external message.
 
 [Open your setup and test checklist](WHAT_YOU_SHOULD_DO.md).
+
+## Sprint 2 preparation
+
+On `feat/jarvis-m2-gemini-telegram`, I added an [optional Gemini diagnostic](docs/ai/API_ACCESS.md). Ten offline tests exercise configuration, consent, the synthetic request, error handling and reply verification. The updated test dependencies also resolved the earlier deprecation warning. Real inference remains untested and the app still uses the local provider.

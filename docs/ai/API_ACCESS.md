@@ -23,3 +23,15 @@ Use Flash-Lite as routine/default model because it has far more daily calls. Res
 6. Router must keep working in mock mode without provider key and safely handle quota/timeout. Set conservative configurable request caps below live limits; no account or billing changes automatically.
 
 Current status: dashboard eligibility verified, actual text request NOT tested, Live request NOT tested, no native call test. All need implementation evidence.
+
+## J-010 local probe
+
+The [probe](../../apps/api/jarvis/gemini_probe.py) is separate from the API and worker. Reviewed the [Google Python SDK](https://github.com/googleapis/python-genai), [pricing](https://ai.google.dev/gemini-api/docs/pricing), [billing](https://ai.google.dev/gemini-api/docs/billing) and [error handling](https://ai.google.dev/gemini-api/docs/troubleshooting). This probe accepts only `gemini-3.5-flash-lite`. It disables automatic retries and redirects. Local tests exercise the SDK against a synthetic transport with network access blocked.
+
+1. Keep the prototype offline with `make test-gemini` to run synthetic tests. No provider key is needed.
+2. For an optional live check, first confirm the current model ID, project, quota and free status in AI Studio. If uncertain, stop here. The CLI cannot inspect your billing settings.
+3. Use an OS secret store or a private, ignored `.env.gemini` file (mode 0600) containing `GEMINI_API_KEY`, `GEMINI_MODEL` and `ALLOW_PAID_MODELS=false`. Avoid entering the key directly in shell commands. Keep these separate from the dashboard's `.env`. Existing environment variables take precedence.
+4. From the repository root, run `PYTHONPATH=apps/api uv run --frozen --extra gemini python -m jarvis.gemini_probe` to check configuration without invoking the model. The optional SDK may need to be downloaded.
+5. Only after the owner explicitly authorizes one request and checks free access, add `--confirm-free-tier --send-once` to that command. This sends only the fixed synthetic prompt. A verified result requires HTTP 200 and exactly `JARVIS_OK` after trimming whitespace.
+
+No test enables cloud chat or sends local tasks, memory or transcripts.

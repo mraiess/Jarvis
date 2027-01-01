@@ -124,3 +124,94 @@ def test_controls_and_secret_handling(config):
     assert key in accept(message(6, "/tasks"), config)
     assert accept(message(7, "/cancel " + key), config) == "Cancelled."
     assert accept(message(8, "/tasks"), config) == "No pending reminders."
+
+
+@pytest.fixture
+def opt_in(config, monkeypatch):
+    from dataclasses import replace
+    from datetime import UTC, datetime
+
+    clock = [datetime(2031, 1, 1, 20, 0, tzinfo=UTC).timestamp()]
+    monkeypatch.setattr("jarvis.telegram.time.time", lambda: clock[0])
+    return replace(config, reminders=True, timezone="UTC"), clock
+
+
+def test_notification_quiet_hours_restart_and_replay(opt_in, config):
+    from dataclasses import replace
+
+    from jarvis.core import tick
+    from jarvis.telegram import deliver_one
+
+    bot, clock = opt_in
+    command = message(1, "/notify 2031-01-01T23:30 Review")
+    assert "disabled" in accept(command, config)
+    assert "scheduled" in accept(message(2, command["message"]["text"]), bot)
+    calls = []
+
+    def transport(request):
+        params = json.loads(request.content)
+        calls.append(params)
+        assert params["chat_id"] == bot.owner
+        assert params["text"] == "Reminder · Review"
+        return httpx2.Response(
+            200,
+            json={"ok": True, "result": {"message_id": 60, "chat": {"id": 101, "type": "private"}}},
+        )
+
+    with httpx2.Client(transport=httpx2.MockTransport(transport)) as client:
+        clock[0] += 4 * 3600
+        assert tick()
+        assert not deliver_one(client, bot)
+        clock[0] += 7 * 3600
+        migrate()
+        assert not deliver_one(client, config)
+        assert not deliver_one(client, replace(bot, owner=800))
+        assert deliver_one(client, bot)
+        migrate()
+        assert not deliver_one(client, bot)
+    assert len(calls) == 1
+    with connect() as db:
+        assert tuple(db.execute("SELECT status,message_id FROM bot_notifications").fetchone()) == (
+            "confirmed",
+            60,
+        )
+
+
+@pytest.mark.parametrize("change", ["cancel", "stop", "edit", "expire", "failure"])
+def test_no_unapproved_notification(opt_in, change):
+    from jarvis.core import cancel_task, set_paused, tick
+    from jarvis.telegram import deliver_one
+    from jarvis.worker import maintenance
+
+    bot, clock = opt_in
+    assert "scheduled" in accept(message(1, "/notify 2031-01-01T20:01 Review"), bot)
+    with connect() as db:
+        key = db.execute("SELECT id FROM tasks").fetchone()[0]
+        if change == "cancel":
+            assert cancel_task(db, key)
+        if change == "stop":
+            set_paused(db, True)
+            set_paused(db, False)
+        if change == "edit":
+            db.execute("UPDATE tasks SET title='changed'")
+    clock[0] += 120
+    tick()
+    if change == "expire":
+        clock[0] += 86400
+        maintenance(clock[0])
+    attempts = []
+
+    def transport(request):
+        attempts.append(1)
+        raise httpx2.ReadTimeout("fixture")
+
+    with httpx2.Client(transport=httpx2.MockTransport(transport)) as client:
+        if change == "failure":
+            with pytest.raises(BotUnavailable):
+                deliver_one(client, bot)
+            migrate()
+        assert not deliver_one(client, bot)
+    assert len(attempts) == int(change == "failure")
+    with connect() as db:
+        expected = {"failure": "unknown", "expire": "expired"}.get(change, "revoked")
+        assert db.execute("SELECT status FROM bot_notifications").fetchone()[0] == expected

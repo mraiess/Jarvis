@@ -14,7 +14,7 @@ run: build
 start:
 	uv run --frozen python -m jarvis.local
 test:
-	uv run --frozen pytest -q
+	uv run --frozen --extra gemini pytest -q
 lint:
 	uv run --frozen ruff check apps/api tests
 	uv run --frozen ruff format --check apps/api tests

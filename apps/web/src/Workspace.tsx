@@ -180,10 +180,22 @@ export function Tasks({
             </p>
             <small>
               {t.status}
+              {t.notification && " · Telegram " + t.notification}
               {t.retry_at ? " · Retrying " + stamp(t.retry_at) : ""}
               {t.timezone !== zone ? " · Scheduled in " + t.timezone : ""}
             </small>
           </div>
+          {t.notification === "pending" && (
+            <button
+              className="danger"
+              disabled={busy}
+              onClick={() =>
+                update("/tasks/" + t.id + "/notification", "DELETE")
+              }
+            >
+              Revoke Telegram
+            </button>
+          )}
           {t.status === "pending" && (
             <div className="actions">
               <button
@@ -285,6 +297,12 @@ export function Tasks({
             />
           </label>
           <small>{zone} · Local mock delivery</small>
+          {editing?.notification === "pending" && (
+            <p>
+              Saving changes revokes this Telegram reminder. Only the local
+              reminder will run.
+            </p>
+          )}
           <label>
             Repeat
             <select name="repeat" defaultValue={editing?.interval_seconds || 0}>
@@ -521,6 +539,14 @@ export function Approvals({ data, update, busy }: Common) {
 }
 
 const actions: Record<string, string> = {
+  "telegram.accepted": "Owner command accepted",
+  "telegram.reply_confirmed": "Telegram accepted the reply",
+  "telegram.scheduled": "Telegram reminder scheduled",
+  "telegram.expired": "Telegram reminder expired",
+  "telegram.revoked": "Telegram reminder revoked",
+  "telegram.attempted": "Telegram dispatch started",
+  "telegram.unknown": "Telegram delivery unconfirmed",
+  "telegram.confirmed": "Telegram accepted the reminder",
   "job.delivered": "Delivered locally · mock",
   "job.failed": "Delivery failed",
   "job.retry": "Retry scheduled",

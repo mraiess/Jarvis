@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from jarvis import approvals as review
-from jarvis.core import cancel_task, create_task, set_paused, timestamp, uid
+from jarvis.core import cancel_task, create_task, revoke_notifications, set_paused, timestamp, uid
 from jarvis.db import connect, event, migrate
 from jarvis.events import fetch_events, stream
 from jarvis.privacy import check_private
@@ -126,6 +126,8 @@ def live():
 
 @app.get("/health/ready")
 def ready():
+    if not _hash:
+        raise HTTPException(503, "Owner configuration required")
     with connect() as db:
         db.execute("SELECT 1 FROM tasks LIMIT 1")
     return {"status": "ready"}
@@ -213,7 +215,7 @@ def rows(sql: str, args: tuple = ()):
 @app.get(prefix + "/tasks")
 def tasks(_: Auth):
     return rows(
-        "SELECT t.*,o.status AS occurrence_status,o.attempts,o.retry_at FROM tasks t LEFT JOIN occurrences o ON o.task_id=t.id AND o.due=t.due ORDER BY t.status='pending' DESC, CASE WHEN t.status='pending' THEN t.due ELSE -t.due END LIMIT 500"
+        "SELECT t.*,o.status AS occurrence_status,o.attempts,o.retry_at,b.status AS notification FROM tasks t LEFT JOIN occurrences o ON o.task_id=t.id AND o.due=t.due LEFT JOIN bot_notifications b ON b.occurrence_id=o.id ORDER BY t.status='pending' DESC, CASE WHEN t.status='pending' THEN t.due ELSE -t.due END LIMIT 500"
     )
 
 
@@ -243,6 +245,7 @@ def reschedule(key: str, body: Reschedule, _: Auth):
             "UPDATE occurrences SET due=?,status='pending',lease=NULL,claim_token=NULL,retry_at=NULL,attempts=0 WHERE task_id=? AND status IN ('pending','claimed')",
             (due, key),
         )
+        revoke_notifications(db, key)
         event(db, "task.rescheduled", key)
     return {"ok": True}
 
@@ -252,6 +255,14 @@ def cancel(key: str, _: Auth):
     with connect() as db:
         if not cancel_task(db, key):
             raise HTTPException(409, "Task is not pending")
+    return {"ok": True}
+
+
+@app.delete(prefix + "/tasks/{key}/notification")
+def revoke_notification(key: str, _: Auth):
+    with connect() as db:
+        if not revoke_notifications(db, key):
+            raise HTTPException(409, "No pending notification to revoke.")
     return {"ok": True}
 
 
@@ -380,8 +391,15 @@ def system(_: Auth):
 
     status = rows("SELECT last_seen FROM worker_status")
     seen = status[0]["last_seen"] if status else None
+    bot = rows("SELECT * FROM bot_status")
+    recent = bool(bot and 0 <= time.time() - bot[0]["last_poll"] < 45)
+    unknown = rows("SELECT count(*) AS count FROM bot_updates WHERE status='unknown'")[0]["count"]
     return {
         "paused": paused(),
+        "bot_last_poll": bot[0]["last_poll"] if bot else None,
+        "bot_recent": recent,
+        "bot_reminders": recent and bool(bot[0]["reminders"]),
+        "unconfirmed_replies": unknown,
         "provider": "mock",
         "last_seen": seen,
         "worker_online": bool(seen and 0 <= time.time() - seen < 15),

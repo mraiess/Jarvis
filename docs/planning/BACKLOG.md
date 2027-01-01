@@ -16,7 +16,7 @@ Sprint 1 verified locally after review. See PROGRESS.md for scope and verificati
 | J-010 | P0 | Free Gemini adapter spike | J-007 | Owner-authorized free test, no billing, error mapping | SDK tested offline, live request pending |
 | J-011 | P0 | Model router/quota limits | J-010 | 429/no-key/no-model handled, no paid fallback | Planned |
 | J-012 | P0 | Telegram bot owner allowlist | J-002/006 | Unauthorized chat denied, deduplicated update | Owner filter and dedup tested offline, live test pending |
-| J-013 | P0 | Reminder notifications via Telegram | J-005/012 | Owner receives one opted-in reminder after restart | Planned |
+| J-013 | P0 | Reminder notifications via Telegram | J-005/012 | Owner receives one opted-in reminder after restart | Synthetic restart and consent checks passed, real receipt pending |
 | J-014 | P1 | Telegram voice notes | J-011/012 | Audio input normalized, transcription/response verified | Planned |
 | J-015 | P1 | Native calls account & media spike | M2 | Actual outbound/inbound, two-way audio test | Planned |
 | J-016 | P1 | Live call bridge | J-015/011 | Speech, barge-in, hangup, quota fallback; resource measured | Planned |

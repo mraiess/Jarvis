@@ -464,3 +464,46 @@ def test_activity_window_and_cursor(client):
     first = client.get("/api/v1/events?after=0").json()
     assert first[-1]["id"] == 200
     assert len(client.get("/api/v1/events?after=200").json()) == 50
+
+
+@pytest.mark.parametrize("action", ["revoke", "reschedule", "cancel", "stop"])
+def test_dashboard_revokes_telegram_consent(client, action):
+    from datetime import UTC, datetime, timedelta
+
+    from jarvis.telegram import Config, accept
+
+    sign_in(client)
+    config = Config(101, "12345:" + "x" * 32, "UTC", True)
+    when = datetime.now(UTC) + timedelta(hours=1)
+    req = {
+        "update_id": 5,
+        "message": {
+            "date": int(time.time()),
+            "from": {"id": 101, "is_bot": False},
+            "chat": {"id": 101, "type": "private"},
+            "text": f"/notify {when:%Y-%m-%dT%H:%M} Study",
+        },
+    }
+    assert "scheduled" in accept(req, config)
+    task = client.get("/api/v1/tasks").json()[0]
+    assert task["notification"] == "pending"
+    url = "/api/v1/tasks/" + task["id"]
+    if action == "revoke":
+        assert client.delete(url + "/notification").is_success
+        assert client.delete(url + "/notification").status_code == 409
+    elif action == "reschedule":
+        assert client.patch(url, json={"due": when.isoformat(), "title": "changed"}).is_success
+    elif action == "cancel":
+        assert client.delete(url).is_success
+    else:
+        assert client.post("/api/v1/stop").is_success
+    assert client.get("/api/v1/tasks").json()[0]["notification"] == "revoked"
+
+
+def test_session_expiration_and_invalid_cursor(client):
+    sign_in(client)
+    for url in ["/api/v1/events?after=-5", "/api/v1/events/stream?after=9223372036854775808"]:
+        assert client.get(url).status_code == 422
+    with connect() as db:
+        db.execute("UPDATE sessions SET expires=0")
+    assert client.get("/api/v1/memory/export").status_code == 401

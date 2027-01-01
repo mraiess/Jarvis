@@ -15,8 +15,7 @@ jobs:
       - run: uv run ruff check apps/api tests
       - run: uv run ruff format --check apps/api tests
       - run: uv run mypy apps/api
-      - run: uv run pytest -q
-      - run: make test-gemini
+      - run: make test
       - run: npm ci
         working-directory: apps/web
       - run: npm run lint && npm run build

@@ -449,7 +449,8 @@ function App() {
           {paused && (
             <p className="notice" role="status">
               <Pause />
-              Jobs paused. Reminders will wait until you resume.
+              Jobs paused. Local reminders will wait. Pending approvals and
+              Telegram sends were cancelled.
             </p>
           )}
           {error && <p role="alert">{error}</p>}
@@ -532,7 +533,8 @@ function App() {
             <section className="panel">
               <h2>Recent events</h2>
               <p>
-                Latest 200 events. Deliveries are recorded on this machine only.
+                Latest 200 events. Local delivery and Telegram confirmation are
+                tracked separately.
               </p>
               <Feed data={data} />
             </section>
@@ -549,12 +551,34 @@ function App() {
                 <p>Chat · Deterministic mock</p>
                 <p>Delivery · Local activity log</p>
                 <p>
-                  Voice, calendar, Telegram and Gemini are disconnected. No
-                  cloud quota is used.
+                  Voice, calendar and Gemini are disconnected. No cloud quota is
+                  used.
                 </p>
                 <p>
-                  Stop jobs pauses delivery and cancels pending approvals. It
-                  keeps your reminders for later.
+                  Telegram ·{" "}
+                  {data.system.bot_recent
+                    ? data.system.bot_reminders
+                      ? "Recent poll, private reminders enabled"
+                      : "Recent poll, commands only"
+                    : "No recent poll"}
+                  {data.system.bot_last_poll && (
+                    <>
+                      <br />
+                      Last successful poll {stamp(data.system.bot_last_poll)}
+                    </>
+                  )}
+                  {data.system.unconfirmed_replies > 0 && (
+                    <>
+                      <br />
+                      {data.system.unconfirmed_replies} unconfirmed replies.
+                      Check Telegram before repeating a command.
+                    </>
+                  )}
+                </p>
+                <p>
+                  Stop jobs pauses local reminders, cancels open approvals and
+                  revokes pending Telegram reminders. Sends already in progress
+                  may still arrive.
                 </p>
                 <a href="#memory">
                   <Database />

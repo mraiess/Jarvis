@@ -7,6 +7,7 @@ export interface Task {
   interval_seconds: number | null;
   retry_at: number | null;
   attempts: number;
+  notification: string | null;
 }
 export interface Memory {
   id: string;
@@ -40,6 +41,10 @@ export interface SystemStatus {
   paused: boolean;
   provider: string;
   worker_online: boolean;
+  bot_recent: boolean;
+  bot_last_poll: number | null;
+  bot_reminders: boolean;
+  unconfirmed_replies: number;
   last_seen: number | null;
 }
 export interface Snapshot {

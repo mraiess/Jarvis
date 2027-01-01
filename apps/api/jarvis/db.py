@@ -42,6 +42,15 @@ MIGRATIONS = [
         status TEXT NOT NULL, PRIMARY KEY(scope, update_id));
     CREATE INDEX bot_cursor ON bot_updates(scope,received);
     """,
+    """
+    CREATE TABLE bot_notifications (
+        occurrence_id TEXT PRIMARY KEY REFERENCES occurrences(id),
+        scope TEXT NOT NULL, consent TEXT NOT NULL, status TEXT NOT NULL,
+        expires REAL NOT NULL, message_id INTEGER);
+    CREATE INDEX bot_due ON bot_notifications(scope,status,expires);
+    CREATE TABLE bot_status(id INTEGER PRIMARY KEY CHECK(id=1), last_poll REAL NOT NULL,
+        reminders INTEGER NOT NULL);
+    """,
 ]
 
 

@@ -39,7 +39,17 @@ Idle → ringing inbound/outbound → accepted → connecting → connected → 
 The [local adapter](../../apps/api/jarvis/telegram.py) uses the [Bot API update contract](https://core.telegram.org/bots/api#update), [long polling](https://core.telegram.org/bots/api#getupdates) and [sendMessage](https://core.telegram.org/bots/api#sendmessage). The local app starts no bot. `make test` uses a synthetic HTTP transport. No account or real send has been verified.
 
 - An optional private `.env.telegram` file (0600) supplies `TELEGRAM_OWNER_ID` (your numeric account ID), `TELEGRAM_BOT_TOKEN` and optional `TELEGRAM_TIMEZONE` (defaults to Africa/Casablanca). Keep these values out of Git and chat. Use a dedicated bot without another consumer or webhook.
-- `PYTHONPATH=apps/api uv run --frozen python -m jarvis.telegram` checks local syntax only. This cannot establish ownership or verify a token.
+- `PYTHONPATH=apps/api uv run --frozen --extra telegram python -m jarvis.telegram` checks local syntax only. This cannot establish ownership or verify a token.
 - Only after authorizing live polling and owner replies, add `--poll-and-reply`. This consumes updates and may reply to recent messages. Ctrl+C stops the poller. Commands can read your tasks, add or cancel a reminder, pause or resume jobs. Do the first test on a synthetic database. Commands do not authorize arbitrary destinations.
 - The adapter accepts fresh private owner text with matching chat and sender IDs, and ignores groups, forwards, bot messages and callbacks. It commits the update ID and local changes before attempting one reply. An uncertain response is left unconfirmed to prevent duplicate sends. A connection error stops the poller. Confirm the result privately before restarting.
 - The web dashboard and bot use the same local SQLite path when launched from the same checkout. Compose has separate storage. Only the local mock worker is part of the default run.
+
+## J-013 optional private reminders
+
+Verified with a simulated Bot API only. The default run starts no Telegram process. The command bot alone also leaves reminders local.
+
+- After separate owner authorization, the native Python poller accepts an additional `--allow-reminders` flag together with `--poll-and-reply`. This enables the private command `/notify YYYY-MM-DDTHH:MM Title`. A future unambiguous date, owner identity and both flags are required. Ordinary dashboard reminders and `/remind` remain local.
+- Keep the local worker and poller running against the same database. Worker delivery unlocks one notification for that exact occurrence. The poller checks the owner, bot, title, time, timezone, quiet window and stop state before dispatch. It never uses a destination from chat text.
+- Default quiet hours for scheduled messages are 22:00 through 06:59 in Africa/Casablanca. Configure `TELEGRAM_QUIET_START` and `TELEGRAM_QUIET_END` as distinct whole hours from 0 to 23. A pending request expires 24 hours after its due time. Changing the schedule or quiet policy requires fresh consent.
+- Cancel, edit, Stop jobs or **Revoke Telegram** prevent a pending send. Stop jobs also cancels pending approvals. Resume does not restore revoked sends. An in-flight send may still arrive. Confirmed means Telegram returned a message ID and the correct private chat. It does not establish that the owner read the message. Interrupted attempts stay unknown and are never resent automatically.
+- In Settings, check the last poll and any uncertain replies. In Tasks and Activity, distinguish local delivery from Telegram confirmation. No bot is included in Compose.

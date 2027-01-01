@@ -161,6 +161,7 @@ def set_paused(db: sqlite3.Connection, value: bool) -> None:
         db.execute("""UPDATE occurrences SET status='pending',lease=NULL,claim_token=NULL,
             attempts=MAX(0,attempts-1) WHERE status='claimed'""")
         db.execute("UPDATE approvals SET status='cancelled' WHERE status='pending'")
+        revoke_notifications(db)
 
 
 def cancel_task(db: sqlite3.Connection, key: str) -> bool:
@@ -173,5 +174,18 @@ def cancel_task(db: sqlite3.Connection, key: str) -> bool:
         WHERE task_id=? AND status IN ('pending','claimed')""",
         (key,),
     )
+    revoke_notifications(db, key)
     event(db, "task.cancelled", key)
     return True
+
+
+def revoke_notifications(db: sqlite3.Connection, key: str | None = None) -> int:
+    changes = db.execute(
+        """UPDATE bot_notifications SET status='revoked'
+        WHERE status='pending' AND occurrence_id IN
+        (SELECT id FROM occurrences WHERE ? IS NULL OR task_id=?) RETURNING occurrence_id""",
+        (key, key),
+    ).fetchall()
+    for change in changes:
+        event(db, "telegram.revoked", change["occurrence_id"])
+    return len(changes)

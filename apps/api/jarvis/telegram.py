@@ -2,12 +2,14 @@
 
 import argparse
 import hashlib
+import json
 import logging
 import os
 import re
 import sqlite3
 import time
 from dataclasses import dataclass, field
+from datetime import datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import httpx2
@@ -15,7 +17,7 @@ from dotenv import load_dotenv
 from fastapi import HTTPException
 
 from jarvis.brain import respond
-from jarvis.core import cancel_task, set_paused
+from jarvis.core import cancel_task, insert_task, set_paused, timestamp
 from jarvis.db import connect, event, is_paused, migrate
 from jarvis.privacy import check_private
 
@@ -30,6 +32,9 @@ class Config:
     owner: int = field(repr=False)
     token: str = field(repr=False)
     timezone: str = "Africa/Casablanca"
+    reminders: bool = False
+    quiet_start: int = 22
+    quiet_end: int = 7
 
     def __post_init__(self):
         if (
@@ -38,6 +43,12 @@ class Config:
             or not re.fullmatch(r"[1-9][0-9]{4,15}:[A-Za-z0-9_-]{25,100}", self.token)
         ):
             raise ValueError("Invalid bot configuration")
+        if (
+            not 0 <= self.quiet_start <= 23
+            or not 0 <= self.quiet_end <= 23
+            or self.quiet_start == self.quiet_end
+        ):
+            raise ValueError("Invalid quiet hours")
         ZoneInfo(self.timezone)
 
     @property
@@ -81,6 +92,8 @@ def extract(update: dict, owner: int, now: float) -> str | None:
 
 def command(db: sqlite3.Connection, text: str, config: Config) -> str:
     if text in ("/help", "/start"):
+        if config.reminders:
+            return HELP + " For one Telegram reminder, use /notify YYYY-MM-DDTHH:MM Title."
         return HELP
     if text == "/status":
         return "Jobs paused." if is_paused(db) else "Local mock mode. Jobs enabled."
@@ -89,6 +102,8 @@ def command(db: sqlite3.Connection, text: str, config: Config) -> str:
         return "Jobs paused. Pending approvals cancelled." if text == "/pause" else "Jobs resumed."
     if is_paused(db):
         return "Jobs paused. Use /resume before requesting actions."
+    if text.startswith("/notify "):
+        return schedule(db, config, text)
     if text.startswith("/cancel "):
         key = text.removeprefix("/cancel ").strip()
         return "Cancelled." if cancel_task(db, key) else "No matching pending reminder."
@@ -157,7 +172,11 @@ def call(client: httpx2.Client, config: Config, method: str, body: dict):
 
 
 def poll_once(client: httpx2.Client, config: Config) -> None:
-    params: dict = {"timeout": 20, "limit": 20, "allowed_updates": ["message"]}
+    params: dict = {
+        "timeout": 5 if config.reminders else 20,
+        "limit": 20,
+        "allowed_updates": ["message"],
+    }
     offset = cursor(config)
     if offset is not None:
         params["offset"] = offset
@@ -171,36 +190,133 @@ def poll_once(client: httpx2.Client, config: Config) -> None:
         if not reply:
             continue
         key = update["update_id"]
-        result = call(
-            client,
-            config,
-            "sendMessage",
-            {
-                "chat_id": config.owner,
-                "text": reply,
-                "link_preview_options": {"is_disabled": True},
-                "protect_content": True,
-            },
-        )
-        if (
-            not isinstance(result, dict)
-            or type(result.get("message_id")) is not int
-            or result["message_id"] <= 0
-        ):
-            raise BotUnavailable()
-        room = result.get("chat")
-        if (
-            not isinstance(room, dict)
-            or room.get("id") != config.owner
-            or room.get("type") != "private"
-        ):
-            raise BotUnavailable()
+        send_owner(client, config, reply)
         with connect() as db:
             db.execute(
                 "UPDATE bot_updates SET status='confirmed' WHERE scope=? AND update_id=?",
                 (config.scope, key),
             )
             event(db, "telegram.reply_confirmed", str(key))
+
+    with connect() as db:
+        db.execute(
+            "INSERT OR REPLACE INTO bot_status VALUES(1,?,?)", (time.time(), config.reminders)
+        )
+    if config.reminders:
+        deliver_one(client, config)
+
+
+def send_owner(client: httpx2.Client, config: Config, content: str) -> int:
+    result = call(
+        client,
+        config,
+        "sendMessage",
+        {
+            "chat_id": config.owner,
+            "text": content,
+            "link_preview_options": {"is_disabled": True},
+            "protect_content": True,
+        },
+    )
+    if (
+        not isinstance(result, dict)
+        or type(result.get("message_id")) is not int
+        or result["message_id"] <= 0
+    ):
+        raise BotUnavailable()
+    room = result.get("chat")
+    if (
+        not isinstance(room, dict)
+        or type(room.get("id")) is not int
+        or room.get("id") != config.owner
+        or room.get("type") != "private"
+    ):
+        raise BotUnavailable()
+    return result["message_id"]
+
+
+def consent(config: Config, key: str, due: float, title: str) -> str:
+    values = [config.scope, key, due, title, config.timezone, config.quiet_start, config.quiet_end]
+    return hashlib.sha256(json.dumps(values).encode()).hexdigest()
+
+
+def schedule(db: sqlite3.Connection, config: Config, text: str) -> str:
+    if not config.reminders:
+        return "Telegram reminders are disabled. No reminder was created."
+    try:
+        _, date, title = text.split(maxsplit=2)
+        if (
+            not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}", date)
+            or len(title) > 300
+            or "\n" in title
+        ):
+            raise ValueError()
+        due = timestamp(date, config.timezone)
+        if due <= time.time():
+            raise ValueError()
+    except ValueError:
+        return "Use /notify YYYY-MM-DDTHH:MM Title with a future, unambiguous local time."
+    key = insert_task(db, title, due, config.timezone)
+    occurrence = db.execute("SELECT id FROM occurrences WHERE task_id=?", (key,)).fetchone()[0]
+    db.execute(
+        "INSERT INTO bot_notifications VALUES(?,?,?,'pending',?,NULL)",
+        (occurrence, config.scope, consent(config, occurrence, due, title), due + 86400),
+    )
+    event(db, "telegram.scheduled", occurrence)
+    return (
+        f"One private Telegram reminder scheduled for {date} ({config.timezone}): {title}. "
+        f"Quiet hours {config.quiet_start:02}:00–{config.quiet_end:02}:00. Expires after 24 hours. /cancel {key}"
+    )
+
+
+def deliver_one(client: httpx2.Client, config: Config) -> bool:
+    if not config.reminders:
+        return False
+    with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        now = time.time()
+        hour = datetime.fromtimestamp(now, ZoneInfo(config.timezone)).hour
+        if (
+            is_paused(db)
+            or (hour - config.quiet_start) % 24 < (config.quiet_end - config.quiet_start) % 24
+        ):
+            return False
+        row = db.execute(
+            """SELECT b.*,o.due,t.title FROM bot_notifications b
+            JOIN occurrences o ON o.id=b.occurrence_id JOIN tasks t ON t.id=o.task_id
+            JOIN deliveries d ON d.occurrence_id=o.id
+            WHERE b.scope=? AND b.status='pending' AND b.expires>? AND o.due<=?
+            AND o.status='delivered' AND t.status='completed'
+            ORDER BY o.due LIMIT 1""",
+            (config.scope, now, now),
+        ).fetchone()
+        if not row:
+            return False
+        occurrence = row["occurrence_id"]
+        if row["consent"] != consent(config, occurrence, row["due"], row["title"]):
+            db.execute(
+                "UPDATE bot_notifications SET status='revoked' WHERE occurrence_id=?", (occurrence,)
+            )
+            event(db, "telegram.revoked", occurrence)
+            return False
+        db.execute(
+            "UPDATE bot_notifications SET status='unknown' WHERE occurrence_id=?", (occurrence,)
+        )
+        event(db, "telegram.attempted", occurrence)
+    # Once dispatch starts, an interrupted attempt must be checked manually.
+    try:
+        message_id = send_owner(client, config, "Reminder · " + row["title"])
+    except BotUnavailable:
+        with connect() as db:
+            event(db, "telegram.unknown", occurrence)
+        raise
+    with connect() as db:
+        db.execute(
+            "UPDATE bot_notifications SET status='confirmed',message_id=? WHERE occurrence_id=?",
+            (message_id, occurrence),
+        )
+        event(db, "telegram.confirmed", occurrence)
+    return True
 
 
 def main() -> None:
@@ -210,6 +326,11 @@ def main() -> None:
         action="store_true",
         help="Authorize polling and sending replies to my private owner chat until stopped.",
     )
+    parser.add_argument(
+        "--allow-reminders",
+        action="store_true",
+        help="Enable owner-requested /notify reminders with --poll-and-reply.",
+    )
     args = parser.parse_args()
     logging.disable(logging.CRITICAL)
     load_dotenv(".env.telegram", interpolate=False)
@@ -218,6 +339,9 @@ def main() -> None:
             int(os.getenv("TELEGRAM_OWNER_ID", "")),
             os.getenv("TELEGRAM_BOT_TOKEN", ""),
             os.getenv("TELEGRAM_TIMEZONE", "Africa/Casablanca"),
+            args.allow_reminders,
+            int(os.getenv("TELEGRAM_QUIET_START", "22")),
+            int(os.getenv("TELEGRAM_QUIET_END", "7")),
         )
     except (ValueError, ZoneInfoNotFoundError, OSError):
         raise SystemExit(

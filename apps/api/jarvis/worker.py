@@ -46,4 +46,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    from jarvis.desktop import exclusive
+
+    with exclusive("worker"):
+        main()

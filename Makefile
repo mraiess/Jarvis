@@ -67,6 +67,9 @@ run-voice: build
 
 .PHONY: desktop desktop-build
 desktop:
-	npm --prefix apps/web run desktop
+	uv run --frozen python -m jarvis.desktop
+.PHONY: install-desktop
+install-desktop: desktop-build
+	uv run --frozen python -m jarvis.desktop install
 desktop-build: build
 	npm --prefix apps/web run desktop:build

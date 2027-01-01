@@ -125,6 +125,16 @@ Auth = Annotated[None, Depends(owner)]
 prefix = "/api/v1"
 
 
+@app.get("/health/instance")
+def instance(nonce: str):
+    from jarvis.desktop import proof
+
+    secret = os.getenv("JARVIS_INSTANCE")
+    if not secret or len(nonce) != 48:
+        raise HTTPException(404)
+    return {"proof": proof(secret.encode(), nonce)}
+
+
 @app.get("/health/live")
 def live():
     return {"status": "ok"}

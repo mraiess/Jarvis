@@ -40,7 +40,7 @@ Numbers below refer to [FEATURE_IDEAS](../../FEATURE_IDEAS.md), separate from J-
 
 | ID | Scope | Acceptance | Status |
 |---|---|---|---|
-| J-027 | 04, 05 | One trusted local service, explicit autostart and removal | Selected |
+| J-027 | 04, 05 | One trusted local service, explicit autostart and removal | Linux process and isolated shortcut tests passed |
 | J-028 | 01–03, 06, 08, 15 | Quick capture, locked presentation, occurrence-level actions and date preview | Selected |
 | J-029 | 09–11, 13, 20, Cortex | Encrypted local records, source-backed graph, handoffs, leads, threads and recovery | Selected |
 | J-030 | 17–19 | Exact preview, gated answers and hold-to-talk | Selected |

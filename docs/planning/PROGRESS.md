@@ -157,3 +157,7 @@ Rebuilt the release and Debian client. Both Rust tests passed, Clippy passed, an
 ## Cortex development
 
 Branch `dev/jarvis-cortex` starts at `908c420`. [Actions 53135998942](https://github.com/mraiess/Jarvis/actions/runs/53135998942) passed core/browser and Ubuntu. Windows Clippy rejected the Unix-only mutable DirBuilder at main.rs:64. Scoped mutability to Unix. Local release Clippy with warnings denied and both Rust tests passed. Windows rerun pending.
+
+### J-027 launch and opt-in startup
+
+`make desktop` now uses the prepared checkout and checks a per-instance challenge before reconnecting. The detached API and scheduler use independent per-database process locks. App menu installation and opt-in startup are separate commands. Two Linux tests exercised real supervised startup/reconnect, rejection of a different database, exclusive locking and temporary shortcut creation/removal. Ruff and mypy passed. No login item installed on the owner account.

@@ -78,3 +78,22 @@ def test_duration_bound(synth):
     audio = synth("system status " * 14)
     with pytest.raises(voice.InvalidAudio):
         voice.normalize(audio, 10)
+
+
+@pytest.mark.usefixtures("bot")
+def test_desktop_local_query(synth, monkeypatch):
+    from fastapi.testclient import TestClient
+    from jarvis import api
+
+    monkeypatch.setattr(api, "_hash", api.hasher.hash("fixture"))
+    monkeypatch.setenv("JARVIS_LOCAL_VOICE", "1")
+    with TestClient(api.app) as client:
+        assert client.post("/api/v1/auth/login", json={"password": "fixture"}).is_success
+        assert client.get("/api/v1/system").json()["local_voice"]
+        data = voice.normalize(synth("system status"), 1)
+        result = client.post(
+            "/api/v1/voice/query",
+            content=data,
+            headers={"Content-Type": "application/octet-stream", "X-Jarvis-Request": "1"},
+        )
+        assert result.json()["content"] == "Local jobs enabled. Worker unconfirmed."

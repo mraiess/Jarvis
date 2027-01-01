@@ -60,3 +60,7 @@ backup:
 	uv run --frozen python -m jarvis.recovery backup
 restore:
 	uv run --frozen python -m jarvis.recovery restore
+
+.PHONY: run-voice
+run-voice: build
+	JARVIS_LOCAL_VOICE=1 uv run --frozen --extra voice --extra telegram python -m jarvis.local

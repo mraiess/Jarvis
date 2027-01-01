@@ -47,6 +47,7 @@ export interface SystemStatus {
   bot_recent: boolean;
   bot_last_poll: number | null;
   bot_reminders: boolean;
+  local_voice: boolean;
   bot_voice_queries: boolean;
   unconfirmed_replies: number;
   probe: {

@@ -1,4 +1,6 @@
+import asyncio
 import hashlib
+import importlib.util
 import os
 import secrets
 import time
@@ -18,7 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from jarvis import approvals as review
 from jarvis import devices
 from jarvis.core import cancel_task, create_task, revoke_notifications, set_paused, timestamp, uid
-from jarvis.db import connect, event, migrate
+from jarvis.db import connect, event, migrate, paused
 from jarvis.events import fetch_events, stream
 from jarvis.privacy import check_private
 from jarvis.quota import usage
@@ -420,8 +422,6 @@ def export_memory(response: Response, _: Auth):
 
 @app.get(prefix + "/system")
 def system(_: Auth):
-    from jarvis.db import paused
-
     status = rows("SELECT last_seen FROM worker_status")
     seen = status[0]["last_seen"] if status else None
     bot = rows("SELECT * FROM bot_status")
@@ -432,6 +432,7 @@ def system(_: Auth):
         "probe": usage(),
         "bot_last_poll": bot[0]["last_poll"] if bot else None,
         "bot_recent": recent,
+        "local_voice": voice_enabled(),
         "bot_voice_queries": recent and bool(bot[0]["voice_queries"]),
         "bot_reminders": recent and bool(bot[0]["reminders"]),
         "unconfirmed_replies": unknown,
@@ -439,6 +440,52 @@ def system(_: Auth):
         "last_seen": seen,
         "worker_online": bool(seen and 0 <= time.time() - seen < 15),
     }
+
+
+_voice_lock = Lock()
+
+
+def voice_enabled() -> bool:
+    return (
+        os.getenv("JARVIS_LOCAL_VOICE") == "1"
+        and importlib.util.find_spec("pocketsphinx") is not None
+        and importlib.util.find_spec("httpx2") is not None
+    )
+
+
+def voice_reply(samples: bytes):
+    from jarvis import voice
+
+    if not _voice_lock.acquire(blocking=False):
+        raise HTTPException(429, "Voice is busy.")
+    try:
+        if paused():
+            raise HTTPException(409, "Voice is paused.")
+        result = voice.reply(voice.recognize(samples))
+        if result == voice.UNAVAILABLE:
+            raise HTTPException(422, "Try saying “system status”, “list tasks” or “help me”.")
+        return {"content": result}
+    except (ImportError, RuntimeError, OSError, ValueError):
+        raise HTTPException(503, "Local recognition is unavailable.") from None
+    finally:
+        _voice_lock.release()
+
+
+@app.post(prefix + "/voice/query")
+async def voice_query(request: Request, _: Auth):
+    # Raw 16 kHz mono PCM16, bounded in memory. Do not persist audio or transcripts.
+    if not voice_enabled():
+        raise HTTPException(503, "Local voice is disabled.")
+    if request.headers.get("content-type") != "application/octet-stream":
+        raise HTTPException(415, "Expected PCM audio.")
+    buf = bytearray()
+    async for chunk in request.stream():
+        if len(buf) + len(chunk) > 320000:
+            raise HTTPException(413, "Voice queries are limited to ten seconds.")
+        buf.extend(chunk)
+    if len(buf) < 6400 or len(buf) % 2:
+        raise HTTPException(422, "Use a short spoken phrase.")
+    return await asyncio.to_thread(voice_reply, bytes(buf))
 
 
 @app.post(prefix + "/stop")

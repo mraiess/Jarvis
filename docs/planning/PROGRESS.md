@@ -132,3 +132,7 @@ Avoid marking mock tests as live integration verification; record both separatel
 ## Desktop experience
 
 - Started `feat/jarvis-desktop-experience` at `35e10ce` from `feat/jarvis-local-recovery`. J-009 browser regression in [Actions run 53128307889](https://github.com/mraiess/Jarvis/actions/runs/53128307889) reached the assertion for Physics after HTTP 200. Reproduced a focus race on Chromium by selecting the fact before the next paint. The delayed subject focus sent the synthetic PATCH with subject CoursePhysics and value Math. Changed memory and task editing to focus on mount. The same reproduction sent Course and Physics. Added a regression check for retained selection, the PATCH body, the rendered record and a fresh authenticated GET. The timeout is unchanged. `npm run lint`, `npm run build` and `npm test` from apps/web passed with eight sampled axe scans. Hosted CI remains pending on this branch.
+
+### J-014 / J-009 · optional read-only voice input
+
+Added an authenticated, opt-in, bounded PCM endpoint for desktop clients. `make test` passed 128 tests, `make test-voice` passed 30 including generated speech through the endpoint and mypy passed. These suites overlap. No physical microphone, Telegram transport or general dictation was tested.

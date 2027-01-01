@@ -566,3 +566,34 @@ def test_status_never_implies_remote_access(client):
     maintenance(time.time() - 30)
     response = client.post(url, json={"content": "état du système"}).json()["content"]
     assert "Worker unconfirmed" in response and "Jobs paused" in response
+
+
+def test_private_pcm_query_limits(client, monkeypatch):
+    from jarvis import voice
+
+    url = "/api/v1/voice/query"
+    sample = b"\0" * 32000
+
+    def send(data=sample):
+        return client.post(url, content=data, headers={"Content-Type": "application/octet-stream"})
+
+    assert send().status_code == 401
+    sign_in(client)
+    monkeypatch.delenv("JARVIS_LOCAL_VOICE", raising=False)
+    assert send().status_code == 503
+    monkeypatch.setattr(api, "voice_enabled", lambda: True)
+    assert client.post(url, json={}).status_code == 415
+    assert send(b"\0" * 320002).status_code == 413
+    assert send(b"x" * 9999).status_code == 422
+    assert send(b"x").status_code == 422
+    monkeypatch.setattr(
+        voice, "recognize", lambda data: "system status" if data == sample else None
+    )
+    assert "Worker" in send().json()["content"]
+    assert send(b"q" * 32000).status_code == 422
+    assert client.get("/api/v1/conversations").json() == []
+    assert client.get("/api/v1/tasks").json() == []
+    client.post("/api/v1/stop")
+    assert send().status_code == 409
+    client.headers.pop("X-Jarvis-Request")
+    assert send().status_code == 403

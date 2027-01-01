@@ -168,6 +168,10 @@ def answer(client: httpx2.Client, token: str, note: Note, info: object) -> str:
         phrase = recognize(normalize(data, note.duration))
     except (InvalidAudio, httpx2.HTTPError, ImportError, RuntimeError, ValueError, OSError):
         return UNAVAILABLE
+    return reply(phrase)
+
+
+def reply(phrase: str | None) -> str:
     # A constrained recognizer can mishear unrelated speech. No command execution,
     # free-form transcripts, private task titles or content from the file enter a reply.
     with connect() as db:

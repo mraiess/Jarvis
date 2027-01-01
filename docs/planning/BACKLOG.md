@@ -17,7 +17,7 @@ Sprint 1 verified locally after review. See PROGRESS.md for scope and verificati
 | J-011 | P0 | Model router/quota limits | J-010 | 429/no-key/no-model handled, no paid fallback | Diagnostic limits tested offline, full cloud routing pending J-010 |
 | J-012 | P0 | Telegram bot owner allowlist | J-002/006 | Unauthorized chat denied, deduplicated update | Private setup, owner filter, one-use callbacks and dedup tested offline, live test pending |
 | J-013 | P0 | Reminder notifications via Telegram | J-005/012 | Owner receives one opted-in reminder after restart | Synthetic restart, quiet-hours cancellation and consent checks passed, real receipt pending |
-| J-014 | P1 | Telegram voice notes | J-011/012 | Audio input normalized, transcription/response verified | Three local queries tested with generated speech, live owner note and broader STT/TTS pending |
+| J-014 | P1 | Telegram voice notes | J-011/012 | Audio input normalized, transcription/response verified | Three local queries and opt-in desktop endpoint tested with generated speech, live owner note and broader STT/TTS pending |
 | J-015 | P1 | Native calls account & media spike | M2 | Actual outbound/inbound, two-way audio test | Planned |
 | J-016 | P1 | Live call bridge | J-015/011 | Speech, barge-in, hangup, quota fallback; resource measured | Planned |
 | J-017 | P1 | Device pairing/heartbeat | J-002/006 | Revoke/expired/replay rejected; offline shown | Verified on Linux loopback including dashboard, replay, offline and revoke. Separate-host transport untested |

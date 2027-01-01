@@ -20,6 +20,7 @@ from jarvis.core import cancel_task, create_task, revoke_notifications, set_paus
 from jarvis.db import connect, event, migrate
 from jarvis.events import fetch_events, stream
 from jarvis.privacy import check_private
+from jarvis.quota import usage
 
 hasher = PasswordHasher()
 _hash = os.getenv("JARVIS_PASSWORD_HASH") or (
@@ -396,6 +397,7 @@ def system(_: Auth):
     unknown = rows("SELECT count(*) AS count FROM bot_updates WHERE status='unknown'")[0]["count"]
     return {
         "paused": paused(),
+        "probe": usage(),
         "bot_last_poll": bot[0]["last_poll"] if bot else None,
         "bot_recent": recent,
         "bot_reminders": recent and bool(bot[0]["reminders"]),

@@ -14,7 +14,7 @@ Sprint 1 verified locally after review. See PROGRESS.md for scope and verificati
 | J-008 | P0 | Memory CRUD/retention | J-003/007 | Source, edit, delete/export; secret redaction verified | Local policy and retention tests passed |
 | J-009 | P0 | React dashboard and events | J-002/004/007 | Auth/chat/task/approval/memory screens reflect actual state | API and browser flows passed |
 | J-010 | P0 | Free Gemini adapter spike | J-007 | Owner-authorized free test, no billing, error mapping | SDK tested offline, live request pending |
-| J-011 | P0 | Model router/quota limits | J-010 | 429/no-key/no-model handled, no paid fallback | Planned |
+| J-011 | P0 | Model router/quota limits | J-010 | 429/no-key/no-model handled, no paid fallback | Diagnostic limits tested offline, full cloud routing pending J-010 |
 | J-012 | P0 | Telegram bot owner allowlist | J-002/006 | Unauthorized chat denied, deduplicated update | Owner filter and dedup tested offline, live test pending |
 | J-013 | P0 | Reminder notifications via Telegram | J-005/012 | Owner receives one opted-in reminder after restart | Synthetic restart and consent checks passed, real receipt pending |
 | J-014 | P1 | Telegram voice notes | J-011/012 | Audio input normalized, transcription/response verified | Planned |

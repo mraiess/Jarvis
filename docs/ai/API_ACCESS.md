@@ -35,3 +35,5 @@ The [probe](../../apps/api/jarvis/gemini_probe.py) is separate from the API and 
 5. Only after the owner explicitly authorizes one request and checks free access, add `--confirm-free-tier --send-once` to that command. This sends only the fixed synthetic prompt. A verified result requires HTTP 200 and exactly `JARVIS_OK` after trimming whitespace.
 
 No test enables cloud chat or sends local tasks, memory or transcripts.
+
+The diagnostic reserves a local request before dispatch, honors Stop jobs and applies [per-minute, daily and token limits](MODEL_ROUTER.md#local-limits-for-the-diagnostic). Use the same checkout and SQLite path as the dashboard to see the counters in Settings. Keep any API key in the dedicated private file or process environment. Only model ID, timestamps, status, token counts and latency go into the usage ledger.

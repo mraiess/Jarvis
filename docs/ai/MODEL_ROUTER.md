@@ -29,3 +29,15 @@ Keep the existing Free tier project and paid billing disabled; use Flash-Lite fi
 
 ## Evaluation
 Create representative mixed Darija, French, English prompts for reminders, ambiguous times, risk, tool failures, memory and coding. Measure exact structured-intent match, tool schema validity, refusal of unauthorized actions, latency, quota use and voice interruption. Compare actual models before claiming quality. Version prompts/config; regression tests mock provider. Model updates must not change policy.
+
+## Local limits for the diagnostic
+
+J-011 is partially implemented. Normal chat runs on local rules. The only cloud entry point is the separate [J-010 probe](API_ACCESS.md#j-010-local-probe). The [local ledger](../../apps/api/jarvis/quota.py) reserves attempts in SQLite before dispatch. It uses the [documented Gemini daily reset](https://ai.google.dev/gemini-api/docs/rate-limits) at midnight Pacific time and a rolling 60-second window. Limits apply to this installation and model across keys. The ledger cannot see other clients or actual provider quotas.
+
+| Optional setting | Default | Allowed values |
+| --- | ---: | --- |
+| GEMINI_PROBE_RPM | 1 | 1–5 |
+| GEMINI_PROBE_RPD | 5 | 1–25 |
+| GEMINI_PROBE_TPM | 512 | 1–2048 |
+
+These are conservative local diagnostic settings. Each attempt reserves 256 tokens, or the reported total if greater once known. A lower budget blocks the request. Timeouts and interruptions count. Consecutive quota errors impose a 1–32 minute exponential cooldown. The CLI never retries by itself. Settings shows local attempts and reported usage only. Neither a normal chat request nor a quota error can trigger a paid fallback. Live project verification and the full model router remain open.

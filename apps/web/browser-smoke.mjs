@@ -199,6 +199,9 @@ try {
   await text("No pending approvals").waitFor();
   await navigate("Memory");
   assert.equal(await text("Physics").count(), 0);
+  await navigate("Settings");
+  await page.getByText(/No diagnostic has run/).waitFor();
+  await check("settings");
   await navigate("Activity");
   assert.equal(await text("Delivered locally · mock").count(), 1);
   await text("Reminder cancelled").waitFor();

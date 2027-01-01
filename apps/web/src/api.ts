@@ -45,6 +45,17 @@ export interface SystemStatus {
   bot_last_poll: number | null;
   bot_reminders: boolean;
   unconfirmed_replies: number;
+  probe: {
+    attempts: number;
+    reports: number;
+    tokens: number | null;
+    last: {
+      model: string;
+      result: string;
+      started: number;
+      latency_ms: number | null;
+    } | null;
+  };
   last_seen: number | null;
 }
 export interface Snapshot {

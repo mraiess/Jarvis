@@ -54,6 +54,16 @@ def probe(*, free_confirmed: bool = False, send_once: bool = False) -> Result:
     except ImportError:
         return Result("optional_sdk_missing")
 
+    from jarvis import quota
+    from jarvis.db import migrate
+
+    migrate()
+    model = os.environ["GEMINI_MODEL"]
+    try:
+        key = quota.reserve(model)
+    except quota.LimitReached as exc:
+        return Result(str(exc))
+    reported = None
     start = time.monotonic()
     code = None
 
@@ -76,10 +86,11 @@ def probe(*, free_confirmed: bool = False, send_once: bool = False) -> Result:
             api_key=os.environ["GEMINI_API_KEY"], enterprise=False, http_options=options
         ) as client:
             reply = client.models.generate_content(
-                model=os.environ["GEMINI_MODEL"],
+                model=model,
                 contents=PROMPT,
                 config=types.GenerateContentConfig(max_output_tokens=128, candidate_count=1),
             )
+            reported = reply.usage_metadata.total_token_count if reply.usage_metadata else None
             status = (
                 "verified"
                 if code == 200 and (reply.text or "").strip() == "JARVIS_OK"
@@ -98,7 +109,9 @@ def probe(*, free_confirmed: bool = False, send_once: bool = False) -> Result:
         status = "transport_error"
     except (ValueError, TypeError, RuntimeError, AttributeError):
         status = "invalid_response"
-    return Result(status, code, round(1000 * (time.monotonic() - start)))
+    elapsed = round(1000 * (time.monotonic() - start))
+    quota.record(key, status, elapsed, reported)
+    return Result(status, code, elapsed)
 
 
 def main() -> None:
@@ -112,6 +125,7 @@ def main() -> None:
         "--send-once", action="store_true", help="Authorize a single synthetic text prompt."
     )
     args = parser.parse_args()
+    os.umask(0o077)
     logging.disable(logging.CRITICAL)
     load_dotenv(".env.gemini", interpolate=False)
     if not args.send_once:

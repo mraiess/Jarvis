@@ -551,9 +551,32 @@ function App() {
                 <p>Chat · Deterministic mock</p>
                 <p>Delivery · Local activity log</p>
                 <p>
-                  Voice, calendar and Gemini are disconnected. No cloud quota is
-                  used.
+                  Voice, calendar and cloud chat are off. The optional Gemini
+                  test runs separately.
                 </p>
+                <h3>Gemini diagnostic</h3>
+                <p>
+                  {data.system.probe.attempts} local attempts today (Pacific
+                  time)
+                  {data.system.probe.tokens != null && (
+                    <>
+                      {" "}
+                      · {data.system.probe.tokens} tokens reported across{" "}
+                      {data.system.probe.reports} responses
+                    </>
+                  )}
+                  <br />
+                  {data.system.probe.last ? (
+                    <>
+                      Last result · {data.system.probe.last.model} ·{" "}
+                      {data.system.probe.last.result.replaceAll("_", " ")} ·{" "}
+                      {stamp(data.system.probe.last.started)}
+                    </>
+                  ) : (
+                    "No diagnostic has run on this database."
+                  )}
+                </p>
+                <h3>Private messaging</h3>
                 <p>
                   Telegram ·{" "}
                   {data.system.bot_recent

@@ -51,6 +51,13 @@ MIGRATIONS = [
     CREATE TABLE bot_status(id INTEGER PRIMARY KEY CHECK(id=1), last_poll REAL NOT NULL,
         reminders INTEGER NOT NULL);
     """,
+    """
+    CREATE TABLE model_attempts (
+        id INTEGER PRIMARY KEY, model TEXT NOT NULL, started REAL NOT NULL,
+        reserved_tokens INTEGER NOT NULL, result TEXT NOT NULL DEFAULT 'unknown',
+        reported_tokens INTEGER, cooldown_until REAL, latency_ms INTEGER);
+    CREATE INDEX model_window ON model_attempts(model,started);
+    """,
 ]
 
 

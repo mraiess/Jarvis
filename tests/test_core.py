@@ -484,9 +484,9 @@ def test_dashboard_revokes_telegram_consent(client, action):
             "text": f"/notify {when:%Y-%m-%dT%H:%M} Study",
         },
     }
-    assert "scheduled" in accept(req, config)
+    assert "Local reminder scheduled" in accept(req, config).text
     task = client.get("/api/v1/tasks").json()[0]
-    assert task["notification"] == "pending"
+    assert task["notification"] == "review"
     url = "/api/v1/tasks/" + task["id"]
     if action == "revoke":
         assert client.delete(url + "/notification").is_success

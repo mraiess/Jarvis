@@ -179,10 +179,17 @@ try {
   await page.getByRole("textbox", { name: "Fact", exact: true }).fill("Math");
   await btn("Save memory").click();
   await btn("Edit").click();
-  await page
-    .getByRole("textbox", { name: "Fact", exact: true })
-    .fill("Physics");
+  await page.getByRole("heading", { name: "Edit memory" }).waitFor();
+  const fact = page.getByRole("textbox", { name: "Fact", exact: true });
+  assert.equal(await fact.inputValue(), "Math");
+  await fact.fill("Physics");
+  const edited = page.waitForResponse(
+    (response) =>
+      response.request().method() === "PATCH" &&
+      response.url().includes("/api/v1/memory/"),
+  );
   await btn("Save memory").click();
+  assert.equal((await edited).status(), 200);
   await text("Physics").waitFor();
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "Export JSON" }).click();

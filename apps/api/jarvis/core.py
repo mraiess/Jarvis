@@ -184,7 +184,7 @@ def revoke_notifications(
 ) -> int:
     changes = db.execute(
         """UPDATE bot_notifications SET status='revoked'
-        WHERE status='pending' AND (? IS NULL OR scope=?) AND occurrence_id IN
+        WHERE status IN ('pending','review') AND (? IS NULL OR scope=?) AND occurrence_id IN
         (SELECT id FROM occurrences WHERE ? IS NULL OR task_id=?) RETURNING occurrence_id""",
         (scope, scope, key, key),
     ).fetchall()

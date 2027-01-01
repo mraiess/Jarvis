@@ -37,7 +37,7 @@ You can leave everything below disabled.
 | Service | Your decision |
 | --- | --- |
 | Gemini | Verify the intended project, key, model, current free quota and disabled billing privately in AI Studio. Then decide whether to authorize **one synthetic text request**. Read [the diagnostic instructions](docs/ai/API_ACCESS.md#j-010-local-probe). |
-| Telegram | Choose a dedicated bot and verify your own numeric account ID. Decide whether to authorize private command replies. Scheduled messages require a separate opt-in and an explicit request for each reminder. Read [the bot setup](docs/integrations/TELEGRAM_VOICE.md#j-012-command-adapter). |
+| Telegram | Choose a dedicated bot and verify your own numeric account ID. Decide whether to authorize private command replies. Scheduled messages require a separate opt-in and a **Send once** confirmation on each reminder preview. **Keep local** leaves the dashboard reminder in place. Read [the bot setup](docs/integrations/TELEGRAM_VOICE.md#j-012-command-adapter). |
 | Native calls | No action yet. Native calls require a later test with a separate account. Keep your personal session private. |
 | Publishing | Decide separately if you want the branch pushed, merged or deployed. |
 

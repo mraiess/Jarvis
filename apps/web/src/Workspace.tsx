@@ -185,7 +185,7 @@ export function Tasks({
               {t.timezone !== zone ? " · Scheduled in " + t.timezone : ""}
             </small>
           </div>
-          {t.notification === "pending" && (
+          {(t.notification === "pending" || t.notification === "review") && (
             <button
               className="danger"
               disabled={busy}
@@ -297,7 +297,8 @@ export function Tasks({
             />
           </label>
           <small>{zone} · Local mock delivery</small>
-          {editing?.notification === "pending" && (
+          {(editing?.notification === "pending" ||
+            editing?.notification === "review") && (
             <p>
               Saving changes revokes this Telegram reminder. Only the local
               reminder will run.
@@ -541,6 +542,7 @@ export function Approvals({ data, update, busy }: Common) {
 const actions: Record<string, string> = {
   "telegram.accepted": "Owner command accepted",
   "telegram.reply_confirmed": "Telegram accepted the reply",
+  "telegram.review": "Telegram reminder awaiting confirmation",
   "telegram.scheduled": "Telegram reminder scheduled",
   "telegram.expired": "Telegram reminder expired",
   "telegram.revoked": "Telegram reminder revoked",

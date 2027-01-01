@@ -19,7 +19,7 @@ def maintenance(now: float) -> None:
         db.execute("DELETE FROM sessions WHERE expires<=?", (now,))
         expired = db.execute(
             """UPDATE bot_notifications SET status='expired'
-            WHERE expires<=? AND status='pending' RETURNING occurrence_id""",
+            WHERE expires<=? AND status IN ('pending','review') RETURNING occurrence_id""",
             (now,),
         ).fetchall()
         for row in expired:

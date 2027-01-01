@@ -2,7 +2,6 @@
 
 import argparse
 import hashlib
-import json
 import logging
 import os
 import re
@@ -17,9 +16,10 @@ from dotenv import load_dotenv
 from fastapi import HTTPException
 
 from jarvis.brain import respond
-from jarvis.core import cancel_task, insert_task, revoke_notifications, set_paused, timestamp
+from jarvis.core import cancel_task, revoke_notifications, set_paused
 from jarvis.db import connect, event, is_paused, migrate
 from jarvis.privacy import check_private
+from jarvis.telegram_review import Answer, Preview, consent, decide, schedule
 
 HELP = (
     "Local mock mode. Use /tasks, /status, /pause, /resume, /cancel TASK_ID or "
@@ -90,7 +90,7 @@ def extract(update: dict, owner: int, now: float) -> str | None:
     return text.strip()
 
 
-def command(db: sqlite3.Connection, text: str, config: Config) -> str:
+def command(db: sqlite3.Connection, text: str, config: Config) -> str | Preview:
     if text in ("/help", "/start"):
         if config.reminders:
             return HELP + " For one Telegram reminder, use /notify YYYY-MM-DDTHH:MM Title."
@@ -128,7 +128,7 @@ def command(db: sqlite3.Connection, text: str, config: Config) -> str:
     return respond(db, text, config.timezone)["content"]
 
 
-def accept(update: dict, config: Config) -> str | None:
+def accept(update: dict, config: Config) -> str | Preview | Answer | None:
     """Deduplicate and apply the local command together, before attempting a reply."""
     key = update.get("update_id")
     if type(key) is not int or not 0 <= key < 2**63 - 1:
@@ -140,21 +140,32 @@ def accept(update: dict, config: Config) -> str | None:
             "INSERT OR IGNORE INTO bot_updates VALUES(?,?,?,'ignored')", (config.scope, key, now)
         ).rowcount:
             return None
-        if text is None:
+        reply: str | Preview | Answer
+        if "callback_query" in update:
+            if "message" in update:
+                return None
+            answer = decide(db, update["callback_query"], config)
+            if not answer:
+                return None
+            reply = answer
+        elif text is not None:
+            try:
+                check_private(text)
+                reply = command(db, text, config)
+                if isinstance(reply, str):
+                    check_private(reply)
+                    reply = reply[:4000]
+            except HTTPException:
+                reply = "Sensitive or invalid input. Review the local dashboard."
+        else:
             return None
-        try:
-            check_private(text)
-            reply = command(db, text, config)
-            check_private(reply)
-        except HTTPException:
-            reply = "Sensitive or invalid input. Review the local dashboard."
         # Crash after commit has an uncertain send outcome. Never replay automatically.
         db.execute(
             "UPDATE bot_updates SET status='unknown' WHERE scope=? AND update_id=?",
             (config.scope, key),
         )
         event(db, "telegram.accepted", str(key))
-        return reply[:4000]
+        return reply
 
 
 def cursor(config: Config) -> int | None:
@@ -188,7 +199,7 @@ def poll_once(client: httpx2.Client, config: Config) -> None:
     params: dict = {
         "timeout": 5 if config.reminders else 20,
         "limit": 20,
-        "allowed_updates": ["message"],
+        "allowed_updates": ["message", "callback_query"] if config.reminders else ["message"],
     }
     offset = cursor(config)
     if offset is not None:
@@ -203,8 +214,18 @@ def poll_once(client: httpx2.Client, config: Config) -> None:
         if not reply:
             continue
         key = update["update_id"]
-        send_owner(client, config, reply)
+        if isinstance(reply, Answer):
+            body = {"callback_query_id": reply.query_id, "text": reply.text}
+            if call(client, config, "answerCallbackQuery", body) is not True:
+                raise BotUnavailable()
+        else:
+            mid = send_owner(client, config, reply)
         with connect() as db:
+            if isinstance(reply, Preview):
+                db.execute(
+                    "UPDATE bot_reviews SET preview_id=? WHERE occurrence_id=?",
+                    (mid, reply.occurrence),
+                )
             db.execute(
                 "UPDATE bot_updates SET status='confirmed' WHERE scope=? AND update_id=?",
                 (config.scope, key),
@@ -219,14 +240,15 @@ def poll_once(client: httpx2.Client, config: Config) -> None:
         deliver_one(client, config)
 
 
-def send_owner(client: httpx2.Client, config: Config, content: str) -> int:
+def send_owner(client: httpx2.Client, config: Config, content: str | Preview) -> int:
     result = call(
         client,
         config,
         "sendMessage",
         {
             "chat_id": config.owner,
-            "text": content,
+            "text": content.text if isinstance(content, Preview) else content,
+            **({"reply_markup": content.keyboard()} if isinstance(content, Preview) else {}),
             "link_preview_options": {"is_disabled": True},
             "protect_content": True,
         },
@@ -246,40 +268,6 @@ def send_owner(client: httpx2.Client, config: Config, content: str) -> int:
     ):
         raise BotUnavailable()
     return result["message_id"]
-
-
-def consent(config: Config, key: str, due: float, title: str) -> str:
-    values = [config.scope, key, due, title, config.timezone, config.quiet_start, config.quiet_end]
-    return hashlib.sha256(json.dumps(values).encode()).hexdigest()
-
-
-def schedule(db: sqlite3.Connection, config: Config, text: str) -> str:
-    if not config.reminders:
-        return "Telegram reminders are disabled. No reminder was created."
-    try:
-        _, date, title = text.split(maxsplit=2)
-        if (
-            not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}", date)
-            or len(title) > 300
-            or "\n" in title
-        ):
-            raise ValueError()
-        due = timestamp(date, config.timezone)
-        if due <= time.time():
-            raise ValueError()
-    except ValueError:
-        return "Use /notify YYYY-MM-DDTHH:MM Title with a future, unambiguous local time."
-    key = insert_task(db, title, due, config.timezone)
-    occurrence = db.execute("SELECT id FROM occurrences WHERE task_id=?", (key,)).fetchone()[0]
-    db.execute(
-        "INSERT INTO bot_notifications VALUES(?,?,?,'pending',?,NULL)",
-        (occurrence, config.scope, consent(config, occurrence, due, title), due + 86400),
-    )
-    event(db, "telegram.scheduled", occurrence)
-    return (
-        f"One private Telegram reminder scheduled for {date} ({config.timezone}): {title}. "
-        f"Quiet hours {config.quiet_start:02}:00–{config.quiet_end:02}:00. Expires after 24 hours. /cancel {key}"
-    )
 
 
 def deliver_one(client: httpx2.Client, config: Config) -> bool:

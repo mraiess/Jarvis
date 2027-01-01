@@ -21,7 +21,7 @@ The current local branch `feat/jarvis-m2-gemini-telegram` includes Sprint 1 and 
 | --- | --- | --- |
 | [Gemini diagnostic](docs/ai/API_ACCESS.md#j-010-local-probe) | One fixed prompt through the SDK with a simulated HTTP response. Local request budgets survive restarts and quota errors trigger a cooldown. | Current account eligibility, actual inference and cloud chat |
 | [Telegram commands](docs/integrations/TELEGRAM_VOICE.md#j-012-command-adapter) | Private owner filter, duplicate suppression and command replies against a simulated Bot API | Real owner enrollment and delivery |
-| [Telegram reminders](docs/integrations/TELEGRAM_VOICE.md#j-013-optional-private-reminders) | Per-reminder consent, quiet hours, user revocation and separate local and Telegram outcomes. Unconfirmed sends stay visible without automatic retries. | Receipt on a phone |
+| [Telegram reminders](docs/integrations/TELEGRAM_VOICE.md#j-013-optional-private-reminders) | One-use approval buttons, quiet hours, revocation and separate local and Telegram outcomes. Unconfirmed sends stay visible without automatic retries. | Receipt on a phone |
 
 ## How I checked it
 

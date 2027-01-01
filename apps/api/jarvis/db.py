@@ -58,6 +58,19 @@ MIGRATIONS = [
         reported_tokens INTEGER, cooldown_until REAL, latency_ms INTEGER);
     CREATE INDEX model_window ON model_attempts(model,started);
     """,
+    """
+    CREATE TABLE bot_reviews(
+        occurrence_id TEXT PRIMARY KEY REFERENCES bot_notifications(occurrence_id),
+        preview_hash TEXT NOT NULL, allow_hash TEXT NOT NULL, deny_hash TEXT NOT NULL,
+        preview_id INTEGER);
+    CREATE INDEX bot_previews ON bot_reviews(preview_id);
+    CREATE TRIGGER forget_review AFTER UPDATE OF status ON bot_notifications
+        WHEN old.status='review' AND new.status!='review'
+        BEGIN DELETE FROM bot_reviews WHERE occurrence_id=new.occurrence_id; END;
+    INSERT INTO events(type,object_id,created)
+        SELECT 'telegram.revoked',occurrence_id,strftime('%s','now') FROM bot_notifications WHERE status='pending';
+    UPDATE bot_notifications SET status='revoked' WHERE status='pending';
+    """,
 ]
 
 
@@ -81,9 +94,14 @@ def migrate() -> None:
         if version > len(MIGRATIONS):
             raise RuntimeError("Database schema is newer than this build.")
         for i in range(version, len(MIGRATIONS)):
-            for statement in MIGRATIONS[i].split(";"):
-                if statement.strip():
+            statement = ""
+            for line in MIGRATIONS[i].splitlines(keepends=True):
+                statement += line
+                if sqlite3.complete_statement(statement):
                     db.execute(statement)
+                    statement = ""
+            if statement.strip():
+                raise RuntimeError("Incomplete database migration")
             db.execute(f"PRAGMA user_version={i + 1}")
 
 

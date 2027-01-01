@@ -3,6 +3,10 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 
+from dotenv import load_dotenv
+
+load_dotenv()
+
 MIGRATIONS = [
     """
     CREATE TABLE sessions (token TEXT PRIMARY KEY, expires REAL NOT NULL);

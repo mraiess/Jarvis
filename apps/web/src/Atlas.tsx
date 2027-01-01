@@ -111,6 +111,8 @@ export default function Atlas(props: Props) {
           <b>
             {over.subject} · {over.project || "Global"}
           </b>
+        ) : total > 180 ? (
+          "All records · Background links reduced by quality level"
         ) : props.nodes.length ? (
           "Rings mark records · Fine particles show anatomy"
         ) : (

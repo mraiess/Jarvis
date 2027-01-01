@@ -143,7 +143,7 @@ export type AtlasOptions = {
 };
 export function scene(canvas: HTMLCanvasElement, options: AtlasOptions) {
   const gl = canvas.getContext("webgl2", {
-    antialias: true,
+    antialias: false,
     alpha: false,
     powerPreference: "high-performance",
   });
@@ -151,7 +151,7 @@ export function scene(canvas: HTMLCanvasElement, options: AtlasOptions) {
   const renderer = new T.WebGLRenderer({
     canvas,
     context: gl,
-    antialias: true,
+    antialias: false,
     alpha: false,
   });
   renderer.setClearColor(0x09131e);
@@ -248,6 +248,10 @@ export function scene(canvas: HTMLCanvasElement, options: AtlasOptions) {
                 : 20,
       );
     }
+    // Thin only background wiring. Keep every real node, traced path and focused edge.
+    const capacity = [180, 640, 1800][tier];
+    const stride = Math.max(1, Math.ceil(view.edges.length / capacity));
+    let edgeIndex = 0;
     for (const e of view.edges) {
       if (!e.confirmed) continue;
       const a = spots.get(e.src),
@@ -256,6 +260,13 @@ export function scene(canvas: HTMLCanvasElement, options: AtlasOptions) {
       const id = edgeId(e),
         hit = lit.has(id);
       if (!view.links && !hit) continue;
+      if (
+        edgeIndex++ % stride &&
+        !hit &&
+        e.src !== view.selected &&
+        e.dst !== view.selected
+      )
+        continue;
       const mid = a.clone().lerp(b, 0.5);
       mid.y += Math.min(0.39, a.distanceTo(b) * 0.2);
       mid.z *= 0.8;
@@ -329,15 +340,16 @@ export function scene(canvas: HTMLCanvasElement, options: AtlasOptions) {
       if (elapsed > Math.max(1300, animation.paths.length * 520 + 350)) next();
     }
     renderer.render(stage, camera);
-    if (detail === "Auto" && dt > 0 && ++frames >= 24) {
-      const mean = cost / 23;
+    if (detail === "Auto" && dt > 0 && ++frames >= 16) {
+      const mean = cost / 15;
       if ((mean > 31 && tier > 0) || (mean < 15 && tier < 2)) {
         tier += mean > 31 ? -1 : 1;
+        if (view.edges.length > 180) renderGraph();
         size();
       }
       frames = 0;
       cost = 0;
-    } else cost += dt;
+    } else if (detail === "Auto") cost += dt;
     const moving =
       Math.abs(targetYaw - yaw) +
         Math.abs(targetPitch - pitch) +
@@ -464,6 +476,18 @@ export function scene(canvas: HTMLCanvasElement, options: AtlasOptions) {
     turn,
     changeZoom,
     update(v: View) {
+      if (view.nodes !== v.nodes) {
+        const next = new Map(v.nodes.map((n) => [n.id, n.updated]));
+        const previous = new Map(view.nodes.map((n) => [n.id, n.updated]));
+        const valid = (s: Signal) =>
+          s.nodes.every((k) => next.has(k) && next.get(k) === previous.get(k));
+        queue = queue.filter(valid);
+        if (animation && !valid(animation)) {
+          animation = queue.shift();
+          elapsed = 0;
+          spark.visible = false;
+        }
+      }
       view = v;
       renderGraph();
       request();
@@ -481,7 +505,19 @@ export function scene(canvas: HTMLCanvasElement, options: AtlasOptions) {
       paused = stop;
       orbit = rotate;
       detail = quality;
-      tier = quality === "Low" ? 0 : quality === "Medium" ? 1 : 2;
+      const nextTier =
+        quality === "Auto"
+          ? tier
+          : quality === "Low"
+            ? 0
+            : quality === "Medium"
+              ? 1
+              : 2;
+      if (nextTier !== tier) {
+        tier = nextTier;
+        renderGraph();
+      }
+      if (paused) voice.value = 0;
       size();
     },
     stats() {

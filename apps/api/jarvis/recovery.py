@@ -72,6 +72,10 @@ def snapshot(path: Path) -> bytes:
             dst.execute("DELETE FROM phone_actions")
             dst.execute("DELETE FROM previews")
             dst.execute("DELETE FROM free_probe")
+            dst.execute("UPDATE agent_grants SET expires=0,approval=NULL")
+            dst.execute(
+                "UPDATE missions SET state='cancelled' WHERE kind='agent' AND state!='complete'"
+            )
             dst.execute("DELETE FROM integration")
             dst.execute("INSERT INTO integration(id,state) VALUES(1,'offline')")
             dst.execute("DELETE FROM memories WHERE expires<=?", (time.time(),))

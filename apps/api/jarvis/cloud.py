@@ -41,6 +41,8 @@ def payload(db, body, request):
         raise HTTPException(422, "Select each source once.")
     if body.mission:
         m = missions.mission(db, body.mission)
+        if m["kind"] == "agent":
+            raise HTTPException(409, "Agent reports are local only.")
         overview = missions.overview(db, m)
         allowed = {s["source"] for s in overview["steps"] if s["source"]}
         if (

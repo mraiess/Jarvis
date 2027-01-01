@@ -31,6 +31,7 @@ class Plan(cortex.Strict):
 
 
 class Decision(cortex.Strict):
+    approval: str | None = None
     action: Literal["approve", "pause", "resume", "cancel"]
     version: int
 
@@ -155,8 +156,8 @@ def overview(db, m):
     result = None
     stale = False
     try:
-        items = inputs(db, steps)
-        if m["state"] == "complete":
+        items = inputs(db, steps) if m["kind"] != "agent" else []
+        if m["state"] == "complete" and m["kind"] != "agent":
             result = compose(m, items)
             verify(m, steps[-1], steps, items, result)
             if proof(result) != steps[-1]["proof"]:
@@ -183,9 +184,15 @@ def overview(db, m):
             (m["id"], m["version"]),
         )
     ]
+    extension = {}
+    if m["kind"] == "agent":
+        from jarvis.agent import presentation
+
+        extension = presentation(db, m, steps)
     return {
         **m,
         **progress(steps),
+        **extension,
         "previous": previous,
         "steps": public,
         "log": log,
@@ -225,11 +232,16 @@ def plan(body: Plan):
             raise HTTPException(409, "Refresh your sources.")
         if body.replace:
             old = mission(db, key)
-            if old["version"] != body.version or old["state"] not in (
-                "paused",
-                "blocked",
-                "review",
-                "complete",
+            if (
+                old["kind"] == "agent"
+                or old["version"] != body.version
+                or old["state"]
+                not in (
+                    "paused",
+                    "blocked",
+                    "review",
+                    "complete",
+                )
             ):
                 raise HTTPException(409, "Pause and refresh before replanning.")
             halt(db, old, "superseded")
@@ -310,6 +322,7 @@ def halt(db, m, state):
 
 
 def stop_all(db):
+    db.execute("UPDATE agent_grants SET expires=0,approval=NULL WHERE delivered IS NULL")
     for m in db.execute("SELECT * FROM missions WHERE state='running'").fetchall():
         halt(db, m, "paused")
 
@@ -332,6 +345,10 @@ def decide(key: str, body: Decision):
         else:
             if is_paused(db):
                 raise HTTPException(409, "Jobs are stopped.")
+            if m["kind"] == "agent":
+                from jarvis.agent import permit
+
+                permit(db, m, body)
             try:
                 items = inputs(db, steps_for(db, m))
             except Stale:
@@ -404,8 +421,14 @@ def run(token):
             if not step:
                 return
             m = mission(db, step["mission"])
-            sources = [step] if step["source"] else steps_for(db, m)
-            items = inputs(db, sources)
+            if m["kind"] != "agent":
+                sources = [step] if step["source"] else steps_for(db, m)
+                items = inputs(db, sources)
+        if m["kind"] == "agent":
+            from jarvis.agent import execute
+
+            execute(token)
+            return
         result = perform(m, step, items)
         problem = None
     except (OSError, sqlite3.OperationalError):

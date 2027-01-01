@@ -158,6 +158,13 @@ MIGRATIONS = [
     CREATE TABLE mission_log(mission TEXT REFERENCES missions ON DELETE CASCADE,version INTEGER,
         num INTEGER,action TEXT,at REAL);
     """,
+    """
+    CREATE TABLE agent_grants(mission TEXT PRIMARY KEY REFERENCES missions ON DELETE CASCADE,
+        scope BLOB NOT NULL,approval TEXT,expires REAL NOT NULL,approved REAL,dispatched REAL,reason TEXT,
+        intent TEXT,delivered REAL);
+    CREATE TABLE agent_results(mission TEXT REFERENCES missions ON DELETE CASCADE,version INTEGER,
+        tool TEXT,artifact BLOB NOT NULL,PRIMARY KEY(mission,version,tool));
+    """,
 ]
 
 

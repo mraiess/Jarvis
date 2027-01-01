@@ -1,0 +1,343 @@
+"""Durable project missions within the existing claim, audit, pause and lease engine."""
+
+import json
+import secrets
+import sqlite3
+import time
+from pathlib import Path
+
+from fastapi import APIRouter, HTTPException
+from pydantic import Field
+
+from jarvis import agent_files as fs
+from jarvis import agent_planner as planner
+from jarvis import agent_tools as tools
+from jarvis import agent_verifier as verifier
+from jarvis import missions as jobs
+from jarvis.agent_files import Blocked, Contract
+from jarvis.core import uid
+from jarvis.db import connect, is_paused
+from jarvis.events import trace
+from jarvis.privacy import check_private
+
+router = APIRouter(prefix="/agent")
+REVIEW = 300
+LIFETIME = 900
+
+
+class Objective(Contract):
+    goal: str = Field(min_length=1, max_length=240)
+    project: str = Field(max_length=1024)
+    output: str = Field(max_length=1024)
+    memories: dict[str, float] = Field(default_factory=dict, max_length=6)
+    tasks: dict[str, float] = Field(default_factory=dict, max_length=12)
+
+
+@router.get("/folders")
+def folders():
+    return {kind: fs.configured(kind) for kind in ("projects", "outputs")}
+
+
+def get(db, key):
+    row = db.execute("SELECT * FROM agent_grants WHERE mission=?", (key,)).fetchone()
+    if not row:
+        raise Blocked("missing_grant")
+    return row, tools.Scope.model_validate_json(row["scope"])
+
+
+def add(db, m, num, name, weight, deps, criterion=None):
+    db.execute(
+        """INSERT INTO steps(mission,version,num,tool,weight,deps,criteria,state)
+        VALUES(?,?,?,?,?,?,?,'queued')""",
+        (
+            m["id"],
+            m["version"],
+            num,
+            name,
+            weight,
+            json.dumps(deps),
+            criterion or tools.TOOLS[name].criterion,
+        ),
+    )
+
+
+def expand(db, m, blueprint):
+    order = {}
+    for i, step in enumerate(blueprint.steps, 2):
+        deps = [order[k] for k in step.after] or [1]
+        add(db, m, i, step.tool, step.effort, deps)
+        order[step.tool] = i
+    i = len(order) + 2
+    add(db, m, i, "summarize", 2, list(order.values()))
+    add(db, m, i + 1, "validate", 2, [i], "Recheck the goal, sources, order and citations.")
+    add(db, m, i + 2, "publish", 1, [i + 1])
+
+
+def check_records(scope):
+    for name, selected in (("recall", scope.memories), ("tasks", scope.tasks)):
+        if selected:
+            tools.invoke(name, {"revisions": selected})
+
+
+@router.post("")
+def draft(body: Objective):
+    check_private(body.goal)
+    key = uid()
+    try:
+        src = fs.grant("projects", body.project)
+        dst = fs.grant("outputs", body.output)
+        if Path(src.path).is_relative_to(dst.path) or Path(dst.path).is_relative_to(src.path):
+            raise Blocked("separate_folders_required")
+        scope = tools.Scope(
+            project=src, output=dst, goal=body.goal, tasks=body.tasks, memories=body.memories
+        )
+        planner.required(scope)
+        check_records(scope)
+    except Blocked as exc:
+        raise HTTPException(422, str(exc)) from None
+    except OSError:
+        raise HTTPException(422, "Folder unavailable.") from None
+    with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        if is_paused(db):
+            raise HTTPException(409, "Jobs stopped.")
+        now = time.time()
+        db.execute(
+            "INSERT INTO missions VALUES(?,seal(?),'agent',1,'review',?,NULL,NULL)",
+            (key, body.goal, now),
+        )
+        db.execute(
+            "INSERT INTO agent_grants(mission,scope,approval,expires) VALUES(?,seal(?),?,?)",
+            (key, scope.model_dump_json(), secrets.token_hex(24), now + REVIEW),
+        )
+        m = jobs.mission(db, key)
+        add(db, m, 1, "plan", 1, [], "Build a versioned plan within the approved permissions.")
+        jobs.audit(db, m, None, "planned")
+        return jobs.overview(db, m)
+
+
+def artifact(db, m, name):
+    row = db.execute(
+        "SELECT artifact FROM agent_results WHERE mission=? AND version=? AND tool=?",
+        (m["id"], m["version"], name),
+    ).fetchone()
+    if not row:
+        raise Blocked("missing_checkpoint")
+    return json.loads(row[0])
+
+
+def presentation(db, m, steps):
+    row, scope = get(db, m["id"])
+    done = m["state"] == "complete"
+    details = {
+        "project": scope.project.path,
+        "output": scope.output.path,
+        "file": fs.report_name(m["id"]),
+        "memories": list(scope.memories),
+        "tasks": list(scope.tasks),
+        "model": scope.model,
+        "expires": row["expires"],
+        "approval": row["approval"] if m["state"] == "review" else None,
+        "reason": row["reason"],
+        "tools": planner.required(scope),
+        "delivered": row["delivered"],
+    }
+    if done:
+        details["receipt"] = artifact(db, m, "publish")
+        details["report"] = artifact(db, m, "summarize")
+    if len(steps) == 1:
+        return {"agent": details, "percent": None, "total": 0}
+    return {"agent": details}
+
+
+def permit(db, m, body):
+    row, scope = get(db, m["id"])
+    now = time.time()
+    if row["expires"] <= now:
+        raise HTTPException(409, "Approval expired. Review a new mission.")
+    if m["goal"] != scope.goal:
+        raise HTTPException(409, "Objective changed.")
+    if body.action == "approve":
+        if (
+            not row["approval"]
+            or not body.approval
+            or not secrets.compare_digest(body.approval, row["approval"])
+        ):
+            raise HTTPException(409, "Review the exact mission scope first.")
+        db.execute(
+            "UPDATE agent_grants SET approval=NULL,approved=?,expires=? WHERE mission=?",
+            (now, now + LIFETIME, m["id"]),
+        )
+    elif not row["approved"]:
+        raise HTTPException(409, "Approval required.")
+
+
+def active(db, token):
+    step = db.execute(
+        "SELECT * FROM steps WHERE token=? AND state='running' AND lease>?", (token, time.time())
+    ).fetchone()
+    if not step or is_paused(db):
+        return None
+    m = jobs.mission(db, step["mission"])
+    if m["state"] != "running" or m["version"] != step["version"]:
+        return None
+    return step, m
+
+
+def authorized(db, m):
+    grant, scope = get(db, m["id"])
+    if not grant["approved"] or grant["expires"] <= time.time() or m["goal"] != scope.goal:
+        raise Blocked("approval_expired")
+    return grant, scope
+
+
+def checkpoint(db, m, step, result):
+    payload = result.model_dump() if isinstance(result, Contract) else result
+    db.execute(
+        "INSERT INTO agent_results VALUES(?,?,?,seal(?))",
+        (m["id"], m["version"], step["tool"], json.dumps(payload)),
+    )
+    db.execute(
+        "UPDATE steps SET state='verified',proof=seal(?),ended=?,token=NULL,lease=NULL WHERE token=?",
+        (jobs.proof(payload), time.time(), step["token"]),
+    )
+    db.execute("UPDATE agent_grants SET reason=NULL WHERE mission=?", (m["id"],))
+    if isinstance(result, tools.Evidence):
+        db.execute(
+            "INSERT INTO mission_log VALUES(?,?,?,?,?)",
+            (m["id"], m["version"], step["num"], "verified", time.time()),
+        )
+        trace(db, "mission.verified", m["id"], result.ids, result.edges)
+    else:
+        jobs.audit(db, m, step["num"], "verified")
+
+
+def inputs(db, m, name):
+    plan = planner.Blueprint.model_validate(artifact(db, m, "plan"))
+    sources = {a.tool: tools.Evidence.model_validate(artifact(db, m, a.tool)) for a in plan.steps}
+    report = (
+        None if name == "summarize" else tools.Report.model_validate(artifact(db, m, "summarize"))
+    )
+    return plan, sources, report
+
+
+def execute(token):
+    try:
+        work(token)
+    except Blocked as exc:
+        problem = str(exc)
+    except (OSError, sqlite3.OperationalError):
+        problem = "transient"
+    except Exception:  # noqa: BLE001 - keep private SDK and filesystem exceptions out of logs
+        problem = "tool_error"
+    else:
+        return
+    with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        current = active(db, token)
+        if not current:
+            return
+        step, m = current
+        grant, scope = get(db, m["id"])
+        if (
+            problem == "stale_project"
+            and m["version"] == 1
+            and not grant["intent"]
+            and grant["expires"] > time.time()
+        ):
+            # No new permission or provider call. Serialize reads on the second pass.
+            old = planner.Blueprint.model_validate(artifact(db, m, "plan"))
+            plan = planner.validate(
+                scope,
+                planner.Blueprint(
+                    version=1,
+                    steps=[
+                        action.model_copy(update={"after": [old.steps[i - 1].tool] if i else []})
+                        for i, action in enumerate(old.steps)
+                    ],
+                ),
+            )
+            jobs.halt(db, m, "superseded")
+            db.execute(
+                "UPDATE missions SET version=2,state='running',ended=NULL WHERE id=?", (m["id"],)
+            )
+            m = jobs.mission(db, m["id"])
+            add(
+                db,
+                m,
+                1,
+                "plan",
+                1,
+                [],
+                "Refresh changed project evidence serially within the original grant.",
+            )
+            db.execute(
+                "UPDATE steps SET token=?,attempts=1,started=? WHERE mission=? AND version=2",
+                (token, time.time(), m["id"]),
+            )
+            checkpoint(db, m, step={"num": 1, "tool": "plan", "token": token}, result=plan)
+            expand(db, m, plan)
+            jobs.audit(db, m, None, "replanned")
+            return
+        db.execute("UPDATE agent_grants SET reason=? WHERE mission=?", (problem, m["id"]))
+        jobs.failed(db, m, step, problem, problem == "transient")
+
+
+def work(token):
+    with connect() as db:
+        db.execute("BEGIN")
+        current = active(db, token)
+        if not current:
+            return
+        step, m = current
+        name = step["tool"]
+        grant, scope = authorized(db, m)
+        if name in ("summarize", "validate", "publish"):
+            plan, sources, report = inputs(db, m, name)
+        if name == "publish":
+            expected = artifact(db, m, "validate")
+    if name == "plan":
+        result = planner.local(scope)
+    elif name == "summarize":
+        result = tools.invoke(name, {"scope": scope, "sources": sources})
+    elif name in ("validate", "publish"):
+        result = verifier.verify(scope, plan, sources, report)
+        if name == "publish":
+            if result != expected:
+                raise Blocked("invalid_report")
+            # Durable intent precedes the effect. Never blindly replay an uncertain write.
+            with connect() as db:
+                db.execute("BEGIN IMMEDIATE")
+                if not active(db, token):
+                    return
+                grant, _ = authorized(db, m)
+                recover = bool(grant["intent"])
+                if recover and grant["intent"] != result:
+                    raise Blocked("output_mismatch")
+                db.execute("UPDATE agent_grants SET intent=? WHERE mission=?", (result, m["id"]))
+    else:
+        if name not in {a.tool for a in planner.local(scope).steps} | {"search", "docs"}:
+            raise Blocked("invalid_scope")
+        result = tools.invoke(name, verifier.arguments(name, scope))
+    with connect() as db:
+        # Serialize the final create and read-back with pause, cancel and Stop Jobs.
+        db.execute("BEGIN IMMEDIATE")
+        if not active(db, token):
+            return
+        authorized(db, m)
+        if name == "plan":
+            expand(db, m, result)
+        if name == "publish":
+            receipt = tools.invoke(
+                name,
+                {"folder": scope.output, "mission": m["id"], "report": report, "recover": recover},
+            )
+            if receipt.digest != expected:
+                raise Blocked("output_mismatch")
+            result = receipt
+        checkpoint(db, m, step, result)
+        if name == "publish":
+            now = time.time()
+            db.execute("UPDATE agent_grants SET delivered=? WHERE mission=?", (now, m["id"]))
+            db.execute("UPDATE missions SET state='complete',ended=? WHERE id=?", (now, m["id"]))
+            jobs.audit(db, m, None, "complete")

@@ -1,0 +1,198 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use std::{
+    io::{Read, Write},
+    net::{Ipv4Addr, TcpStream},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc,
+    },
+    time::Duration,
+};
+use tauri::{
+    menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem},
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+    webview::NewWindowResponse,
+    AppHandle, Manager, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent,
+};
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+
+fn reveal(app: &AppHandle) {
+    if let Some(win) = app.get_webview_window("main") {
+        let _ = win.unminimize();
+        let _ = win.show();
+        let _ = win.set_focus();
+    }
+}
+
+fn permitted(url: &Url, backend: &Url) -> bool {
+    url.username().is_empty()
+        && url.password().is_none()
+        && (url.origin() == backend.origin()
+            || (url.scheme() == "tauri" && url.host_str() == Some("localhost"))
+            || (url.scheme() == "http"
+                && url.host_str() == Some("tauri.localhost")
+                && url.port().is_none()))
+}
+
+// Only probe IPv4 loopback. No proxy, redirects, credentials or IPC to the server.
+fn ready(port: u16) -> bool {
+    fn probe(port: u16) -> std::io::Result<bool> {
+        let timeout = Duration::from_secs(1);
+        let mut stream = TcpStream::connect_timeout(&(Ipv4Addr::LOCALHOST, port).into(), timeout)?;
+        stream.set_read_timeout(Some(timeout))?;
+        stream.set_write_timeout(Some(timeout))?;
+        write!(
+            stream,
+            "GET /health/live HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n"
+        )?;
+        let mut reply = String::new();
+        stream.take(4096).read_to_string(&mut reply)?;
+        Ok(reply.starts_with("HTTP/1.1 200 ") && reply.ends_with(r#"{"status":"ok"}"#))
+    }
+    probe(port).unwrap_or(false)
+}
+
+fn main() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| reveal(app)))
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .setup(|app| {
+            let port: u16 = std::env::var("JARVIS_PORT")
+                .unwrap_or_else(|_| "18743".into())
+                .parse()?;
+            if port == 0 {
+                return Err("JARVIS_PORT must be a valid loopback port".into());
+            }
+            let backend = Url::parse(&format!("http://127.0.0.1:{port}/"))?;
+            let allowed = backend.clone();
+            let window =
+                WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+                    .title("JARVIS")
+                    .theme(Some(tauri::Theme::Dark))
+                    .inner_size(1280., 820.)
+                    .min_inner_size(680., 490.)
+                    .center()
+                    .background_color(tauri::window::Color(16, 19, 22, 255))
+                    .on_navigation(move |url| permitted(url, &allowed))
+                    .on_new_window(|_, _| NewWindowResponse::Deny)
+                    .build()?;
+            // Closing quits by default. Hide only on explicit opt-in with a usable tray.
+            let keep = Arc::new(AtomicBool::new(false));
+            let hide = keep.clone();
+            let main = window.clone();
+            window.on_window_event(move |e| {
+                if let WindowEvent::CloseRequested { api, .. } = e {
+                    if hide.load(Ordering::Relaxed) && main.hide().is_ok() {
+                        api.prevent_close();
+                    }
+                }
+            });
+            let key = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyJ);
+            let shortcut_ok = app
+                .global_shortcut()
+                .on_shortcut(key, |app, _, e| {
+                    if e.state() == ShortcutState::Pressed {
+                        reveal(app);
+                    }
+                })
+                .is_ok();
+            let show = MenuItem::with_id(
+                app,
+                "show",
+                if shortcut_ok {
+                    "Show JARVIS   Ctrl+Alt+J"
+                } else {
+                    "Show JARVIS (shortcut unavailable)"
+                },
+                true,
+                None::<&str>,
+            )?;
+            let settings = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?;
+            let background = CheckMenuItem::with_id(
+                app,
+                "background",
+                "Close to tray",
+                true,
+                false,
+                None::<&str>,
+            )?;
+            let separator = PredefinedMenuItem::separator(app)?;
+            let quit = MenuItem::with_id(app, "quit", "Quit desktop app", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&show, &settings, &background, &separator, &quit])?;
+            let tray = TrayIconBuilder::new()
+                .icon(tauri::image::Image::from_bytes(include_bytes!(
+                    "../icons/icon.png"
+                ))?)
+                .tooltip("JARVIS")
+                .menu(&menu)
+                .show_menu_on_left_click(false)
+                .on_menu_event(move |app, e| match e.id.as_ref() {
+                    "show" => reveal(app),
+                    "settings" => {
+                        reveal(app);
+                        if let Some(win) = app.get_webview_window("main") {
+                            let _ = win.eval("location.hash='settings'");
+                        }
+                    }
+                    "background" => {
+                        keep.store(background.is_checked().unwrap_or(false), Ordering::Relaxed)
+                    }
+                    "quit" => app.exit(0),
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        reveal(tray.app_handle());
+                    }
+                })
+                .build(app);
+            if tray.is_err() {
+                eprintln!("Tray unavailable. Closing the window quits JARVIS.");
+            }
+            std::thread::spawn(move || loop {
+                if ready(port) {
+                    if window.navigate(backend.clone()).is_err() {
+                        std::thread::sleep(Duration::from_secs(2));
+                        continue;
+                    }
+                    break;
+                }
+                std::thread::sleep(Duration::from_secs(2));
+            });
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("Cannot start the JARVIS desktop shell");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn allow_only_the_configured_origin_and_the_bundled_page() {
+        let backend = Url::parse("http://127.0.0.1:18743").unwrap();
+        for ok in [
+            "http://127.0.0.1:18743/#chat",
+            "tauri://localhost/index.html",
+            "http://tauri.localhost/",
+        ] {
+            assert!(permitted(&Url::parse(ok).unwrap(), &backend));
+        }
+        for blocked in [
+            "https://example.com",
+            "http://127.0.0.1:18744",
+            "http://127.0.0.1.evil.test:18743",
+            "file:///tmp/something",
+            "http://guest@127.0.0.1:18743",
+            "javascript:alert(1)",
+        ] {
+            assert!(!permitted(&Url::parse(blocked).unwrap(), &backend));
+        }
+    }
+}

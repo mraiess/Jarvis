@@ -64,3 +64,9 @@ restore:
 .PHONY: run-voice
 run-voice: build
 	JARVIS_LOCAL_VOICE=1 uv run --frozen --extra voice --extra telegram python -m jarvis.local
+
+.PHONY: desktop desktop-build
+desktop:
+	npm --prefix apps/web run desktop
+desktop-build: build
+	npm --prefix apps/web run desktop:build

@@ -7,15 +7,20 @@
     "dev": "vite --host 127.0.0.1",
     "build": "tsc -b && vite build",
     "lint": "tsc -b --pretty false && prettier --check src browser-smoke.mjs",
-    "test": "node browser-smoke.mjs"
+    "test": "node browser-smoke.mjs",
+    "desktop": "cargo run --manifest-path src-tauri/Cargo.toml --release --locked",
+    "desktop:build": "tauri build --no-bundle",
+    "desktop:bundle": "tauri build"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^6.0.3",
     "lucide-react": "^0.577.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@tauri-apps/cli": "^2.13.1",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "playwright": "^1.66.1",

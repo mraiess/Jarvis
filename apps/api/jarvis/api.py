@@ -5,9 +5,11 @@ import os
 import secrets
 import time
 from contextlib import asynccontextmanager
+from datetime import datetime
 from pathlib import Path
 from threading import Lock
 from typing import Annotated
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
@@ -421,7 +423,12 @@ def export_memory(response: Response, _: Auth):
 
 
 @app.get(prefix + "/system")
-def system(_: Auth):
+def system(_: Auth, timezone: str = "UTC"):
+    # WebKit and the OS can ship different timezone rule sets.
+    try:
+        offset = datetime.now(ZoneInfo(timezone)).utcoffset()
+    except (ZoneInfoNotFoundError, ValueError, OSError, UnicodeError):
+        offset = None
     status = rows("SELECT last_seen FROM worker_status")
     seen = status[0]["last_seen"] if status else None
     bot = rows("SELECT * FROM bot_status")
@@ -430,6 +437,7 @@ def system(_: Auth):
     return {
         "paused": paused(),
         "probe": usage(),
+        "utc_offset_minutes": offset.total_seconds() / 60 if offset is not None else None,
         "bot_last_poll": bot[0]["last_poll"] if bot else None,
         "bot_recent": recent,
         "local_voice": voice_enabled(),

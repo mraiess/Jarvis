@@ -136,3 +136,8 @@ Avoid marking mock tests as live integration verification; record both separatel
 ### J-014 / J-009 · optional read-only voice input
 
 Added an authenticated, opt-in, bounded PCM endpoint for desktop clients. `make test` passed 128 tests, `make test-voice` passed 30 including generated speech through the endpoint and mypy passed. These suites overlap. No physical microphone, Telegram transport or general dictation was tested.
+
+### J-009 · native client and time consistency
+
+- Created the Tauri client with desktop controls, a separate API lifecycle and a bundled service-waiting page. On an isolated Linux X11 display with Openbox, the release executable went from that page to owner login after starting `python -m jarvis.local` with an isolated SQLite database. Created two synthetic reminders and listed the day. Minimize followed by Ctrl+Alt+J restored the window. Exercised the tray menu via its D-Bus interface including Settings, Close to tray, Show and Quit. Launching a second instance raised the first. After quitting, `/health/live` still returned OK. Tray appearance on physical desktops and Wayland shortcuts need review.
+- WebKit displayed an upcoming reminder an hour later than the Python scheduler for the same timezone. Added an authenticated offset comparison, visible UTC fallback and Windows timezone data. The same Linux reminders now agree with their chat replies. `make lint`, `make test` (129 passed) and `make test-voice` (30 passed with overlap) ran locally.

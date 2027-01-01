@@ -2,7 +2,9 @@ FROM node:24-alpine AS web
 WORKDIR /build
 COPY apps/web/package*.json ./
 RUN npm ci
-COPY apps/web/ ./
+COPY apps/web/tsconfig.json apps/web/vite.config.js apps/web/index.html ./
+COPY apps/web/src ./src
+COPY apps/web/public ./public
 RUN npm run build
 
 FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim

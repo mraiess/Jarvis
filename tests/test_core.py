@@ -597,3 +597,11 @@ def test_private_pcm_query_limits(client, monkeypatch):
     assert send().status_code == 409
     client.headers.pop("X-Jarvis-Request")
     assert send().status_code == 403
+
+
+def test_system_reports_offset_for_client_clock_comparison(client):
+    url = "/api/v1/system"
+    assert client.get(url).status_code == 401
+    sign_in(client)
+    assert client.get(url, params={"timezone": "Asia/Kolkata"}).json()["utc_offset_minutes"] == 330
+    assert client.get(url, params={"timezone": "../bad"}).json()["utc_offset_minutes"] is None

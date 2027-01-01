@@ -27,3 +27,7 @@ test-results/
 *.bak
 backups/
 *.jbackup
+
+# Tauri build output
+apps/web/src-tauri/target/
+apps/web/src-tauri/gen/

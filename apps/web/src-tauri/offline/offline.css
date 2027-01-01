@@ -1,0 +1,23 @@
+body {
+  margin: 0;
+  background: #101316;
+  color: #eef2f4;
+  font: 15px/1.6 system-ui;
+  display: grid;
+  place-items: center;
+  height: 100vh;
+}
+main {
+  max-width: 430px;
+  padding: 24px;
+}
+p {
+  color: #b0b9c3;
+}
+small,
+code {
+  color: #80daea;
+}
+h1 {
+  font-size: 23px;
+}

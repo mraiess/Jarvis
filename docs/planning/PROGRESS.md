@@ -253,3 +253,5 @@ A relaunch test starts a new authenticated API lifespan with a stored synthetic 
 Started `feat/jarvis-autonomous-agent` from the requested `2b27082`. [Baseline workflow](https://github.com/mraiess/Jarvis/actions/runs/53190315389). Local `make lint`, `make test` (166), `make test-voice` (30), release Rust checks and `npm run desktop:build -- --ci` passed on Linux.
 
 All three baseline jobs passed, including Windows and Ubuntu desktop. J-037 started with allowlisted root handles and no-clobber output. `uv run --frozen --extra gemini pytest -q tests/test_agent_files.py` passed three tests including changed roots, traversal, hardlinks, symlinks, deadlines and exact read-back. Linux exercised locally.
+
+J-037 typed registry covers inspection, documentation, literal search, selected records, synthesis and create-only delivery. Five focused file/tool tests passed, including injected document text, rejected tool names, out-of-scope fields, findings in priority order and only confirmed edges within the selection.

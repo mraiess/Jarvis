@@ -1,18 +1,18 @@
 # Implementation backlog
 
-Work is unstarted; IDs stable. Implement sequentially unless dependencies allow independent vertical slices. Each item needs actual test evidence. Do not mark complete from a mock when live verification is required.
+Sprint 1 local prototype implemented and locally tested. See PROGRESS.md for scope and verification. IDs stable. Implement sequentially unless dependencies allow independent vertical slices. Each item needs actual test evidence. Do not mark complete from a mock when live verification is required.
 
 | ID | Priority | Item | Depends | Acceptance criterion |
 |---|---|---|---|---|
-| J-001 | P0 | Repo scaffold, .gitignore, env placeholders, CI | M0 | Clean clone bootstraps; no secret files; lint/test jobs |
-| J-002 | P0 | API auth, owner profile, health | J-001 | Unauthenticated API denied; protected session works |
-| J-003 | P0 | SQLite migrations and typed entities | J-001 | Fresh DB and upgrade fixture pass |
-| J-004 | P0 | Task CRUD & timezone handling | J-002/003 | Create, reschedule, cancel, list; ambiguous time resolved |
-| J-005 | P0 | Persistent scheduler | J-004 | Restart, lease, retry, dedup, cancel tested |
-| J-006 | P0 | Skill registry/policy/audit | J-002/003 | Unknown skill/invalid args/denied action cannot execute |
-| J-007 | P0 | Conversation API & mock provider | J-006 | Typed intent validated, fixture chat produces real local task |
-| J-008 | P0 | Memory CRUD/retention | J-003/007 | Source, edit, delete/export; secret redaction verified |
-| J-009 | P0 | React dashboard and events | J-002/004/007 | Auth/chat/task/approval/memory screens reflect actual state |
+| J-001 | P0 | Repo scaffold, .gitignore, env placeholders, CI | M0 | Clean clone bootstraps; no secret files; lint/test jobs | **Local prototype verified.**
+| J-002 | P0 | API auth, owner profile, health | J-001 | Unauthenticated API denied; protected session works | **Local prototype verified.**
+| J-003 | P0 | SQLite migrations and typed entities | J-001 | Fresh DB and upgrade fixture pass | **Local prototype verified.**
+| J-004 | P0 | Task CRUD & timezone handling | J-002/003 | Create, reschedule, cancel, list; ambiguous time resolved | **Local prototype verified.**
+| J-005 | P0 | Persistent scheduler | J-004 | Restart, lease, retry, dedup, cancel tested | **Local prototype verified.**
+| J-006 | P0 | Skill registry/policy/audit | J-002/003 | Unknown skill/invalid args/denied action cannot execute | **Local prototype verified.**
+| J-007 | P0 | Conversation API & mock provider | J-006 | Typed intent validated, fixture chat produces real local task | **Local prototype verified.**
+| J-008 | P0 | Memory CRUD/retention | J-003/007 | Source, edit, delete/export; secret redaction verified | **Local prototype verified.**
+| J-009 | P0 | React dashboard and events | J-002/004/007 | Auth/chat/task/approval/memory screens reflect actual state | **Local prototype verified.**
 | J-010 | P0 | Free Gemini adapter spike | J-007 | Owner-authorized free test, no billing, error mapping |
 | J-011 | P0 | Model router/quota limits | J-010 | 429/no-key/no-model handled, no paid fallback |
 | J-012 | P0 | Telegram bot owner allowlist | J-002/006 | Unauthorized chat denied, deduplicated update |

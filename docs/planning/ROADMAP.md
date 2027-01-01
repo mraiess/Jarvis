@@ -1,6 +1,6 @@
 # Roadmap and delivery milestones
 
-Status legend: [ ] planned, [~] in progress, [x] verified complete. Only planning docs completed after publication. No code/deployment yet.
+Status legend: [ ] planned, [~] in progress, [x] verified complete. Local prototype verified with mock delivery. Deployment remains untested.
 
 ## M0 — Specification and project hygiene
 - [x] Publish complete Markdown specification; decisions documented for implementation review.
@@ -9,10 +9,10 @@ Status legend: [ ] planned, [~] in progress, [x] verified complete. Only plannin
 Gate: docs-only repo contains requirements and acceptance criteria; user chooses when to begin coding.
 
 ## M1 — Core vertical slice (local)
-- [ ] Single-owner API auth, SQLite migrations, mock provider.
-- [ ] Conversation, task/reminder, memory CRUD, structured intent validation.
-- [ ] Persistent scheduler, action policy/audit, event stream.
-- [ ] React dashboard, task state, approvals, edit/delete memory.
+- [x] Single-owner API auth, SQLite migrations, mock provider.
+- [x] Conversation, task/reminder, memory CRUD, structured intent validation.
+- [x] Persistent scheduler, action policy/audit, event stream.
+- [x] React dashboard, task state, approvals, edit/delete memory.
 Gate: deterministic reminder survives restart, confirms actual result and respects deny/cancel; tests pass.
 
 ## M2 — Gemini and Telegram

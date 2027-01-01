@@ -1,6 +1,6 @@
 # Progress log — single source of implementation status
 
-**Current stage:** documentation complete, code NOT started. All J-001 through J-026 are planned. No real API inference, bot delivery, native calls, device pairing or deployment has been tested.
+**Current stage:** Sprint 1 local mock-first prototype implemented and locally tested. Real API inference, bot delivery, native calls, device pairing and deployment remain untested.
 
 | Item | State | Verified evidence |
 |---|---|---|
@@ -11,11 +11,11 @@
 | Gemini Live | Not tested | Live session eligibility and audio quality required |
 | Telegram messaging | Not implemented | Owner bot credentials/allowlist required in M2 |
 | Telegram native calls | Not implemented | Dedicated account and bidirectional audio spike M3 |
-| Local prototype | Not started | J-001 first |
+| Local prototype | Verified locally | J-001–J-009, synthetic data and mock delivery |
 | VPS deployment | Not started | M5; existing VPS, no paid resources |
 
 ## Active sprint
-Sprint 1 / J-001, not started. Next: inspect checkout, create feature branch, scaffold mock-first code, tests and start scripts. Follow docs/planning/EXECUTION_PLAN.md.
+Sprint 1 local prototype complete within mock scope. Next: J-010 requires owner-authorized free-tier inference testing. No external services have been connected.
 
 ## Update template (append after each meaningful change)
 - Date/time:
@@ -29,3 +29,16 @@ Sprint 1 / J-001, not started. Next: inspect checkout, create feature branch, sc
 - Next step / owner-required action (if any):
 
 Avoid marking mock tests as live integration verification; record both separately. When completing a milestone, write exact clean-start instructions and ensure docs/planning/BACKLOG.md and docs/planning/ROADMAP.md reflect true status. No keys, tokens, personal data or real transcripts in this file.
+
+## Sprint 1 evidence
+
+- Branch `feat/jarvis-m1-core`. Commits `04350cc` scaffold and persistence, `3f125d6` API and dashboard, `386046e` policy and tests, `949cc3e` CI/containers, `a809f67` worker environment and chat history, `cef7a4a` setup docs, `a5b0eb5` migration and approval states, `efc0df0` process restart test.
+- J-001/J-003: locked dependencies, CI, SQLite migrations; fresh and v1 upgrade tests passed.
+- J-002/J-004: owner password session, CSRF header, task CRUD and timezone validation tested.
+- J-005: durable local mock sink, transaction-based claims, unique deliveries, restart, expired lease, cancellation and recurrence tests passed. No external delivery is implemented.
+- J-006/J-007: strict local task skill, deterministic chat and audit; unknown skills denied. Approval state expiry and replay tested with fixtures. No external action executor exists.
+- J-008/J-009: memory CRUD/export, basic credential-pattern rejection and optional expiry filtering, connected dashboard and activity. Expired records are filtered from the list but are not automatically purged. Secret detection is heuristic.
+- `make lint` passed Ruff, formatting, mypy and TypeScript checks. `make test` passed 10 tests with one Starlette/httpx deprecation warning. `cd apps/web && npm run build` passed.
+- Chromium browser smoke passed against the real local API and built dashboard using an isolated SQLite database. Covered login, task cancellation, memory deletion and mobile chat.
+- `docker build -t jarvis-local-check .` was interrupted during very slow base-image downloads. Container build and Compose runtime remain unverified.
+- Setup and limitations are in [LOCAL_RUN.md](../operations/LOCAL_RUN.md). No push, deployment, paid resources or external messages.

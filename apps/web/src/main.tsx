@@ -37,6 +37,7 @@ import {
   stamp,
   zone,
   type Snapshot,
+  type MemoryRequest,
   type Task,
   type Update,
 } from "./api";
@@ -307,11 +308,13 @@ function App() {
   const [now, time] = useState(new Date());
   const [page, select] = useState(route);
   const [initial, edit] = useState<Task>();
+  const [note, setNote] = useState<MemoryRequest>();
   const heading = useRef<HTMLHeadingElement>(null);
   const revision = useRef(0);
   const signOut = useCallback(() => {
     revision.current++;
     set(null);
+    setNote(undefined);
     alert("");
     edit(undefined);
     disconnected(false);
@@ -339,6 +342,7 @@ function App() {
       const next = route();
       select(next);
       if (next !== "Tasks") edit(undefined);
+      if (next !== "Memory") setNote(undefined);
       alert("");
       window.scrollTo(0, 0);
       requestAnimationFrame(() => heading.current?.focus());
@@ -377,9 +381,19 @@ function App() {
     alert("");
     working(true);
     try {
-      await api(path, method, body);
+      const response = await api<{ memory?: MemoryRequest }>(
+        path,
+        method,
+        body,
+      );
       if (path === "/auth/logout") signOut();
-      else await refresh();
+      else if (path === "/conversations" && response.memory) {
+        setNote(response.memory);
+        go("Memory");
+      } else {
+        if (path === "/conversations") go("Chat");
+        await refresh();
+      }
       return true;
     } catch (e) {
       if (e instanceof RequestError && e.status === 401) signOut();
@@ -494,7 +508,7 @@ function App() {
                         "."
                       : "Your schedule is clear."}
                   </p>
-                  <Composer {...shared} sent={() => go("Chat")} />
+                  <Composer {...shared} />
                 </section>
                 <section className="panel">
                   <div className="between">
@@ -551,7 +565,12 @@ function App() {
             </section>
           )}
           {page === "Memory" && (
-            <Notebook {...shared} review={() => go("Approvals")} />
+            <Notebook
+              {...shared}
+              initial={note}
+              clear={() => setNote(undefined)}
+              review={() => go("Approvals")}
+            />
           )}
           {page === "Approvals" && <Approvals {...shared} />}
           {page === "Settings" && (

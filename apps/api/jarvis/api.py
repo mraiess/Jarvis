@@ -389,7 +389,13 @@ def chat(body: Message, _: Auth):
 
     check_private(body.content)
     parse_due("2000-01-01T00:00Z", body.timezone)
-    return converse(body.content, body.timezone)
+    result = converse(body.content, body.timezone)
+    if result.get("invalid_memory"):
+        raise HTTPException(
+            422,
+            "Use Remember Subject: Fact or Recall Subject. Keep the subject under 101 characters and the fact under 2001.",
+        )
+    return result
 
 
 @app.get(prefix + "/conversations")

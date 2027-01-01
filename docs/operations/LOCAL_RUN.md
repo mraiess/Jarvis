@@ -20,6 +20,10 @@ In the command box, send `Remind me in 15 seconds to review my notes`. Stop and 
 
 Other local examples include `List tasks`, `chno 3ndi lyoma?`, `Rappelle-moi demain à 09:00 de réviser` and `/remind {"title":"Check applications","due":"2030-01-01T09:00:00Z"}`. Commands use your browser timezone unless you supply an explicit offset. The Tasks screen handles fixed intervals. Daylight saving changes may shift wall-clock time. For ambiguous local times, supply an explicit offset through chat or the API.
 
+Try `Remember Course: Physics`, `Retiens Cours: Physique` or `7fed Course: Physics` in the dashboard. Review the subject, value and optional expiry before saving. Discard or navigate away to clear the draft. `Recall Course` opens a local search of the latest 500 active memories. Recognized memory commands and search text stay out of the chat transcript. The activity log records only the request type and a random identifier. Ordinary chat messages are stored locally.
+
+Use `System status` or `VPS mazal khdam?` to see local worker contact and paired device counts. Remote status remains unavailable.
+
 Save, edit and export facts in Memory. Forget opens a deletion request in Approvals. Confirm within five minutes or deny to keep the entry. Entries with expiry dates are hidden at expiry and removed by worker maintenance. Local JSON exports remain your responsibility.
 
 The default startup uses only local commands and SQLite mock delivery. The [Gemini probe](../ai/API_ACCESS.md) and [Telegram poller](../integrations/TELEGRAM_VOICE.md) are separate opt-in programs with offline tests only. [Three English voice queries](../integrations/TELEGRAM_VOICE.md#j-014-optional-english-voice-queries) have a separate offline test with generated speech. The [read-only Linux client](../../WHAT_YOU_SHOULD_DO.md#3-optional-linux-device-check) runs separately on the same computer. Calls, cloud chat, remote PC control and multi-step missions remain unavailable.

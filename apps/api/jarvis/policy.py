@@ -24,7 +24,22 @@ class Help(Skill):
     skill: Literal["help"]
 
 
-Command = Reminder | ListTasks | Help
+class MemoryDraft(Skill):
+    skill: Literal["memory.propose"]
+    subject: str = Field(min_length=1, max_length=100)
+    value: str = Field(min_length=1, max_length=2000)
+
+
+class Recall(Skill):
+    skill: Literal["memory.find"]
+    query: str = Field(min_length=1, max_length=100)
+
+
+class Status(Skill):
+    skill: Literal["system.status"]
+
+
+Command = Reminder | ListTasks | Help | MemoryDraft | Recall | Status
 
 
 class Intent(RootModel[Command]):

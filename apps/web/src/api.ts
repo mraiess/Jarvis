@@ -9,6 +9,9 @@ export interface Task {
   attempts: number;
   notification: string | null;
 }
+export type MemoryRequest =
+  | { skill: "memory.propose"; subject: string; value: string }
+  | { skill: "memory.find"; query: string };
 export interface Memory {
   id: string;
   subject: string;

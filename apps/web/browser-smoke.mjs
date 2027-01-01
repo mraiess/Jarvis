@@ -174,10 +174,30 @@ try {
   await btn("Cancel").click();
   await text("cancelled").waitFor();
   await check("tasks");
-  await navigate("Memory");
-  await field("Subject").fill("Course");
-  await page.getByRole("textbox", { name: "Fact", exact: true }).fill("Math");
+  await navigate("Overview");
+  await field("Message").fill("Remember Study: Draft only");
+  await field("Message").press("Enter");
+  await text("Review memory draft").waitFor();
+  await btn("Discard draft").click();
+  await text("New memory").waitFor();
+  assert.equal(await field("Subject").inputValue(), "");
+  await navigate("Chat");
+  await field("Message").fill("Remember Course: Math");
+  await btn("Send").click();
+  await text("Review memory draft").waitFor();
+  assert.equal(await field("Subject").inputValue(), "Course");
+  assert.equal(
+    await page.getByRole("textbox", { name: "Fact", exact: true }).inputValue(),
+    "Math",
+  );
   await btn("Save memory").click();
+  await text("Math").waitFor();
+  await navigate("Chat");
+  assert.equal(await page.getByText(/Remember Course: Math/).count(), 0);
+  await field("Message").fill("Recall Course");
+  await btn("Send").click();
+  await text("Math").waitFor();
+  assert.equal(await field("Search memory").inputValue(), "Course");
   await btn("Edit").click();
   await page.getByRole("heading", { name: "Edit memory" }).waitFor();
   const fact = page.getByRole("textbox", { name: "Fact", exact: true });

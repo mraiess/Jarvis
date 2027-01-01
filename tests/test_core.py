@@ -507,3 +507,62 @@ def test_session_expiration_and_invalid_cursor(client):
     with connect() as db:
         db.execute("UPDATE sessions SET expires=0")
     assert client.get("/api/v1/memory/export").status_code == 401
+
+
+def test_private_memory_intents_without_chat_copies(client):
+    from jarvis.brain import converse
+
+    url = "/api/v1/conversations"
+    content = "Jarvis, remember Course: Physics"
+    assert client.post(url, json={"content": content}).status_code == 401
+    sign_in(client)
+
+    class NoProvider:
+        def respond(self, *args):
+            pytest.fail("Private draft reached another provider")
+
+    draft = converse(content, provider=NoProvider())
+    assert draft["memory"] == {"skill": "memory.propose", "subject": "Course", "value": "Physics"}
+    for prefix in ["Remember", "Retiens", "7fed", "حفظ"]:
+        result = client.post(url, json={"content": prefix + " Course: Physics"})
+        assert result.json()["memory"] == draft["memory"]
+    assert (
+        client.post(url, json={"content": "Remember my project deadline"}).json()["memory"][
+            "subject"
+        ]
+        == "Note"
+    )
+    assert client.post(url, json={"content": "Recall Course"}).json()["memory"] == {
+        "skill": "memory.find",
+        "query": "Course",
+    }
+    for invalid in [
+        "remember Course:",
+        "remember password: fixture",
+        "remember " + "x" * 2001,
+        "Recall",
+    ]:
+        assert client.post(url, json={"content": invalid}).status_code == 422
+    assert client.get(url).json() == []
+    assert client.get("/api/v1/memory/export").json() == []
+    with connect() as db:
+        dump = str(list(db.iterdump()))
+        assert "Physics" not in dump and "Course" not in dump
+
+
+def test_status_never_implies_remote_access(client):
+    from jarvis.worker import maintenance
+
+    sign_in(client)
+    url = "/api/v1/conversations"
+    assert (
+        "No worker heartbeat"
+        in client.post(url, json={"content": "VPS mazal khdam?"}).json()["content"]
+    )
+    maintenance(time.time())
+    response = client.post(url, json={"content": "System status"}).json()["content"]
+    assert "Worker online" in response and "Remote VPS status unavailable" in response
+    client.post("/api/v1/stop")
+    maintenance(time.time() - 30)
+    response = client.post(url, json={"content": "état du système"}).json()["content"]
+    assert "Worker unconfirmed" in response and "Jobs paused" in response

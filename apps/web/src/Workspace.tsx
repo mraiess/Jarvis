@@ -22,19 +22,12 @@ import {
   type Task,
   type Snapshot,
   type Memory,
+  type MemoryRequest,
 } from "./api";
 
 export type Common = { data: Snapshot; update: Update; busy: boolean };
 
-export function Composer({
-  update,
-  busy,
-  sent,
-}: {
-  update: Update;
-  busy: boolean;
-  sent?: () => void;
-}) {
+export function Composer({ update, busy }: { update: Update; busy: boolean }) {
   const [message, set] = useState("");
   return (
     <form
@@ -49,7 +42,6 @@ export function Composer({
           }))
         ) {
           set("");
-          sent?.();
         }
       }}
     >
@@ -91,8 +83,8 @@ export function Chat({ data, update, busy }: Common) {
     <section className="panel chat">
       <h2>Conversation</h2>
       <p>
-        Local rules understand commands like “List tasks” and “Remind me in 5
-        minutes to stretch”.
+        Try “List tasks”, “System status”, “Remember Course: Physics” or “Recall
+        Course”. Memory drafts open for review before saving.
       </p>
       <div
         className="messages"
@@ -354,9 +346,18 @@ export function Notebook({
   busy,
   update,
   review,
-}: Common & { review: () => void }) {
+  initial,
+  clear,
+}: Common & {
+  review: () => void;
+  initial?: MemoryRequest;
+  clear: () => void;
+}) {
   const [editing, set] = useState<Memory>();
-  const [query, search] = useState("");
+  const draft = initial?.skill === "memory.propose" ? initial : undefined;
+  const [query, search] = useState(
+    initial?.skill === "memory.find" ? initial.query : "",
+  );
   const first = useRef<HTMLInputElement>(null);
   const matches = data.memory.filter((m) =>
     (m.subject + " " + m.value)
@@ -400,6 +401,7 @@ export function Notebook({
               <button
                 disabled={busy}
                 onClick={() => {
+                  clear();
                   set(m);
                   requestAnimationFrame(() => first.current?.focus());
                 }}
@@ -422,10 +424,20 @@ export function Notebook({
         ))}
       </section>
       <section className="panel form">
-        <h2>{editing ? "Edit memory" : "New memory"}</h2>
-        <p>Stored locally. Keep credentials out of your notes.</p>
+        <h2>
+          {editing
+            ? "Edit memory"
+            : draft
+              ? "Review memory draft"
+              : "New memory"}
+        </h2>
+        <p>
+          {draft
+            ? "Nothing saved yet. Check the text and expiry. Leaving this page discards the draft."
+            : "Stored locally. Keep credentials out of your notes."}
+        </p>
         <form
-          key={editing?.id || "new"}
+          key={editing?.id || (draft ? "draft" : "new")}
           onSubmit={async (e) => {
             e.preventDefault();
             const form = e.currentTarget;
@@ -437,6 +449,7 @@ export function Notebook({
                 editing ? "PATCH" : "POST",
                 {
                   subject: f.get("subject"),
+                  source: editing?.source ?? (draft ? "owner chat" : "owner"),
                   value: f.get("value"),
                   expires: expiry
                     ? new Date(String(expiry)).getTime() / 1000
@@ -446,6 +459,7 @@ export function Notebook({
             ) {
               form.reset();
               set(undefined);
+              clear();
               search("");
             }
           }}
@@ -457,7 +471,7 @@ export function Notebook({
               ref={first}
               name="subject"
               maxLength={100}
-              defaultValue={editing?.subject}
+              defaultValue={editing?.subject ?? draft?.subject}
             />
           </label>
           <label>
@@ -467,7 +481,7 @@ export function Notebook({
               required
               rows={4}
               maxLength={2000}
-              defaultValue={editing?.value}
+              defaultValue={editing?.value ?? draft?.value}
             />
           </label>
           <label>
@@ -484,6 +498,11 @@ export function Notebook({
           <button className="primary" disabled={busy}>
             Save memory
           </button>
+          {draft && (
+            <button type="button" disabled={busy} onClick={clear}>
+              Discard draft
+            </button>
+          )}
           {editing && (
             <button type="button" onClick={() => set(undefined)}>
               Cancel edit
@@ -540,6 +559,8 @@ export function Approvals({ data, update, busy }: Common) {
 }
 
 const actions: Record<string, string> = {
+  "memory.propose": "Memory draft requested",
+  "memory.find": "Memory search requested",
   "device.invited": "Device pairing code created",
   "device.claimed": "Device fingerprint ready for review",
   "device.paired": "Read-only device paired",

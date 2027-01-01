@@ -25,7 +25,7 @@ Use fictional data. Your local SQLite database and downloaded exports contain re
 1. Check that **Worker** shows **Online** in Overview.
 2. Enter **Remind me in 15 seconds to review my notes** and press Enter. In Activity, expect one **Delivered locally · mock** entry. This is a local record. Your phone will stay silent.
 3. Create another reminder in Tasks. Reschedule it and then cancel it. Confirm that the cancellation survives a restart.
-4. In Memory, save a fact and edit it. Choose **Forget**, then **Deny** to keep it. Repeat and choose **Approve deletion** to remove it. Any file you exported earlier is separate.
+4. Type `Remember Course: Physics` in Chat. Review the draft, then choose **Save memory**. Type `Recall Course` to find and edit it. Choose **Forget**, then **Deny** to keep it. Repeat and choose **Approve deletion** to remove it. Any file you exported earlier is separate.
 5. Use **Stop jobs** to pause delivery and cancel pending approvals and Telegram sends. **Resume jobs** reactivates pending local reminders. An already dispatched message may still arrive.
 
 See [local setup](docs/operations/LOCAL_RUN.md) for the Docker alternative, test commands and more chat examples. Keep one database per running installation. Avoid opening a newer database with the older Sprint 1 code.

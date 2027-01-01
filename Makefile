@@ -39,7 +39,7 @@ compose-check:
 
 .PHONY: test-voice
 test-voice:
-	uv run --frozen --extra telegram --extra voice --group voice-test pytest -q tests/test_voice.py tests/optional/voice_smoke.py
+	uv run --frozen --extra telegram --extra voice --extra gemini --group voice-test pytest -q tests/test_voice.py tests/optional/voice_smoke.py
 
 .PHONY: configure-telegram configure-gemini
 configure-telegram:
@@ -63,7 +63,7 @@ restore:
 
 .PHONY: run-voice
 run-voice: build
-	JARVIS_LOCAL_VOICE=1 uv run --frozen --extra voice --extra telegram python -m jarvis.local
+	JARVIS_LOCAL_VOICE=1 uv run --frozen --extra voice --extra telegram --extra gemini python -m jarvis.local
 
 .PHONY: desktop desktop-build
 desktop:

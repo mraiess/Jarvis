@@ -13,13 +13,24 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocket
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
-from jarvis import agent, bridge, cloud, cortex, daily, desktop, devices, integrations, missions
+from jarvis import (
+    agent,
+    bridge,
+    cloud,
+    cortex,
+    daily,
+    desktop,
+    devices,
+    integrations,
+    missions,
+    stream_voice,
+)
 from jarvis import approvals as review
 from jarvis.core import cancel_task, create_task, revoke_notifications, set_paused, timestamp, uid
 from jarvis.db import connect, event, migrate, paused
@@ -544,6 +555,31 @@ def voice_reply(samples: bytes):
         raise HTTPException(503, "Local recognition is unavailable.") from None
     finally:
         _voice_lock.release()
+
+
+@app.get(prefix + "/voice/options")
+def options(_: Auth):
+    return stream_voice.capabilities()
+
+
+@app.post(prefix + "/voice/ticket")
+def voice_ticket(body: stream_voice.Consent, request: Request, _: Auth):
+    if (
+        not voice_enabled()
+        or not request.client
+        or request.client.host not in stream_voice.local_hosts
+        or os.getenv("JARVIS_ROLE", "pc") != "pc"
+    ):
+        raise HTTPException(403, "Voice requires the local PC.")
+    return stream_voice.issue(body, digest(request.cookies["jarvis_session"]))
+
+
+@app.websocket(prefix + "/voice/stream")
+async def voice_stream(ws: WebSocket):
+    if not voice_enabled() or not _hash:
+        await ws.close(code=1008)
+        return
+    await stream_voice.serve(ws, digest(ws.cookies.get("jarvis_session", "")), _voice_lock)
 
 
 @app.post(prefix + "/voice/query")

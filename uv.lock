@@ -524,7 +524,9 @@ telegram = [
     { name = "httpx2", extra = ["socks"] },
 ]
 voice = [
+    { name = "httpx2", extra = ["socks"] },
     { name = "pocketsphinx" },
+    { name = "websockets" },
 ]
 
 [package.dev-dependencies]
@@ -546,11 +548,13 @@ requires-dist = [
     { name = "google-genai", marker = "extra == 'gemini'", specifier = ">=3.12.0,<4" },
     { name = "httpx2", extras = ["socks"], marker = "extra == 'gemini'", specifier = ">=2.18.4,<3" },
     { name = "httpx2", extras = ["socks"], marker = "extra == 'telegram'", specifier = ">=2.18.4,<3" },
+    { name = "httpx2", extras = ["socks"], marker = "extra == 'voice'", specifier = ">=2.18.4,<3" },
     { name = "pocketsphinx", marker = "extra == 'voice'", specifier = "==5.1.1" },
     { name = "python-dotenv", specifier = ">=1,<2" },
     { name = "pywin32", marker = "sys_platform == 'win32'", specifier = ">=308" },
     { name = "tzdata", marker = "sys_platform == 'win32'", specifier = ">=2025.1" },
     { name = "uvicorn", specifier = ">=0.34,<1" },
+    { name = "websockets", marker = "extra == 'voice'", specifier = ">=15,<18" },
 ]
 provides-extras = ["voice", "telegram", "gemini"]
 

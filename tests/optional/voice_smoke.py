@@ -97,3 +97,173 @@ def test_desktop_local_query(synth, monkeypatch):
             headers={"Content-Type": "application/octet-stream", "X-Jarvis-Request": "1"},
         )
         assert result.json()["content"] == "Local jobs enabled. Worker unconfirmed."
+
+
+@pytest.fixture
+def pc(bot, monkeypatch):  # noqa: F811
+    from fastapi.testclient import TestClient
+    from jarvis import api
+
+    monkeypatch.setattr(api, "_hash", api.hasher.hash("synthetic"))
+    monkeypatch.setenv("JARVIS_LOCAL_VOICE", "1")
+    with TestClient(
+        api.app, base_url="http://127.0.0.1/api/v1/", client=("127.0.0.1", 9011)
+    ) as client:
+        client.headers["X-Jarvis-Request"] = "1"
+        client.post("auth/login", json={"password": "synthetic"}).raise_for_status()
+        yield client
+
+
+def ticket(pc, **args):
+    return (
+        pc.post("voice/ticket", json={"model": "local", **args}).raise_for_status().json()["ticket"]
+    )
+
+
+def channel(pc, origin="http://127.0.0.1"):
+    return pc.websocket_connect("ws://127.0.0.1/api/v1/voice/stream", headers={"origin": origin})
+
+
+def test_offline_stream(pc, synth):
+    data = voice.normalize(synth("system status"), 1)
+    key = ticket(pc)
+    with channel(pc) as ws:
+        ws.send_text(key)
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_text("start")
+        assert ws.receive_json()["type"] == "listening"
+        for i in range(0, len(data), 3200):
+            ws.send_bytes(data[i : i + 3200])
+        ws.send_text("end")
+        events = []
+        while (msg := ws.receive_json())["type"] != "done":
+            events.append(msg)
+        assert any(e["type"] == "interim" for e in events)
+        assert events[-2] == {"type": "input", "text": "system status"}
+        assert "Worker unconfirmed" in events[-1]["text"]
+        ws.send_text("stop")
+        assert ws.receive()["type"] == "websocket.close"
+    with channel(pc) as ws:
+        ws.send_text(key)
+        assert ws.receive_json()["reason"] == "invalid_ticket"
+
+
+def test_stream_auth(pc):
+    from starlette.websockets import WebSocketDisconnect
+
+    with pytest.raises(WebSocketDisconnect), channel(pc, "http://different.invalid"):
+        pytest.fail("cross-origin")
+    assert pc.post("voice/ticket", json={"model": "local", "language": "fr"}).status_code == 409
+    key = ticket(pc)
+    with channel(pc) as ws:
+        ws.send_text(key)
+        assert ws.receive_json()["type"] == "ready"
+        pc.post("stop").raise_for_status()
+        pc.post("resume").raise_for_status()
+        assert ws.receive_json()["reason"] == "authorization_revoked"
+    pc.post("auth/logout").raise_for_status()
+    assert pc.post("voice/ticket", json={"model": "local"}).status_code == 401
+
+
+def test_stream_limits(pc):
+    key = ticket(pc)
+    with channel(pc) as ws:
+        ws.send_text(key)
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_text("start")
+        assert ws.receive_json()["type"] == "listening"
+        ws.send_bytes(bytes(16002))
+        assert ws.receive_json()["reason"] == "invalid_or_short_turn"
+
+
+@pytest.fixture
+def enrolled_voice(pc, monkeypatch):
+    from jarvis import gemini_probe, stream_voice
+    from test_integrations import FINISH, VERIFY, save
+
+    monkeypatch.setenv("JARVIS_GEMINI_LIVE", "1")
+    monkeypatch.setattr(stream_voice, "getproxies", dict)
+    save(pc)
+    monkeypatch.setattr(gemini_probe, "probe", lambda **kw: gemini_probe.Result("verified"))
+    pc.post("integrations/test", json=VERIFY).raise_for_status()
+    pc.post("integrations/finish", json=FINISH).raise_for_status()
+    return {"model": stream_voice.MODEL, "free_confirmed": True}
+
+
+@pytest.mark.parametrize("language", ["fr", "ary", "en"])
+def test_live_synthetic(pc, monkeypatch, enrolled_voice, language):
+    import asyncio
+    from contextlib import asynccontextmanager
+
+    from google.genai import types
+    from jarvis import stream_voice
+
+    calls = []
+
+    @asynccontextmanager
+    async def synthetic(key, lang):
+        assert lang == language
+        signal = asyncio.Event()
+
+        class Fake:
+            async def send_realtime_input(self, **kwargs):
+                calls.append(next(iter(kwargs)))
+                if "activity_end" in kwargs:
+                    signal.set()
+
+            async def receive(self):
+                await signal.wait()
+                signal.clear()
+                yield types.LiveServerMessage(
+                    server_content={
+                        "input_transcription": {"text": "fixture"},
+                        "output_transcription": {"text": "response"},
+                        "model_turn": {
+                            "parts": [
+                                {
+                                    "inline_data": {
+                                        "data": bytes(48),
+                                        "mime_type": "audio/pcm;rate=24000",
+                                    }
+                                }
+                            ]
+                        },
+                        "turn_complete": True,
+                    }
+                )
+
+        try:
+            yield Fake()
+        finally:
+            calls.append("closed")
+
+    monkeypatch.setattr(stream_voice, "provider", synthetic)
+    assert pc.post("voice/ticket", json={"model": stream_voice.MODEL}).status_code == 409
+    key = ticket(pc, language=language, **enrolled_voice)
+    with channel(pc) as ws:
+        ws.send_text(key)
+        assert ws.receive_json()["type"] == "ready"
+        for i in range(3):
+            ws.send_text("start")
+            assert ws.receive_json()["turn"] == i + 1
+            ws.send_bytes(bytes(6400))
+            ws.send_text("end")
+            assert ws.receive_json()["text"] == "fixture"
+            assert ws.receive_json()["text"] == "response"
+            assert ws.receive_bytes() == bytes(48)
+            assert ws.receive_json()["type"] == "done"
+        ws.send_text("start")
+        assert ws.receive_json()["type"] == "error"
+    assert calls == ["activity_start", "audio", "activity_end"] * 3 + ["closed"]
+    key = ticket(pc, **enrolled_voice)
+    with channel(pc) as ws:
+        ws.send_text(key)
+        assert ws.receive_json()["reason"] == "local_minute_limit"
+
+
+def test_revoked_voice_ticket(pc, enrolled_voice):
+    key = ticket(pc, **enrolled_voice)
+    pc.post("integrations/offline").raise_for_status()
+    with channel(pc) as ws:
+        ws.send_text(key)
+        assert ws.receive_json()["reason"] == "verification_required"

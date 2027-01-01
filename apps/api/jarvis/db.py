@@ -1,5 +1,6 @@
 import os
 import sqlite3
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 
@@ -89,9 +90,30 @@ def connect(path: str | None = None) -> Iterator[sqlite3.Connection]:
         db.close()
 
 
+def enable_wal(db: sqlite3.Connection) -> None:
+    # Concurrent first opens can race when SQLite upgrades its journal lock.
+    # This PRAGMA can report BUSY immediately despite the connection timeout.
+    deadline = time.monotonic() + 10
+    delay = 0.01
+    while True:
+        try:
+            mode = db.execute("PRAGMA journal_mode=WAL").fetchone()[0]
+            if mode != "wal":
+                raise RuntimeError("SQLite WAL mode is unavailable.")
+            return
+        except sqlite3.OperationalError as exc:
+            if (
+                getattr(exc, "sqlite_errorcode", None) != sqlite3.SQLITE_BUSY
+                or time.monotonic() >= deadline
+            ):
+                raise
+            time.sleep(delay)
+            delay = min(0.25, 2 * delay)
+
+
 def migrate() -> None:
     with connect() as db:
-        db.execute("PRAGMA journal_mode=WAL")
+        enable_wal(db)
         db.execute("BEGIN IMMEDIATE")
         version = db.execute("PRAGMA user_version").fetchone()[0]
         if version > len(MIGRATIONS):
@@ -109,8 +131,6 @@ def migrate() -> None:
 
 
 def event(db: sqlite3.Connection, kind: str, obj: str) -> None:
-    import time
-
     db.execute("INSERT INTO events(type,object_id,created) VALUES(?,?,?)", (kind, obj, time.time()))
 
 

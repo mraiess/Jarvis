@@ -55,3 +55,11 @@ Numbers below refer to [FEATURE_IDEAS](../../FEATURE_IDEAS.md), separate from J-
 | J-034 | J-021, J-032 | Durable typed local plans, verified progress, approvals, recovery and controls | Verified locally for three read-only tools |
 | J-035 | J-032–034 | Synthetic scale measurements, native/browser review and release evidence | Four SwiftShader sizes measured. Windows, RTX and hosted CI pending |
 | J-036 | J-030 | Owner-only first launch, key lifecycle, verified model choice, quotas and offline skip | Local and mock checks passed. Live provider gated |
+
+## Autonomous project missions
+| ID | Depends on | Acceptance | Status |
+|---|---|---|---|
+| J-037 | J-034 | Bounded typed inspection, search, documentation, selected task and memory tools, safe output paths | In review |
+| J-038 | J-037 | Versioned objective plans, leases, evidence, recovery, scoped approvals, verified Markdown output | In review |
+| J-039 | J-036, J-038 | Optional single scoped Gemini plan, validation, accounting, no automatic fallback | In review |
+| J-040 | J-038, J-039 | Desktop composer, execution timeline, local deliverable, reproducible demonstration | In review |

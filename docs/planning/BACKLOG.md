@@ -54,3 +54,4 @@ Numbers below refer to [FEATURE_IDEAS](../../FEATURE_IDEAS.md), separate from J-
 | J-033 | J-030, J-032 | Real speech lifecycle, explicit synthetic preview and cleanup | In progress |
 | J-034 | J-021, J-032 | Durable typed local plans, verified progress, approvals, recovery and controls | In progress |
 | J-035 | J-032–034 | Synthetic scale measurements, native/browser review and release evidence | In progress |
+| J-036 | J-030 | Owner-only first launch, key lifecycle, verified model choice, quotas and offline skip | In progress |

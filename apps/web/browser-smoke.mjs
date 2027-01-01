@@ -81,6 +81,8 @@ try {
     executablePath,
     headless: true,
     args: [
+      "--enable-unsafe-swiftshader",
+      "--use-angle=swiftshader",
       "--use-fake-device-for-media-stream",
       "--use-fake-ui-for-media-stream",
     ],
@@ -469,10 +471,19 @@ try {
   await field("Project scope").selectOption("Atelier");
   await field("Search local records").fill("facture");
   await btn("Recall").click();
+  await btn("2D").click();
   await page.locator("[data-hit=true]").first().waitFor();
   assert.equal(await page.locator("[data-hit=true]").count(), 4);
   await check("cortex");
   await btn("3D").click();
+  const atlas = page.locator("canvas[data-tier]");
+  await atlas.waitFor();
+  await atlas.focus();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Home");
+  await btn("Pause motion").click();
+  await btn("Resume motion").click();
+  await check("atlas");
   await btn("Zoom in").click();
   await btn("List").click();
   await page.locator(".recordList button").first().focus();

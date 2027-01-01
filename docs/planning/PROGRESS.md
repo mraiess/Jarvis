@@ -216,3 +216,6 @@ The Windows Clippy fix is in the development branch. Windows, a real desktop tra
 Started from `dev/jarvis-cortex` at `ab33af8` on `feat/cortex-neural-atlas`. Preserve the original vault, the 2D map, List and mission rehearsal. Use isolated key directories and synthetic data.
 
 J-032 added versioned, ordered references to authenticated event replay. Only existing, current nodes and confirmed edges survive replay. The desktop schema 13 archive restores through a temporary copy. Focused Ruff, mypy and 14 tests passed.
+
+### J-032 · Atlas renderer
+Added lazy WebGL2 rendering of seeded volumetric anatomy, real record rings, confirmed arcs, ordered activity, focus controls, keyboard orbit and 2D fallback. `JARVIS_SCREENSHOTS=<temporary-directory> make browser` passed in Chromium using SwiftShader, including 4 exact retrieval hits, 3D keyboard reset and pause, List pin and deletion review. Initial capture showed dark particle fringes. Visual tuning and scale measurements follow in J-035.

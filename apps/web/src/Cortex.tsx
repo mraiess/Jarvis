@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, lazy, Suspense, useMemo } from "react";
 import { Plus, Search, Pin, List, Network, ArrowRight } from "lucide-react";
 import { api, stamp, localDate, RequestError, type Snapshot } from "./api";
 import {
@@ -11,6 +11,8 @@ import {
 } from "./NeuralMap";
 import "./cortex.css";
 
+import { activitySince, type Signal } from "./atlasActivity";
+const Atlas = lazy(() => import("./Atlas"));
 const memoryKinds = Object.keys(colors).slice(0, -2);
 type Review = { review: Node; affected: string[] };
 export type Recall = {
@@ -246,6 +248,9 @@ export function Cortex({ data }: { data: Snapshot }) {
     [kind, filter] = useState(""),
     [since, date] = useState(""),
     [archived, archive] = useState(false);
+  const [atlas, setAtlas] = useState(true),
+    [signals, signal] = useState<Signal[]>([]);
+  const cursor = useRef(data.events.at(-1)?.id || 0);
   const [list, showList] = useState(false),
     [focused, focus] = useState(false),
     [semantic, concepts] = useState(true);
@@ -259,7 +264,7 @@ export function Cortex({ data }: { data: Snapshot }) {
   const event = [...data.events]
     .reverse()
     .find((e) =>
-      /^(memory\.(created|updated|deleted)|task\.|job\.|cortex\.|thread\.|response\.|delivery\.)/.test(
+      /^(memory\.(created|updated|deleted)|mission\.|task\.|job\.|cortex\.|thread\.|response\.|delivery\.)/.test(
         e.type,
       ),
     );
@@ -295,6 +300,9 @@ export function Cortex({ data }: { data: Snapshot }) {
     api<Graph>("/cortex")
       .then((g) => {
         if (!live) return;
+        const batch = activitySince(data.events, cursor.current, g);
+        cursor.current = batch.cursor;
+        if (batch.signals.length) signal(batch.signals);
         set(g);
         if (event && event.id > start.current) {
           start.current = event.id;
@@ -334,10 +342,14 @@ export function Cortex({ data }: { data: Snapshot }) {
       ),
     ),
   );
-  const inScope = graph.nodes.filter(
-    (n) =>
-      (project === "*" || !n.project || n.project === project) &&
-      Boolean(n.archived) === archived,
+  const inScope = useMemo(
+    () =>
+      graph.nodes.filter(
+        (n) =>
+          (project === "*" || !n.project || n.project === project) &&
+          Boolean(n.archived) === archived,
+      ),
+    [graph, project, archived],
   );
   const mapped = new Map(inScope.map((n) => [n.id, n]));
   const current = mapped.get(id);
@@ -346,30 +358,39 @@ export function Cortex({ data }: { data: Snapshot }) {
       mapped.has(e.src) && mapped.has(e.dst) && (e.src === id || e.dst === id),
   );
   const nearby = new Set([id, ...connections.flatMap((e) => [e.src, e.dst])]);
-  const cited = new Set(answer?.citations.map((n) => n.id)),
-    used = new Set(answer?.edges.map(edgeId));
-  const filtered = inScope.filter(
-    (n) =>
-      (!focused || nearby.has(n.id)) &&
-      (!kind || kind === n.kind) &&
-      (!since || localDate(n.created).slice(0, 10) >= since) &&
-      (!list ||
-        (answer
-          ? cited.has(n.id)
-          : (n.subject + " " + n.value)
-              .toLowerCase()
-              .includes(query.toLowerCase()))),
+  const cited = useMemo(
+      () => new Set(answer?.citations.map((n) => n.id)),
+      [answer],
+    ),
+    used = useMemo(() => new Set(answer?.edges.map(edgeId)), [answer]);
+  const filtered = useMemo(
+    () =>
+      inScope.filter(
+        (n) =>
+          (!focused || nearby.has(n.id)) &&
+          (!kind || kind === n.kind) &&
+          (!since || localDate(n.created).slice(0, 10) >= since) &&
+          (!list ||
+            (answer
+              ? cited.has(n.id)
+              : (n.subject + " " + n.value)
+                  .toLowerCase()
+                  .includes(query.toLowerCase()))),
+      ),
+    [inScope, focused, id, kind, since, list, query, answer],
   );
   const visible =
-    filtered.length <= limit || list
-      ? filtered.slice(0, limit)
-      : [...filtered]
-          .sort(
-            (a, b) =>
-              Number(cited.has(b.id) || b.id === id) -
-              Number(cited.has(a.id) || a.id === id),
-          )
-          .slice(0, limit);
+    atlas && !list
+      ? filtered
+      : filtered.length <= limit || list
+        ? filtered.slice(0, limit)
+        : [...filtered]
+            .sort(
+              (a, b) =>
+                Number(cited.has(b.id) || b.id === id) -
+                Number(cited.has(a.id) || a.id === id),
+            )
+            .slice(0, limit);
   const pin = (n: Node) => {
     select(n.id);
     focus(false);
@@ -495,9 +516,24 @@ export function Cortex({ data }: { data: Snapshot }) {
           </button>
         </form>
         <div className="bar layers">
-          <button aria-pressed={!list} onClick={() => showList(false)}>
+          <button
+            aria-pressed={atlas && !list}
+            onClick={() => {
+              showList(false);
+              setAtlas(true);
+            }}
+          >
+            3D
+          </button>
+          <button
+            aria-pressed={!atlas && !list}
+            onClick={() => {
+              showList(false);
+              setAtlas(false);
+            }}
+          >
             <Network />
-            Map
+            2D
           </button>
           <button aria-pressed={list} onClick={() => showList(true)}>
             <List />
@@ -546,7 +582,27 @@ export function Cortex({ data }: { data: Snapshot }) {
             </button>
           </div>
         )}
-        {!visible.length ? (
+        {atlas && !list && !loading ? (
+          <Suspense
+            fallback={<div className="empty">Preparing the atlas…</div>}
+          >
+            <Atlas
+              nodes={visible}
+              edges={graph.edges}
+              hits={cited}
+              paths={used}
+              selected={current?.id}
+              pick={pin}
+              activity={signals}
+              links
+              voice={0}
+              fallback={() => {
+                setAtlas(false);
+                report("WebGL unavailable. Switched to the 2D map.");
+              }}
+            />
+          </Suspense>
+        ) : !visible.length ? (
           <div className="empty">
             {loading
               ? "Opening local records…"
@@ -661,7 +717,7 @@ export function Cortex({ data }: { data: Snapshot }) {
             <small>
               Source · {current.source}
               <br />
-              Updated · {stamp(current.updated)}
+              Revision · {stamp(current.updated)}
               <br />
               Confidence ·{" "}
               {current.kind === "conversation"

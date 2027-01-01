@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { Box, Minus, Plus, Scan } from "lucide-react";
+import { Minus, Plus, Scan } from "lucide-react";
 import type { Memory } from "./api";
 
 export type Node = Memory & {
@@ -91,20 +91,18 @@ export function NeuralMap({
   flash: string;
 }) {
   const [zoom, scale] = useState(1),
-    [x, yaw] = useState(0),
     [pan, move] = useState([0, 0]),
-    [depth, toggle] = useState(false),
     [over, hover] = useState<Node>();
   const drag = useRef<number[]>([]);
   const coords = useMemo(() => layout(nodes), [nodes]);
   const points = new Map(
-    coords.map(({ n, x: dx, y, z }) => {
-      const f = depth ? 840 / (840 - z * Math.cos(x) + dx * Math.sin(x)) : 1;
+    coords.map(({ n, x: dx, y }) => {
+      const f = 1;
       return [
         n.id,
         {
           n,
-          x: 400 + (depth ? dx * Math.cos(x) + z * Math.sin(x) : dx) * f,
+          x: 400 + dx,
           y: 300 + y * f,
           f,
         },
@@ -128,19 +126,18 @@ export function NeuralMap({
         }
         onWheel={(e) => change(zoom * Math.exp(-e.deltaY * 0.001))}
         onPointerDown={(e) => {
-          drag.current = [e.clientX, e.clientY, ...pan, x];
+          drag.current = [e.clientX, e.clientY, ...pan];
           if (!(e.target as Element).closest("[data-node]"))
             e.currentTarget.setPointerCapture(e.pointerId);
         }}
         onPointerMove={(e) => {
           if (!drag.current.length) return;
-          const [a, b, left, top, angle] = drag.current,
+          const [a, b, left, top] = drag.current,
             s = Math.max(
               800 / e.currentTarget.clientWidth,
               600 / e.currentTarget.clientHeight,
             );
-          if (depth && !e.shiftKey) yaw(angle + (e.clientX - a) * 0.009);
-          else move([left + (e.clientX - a) * s, top + (e.clientY - b) * s]);
+          move([left + (e.clientX - a) * s, top + (e.clientY - b) * s]);
         }}
         onPointerUp={() => (drag.current = [])}
         onPointerCancel={() => (drag.current = [])}
@@ -155,7 +152,7 @@ export function NeuralMap({
           {[-1, 1].map((side) => (
             <g
               key={side}
-              transform={`translate(400 0) scale(${side * (depth ? Math.cos(x) : 1)} 1) translate(-400 0)`}
+              transform={`translate(400 0) scale(${side} 1) translate(-400 0)`}
               fill="none"
               stroke="#345a67"
             >
@@ -268,7 +265,6 @@ export function NeuralMap({
           onClick={() => {
             scale(1);
             move([0, 0]);
-            yaw(0);
           }}
         >
           <Scan />
@@ -276,17 +272,6 @@ export function NeuralMap({
         <button aria-label="Zoom in" onClick={() => change(zoom * 1.25)}>
           <Plus />
         </button>
-        <button
-          aria-pressed={depth}
-          onClick={() => {
-            toggle(!depth);
-            yaw(0.36);
-          }}
-        >
-          <Box />
-          3D
-        </button>
-        {depth && <small>Drag to rotate · Shift to pan</small>}
       </div>
     </div>
   );

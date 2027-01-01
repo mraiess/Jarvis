@@ -36,6 +36,7 @@ export interface Approval {
   digest: string;
 }
 export interface Activity {
+  trace?: import("./atlasActivity").TraceRef[];
   id: number;
   type: string;
   object_id: string;

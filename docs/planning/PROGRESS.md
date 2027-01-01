@@ -6,7 +6,7 @@
 |---|---|---|
 | Product specifications | Complete | Markdown requirements, architecture, roadmap, backlog, UI, security and testing |
 | Git repository | Complete | Private repo, docs-only commits |
-| Gemini dashboard | Verified (read-only) | Existing Free tier project and model limits, 2026-12-31; see API_ACCESS.md |
+| Gemini dashboard | Verified (read-only) | Existing Free tier project and model limits, 2026-12-31; see docs/ai/API_ACCESS.md |
 | Actual Gemini text inference | Not tested | Secure key injection + one synthetic request required |
 | Gemini Live | Not tested | Live session eligibility and audio quality required |
 | Telegram messaging | Not implemented | Owner bot credentials/allowlist required in M2 |
@@ -15,7 +15,7 @@
 | VPS deployment | Not started | M5; existing VPS, no paid resources |
 
 ## Active sprint
-Sprint 1 / J-001, not started. Next: inspect checkout, create feature branch, scaffold mock-first code, tests and start scripts. Follow EXECUTION_PLAN.md.
+Sprint 1 / J-001, not started. Next: inspect checkout, create feature branch, scaffold mock-first code, tests and start scripts. Follow docs/planning/EXECUTION_PLAN.md.
 
 ## Update template (append after each meaningful change)
 - Date/time:
@@ -28,4 +28,4 @@ Sprint 1 / J-001, not started. Next: inspect checkout, create feature branch, sc
 - Remaining limitations or risks:
 - Next step / owner-required action (if any):
 
-Avoid marking mock tests as live integration verification; record both separately. When completing a milestone, write exact clean-start instructions and ensure BACKLOG.md and ROADMAP.md reflect true status. No keys, tokens, personal data or real transcripts in this file.
+Avoid marking mock tests as live integration verification; record both separately. When completing a milestone, write exact clean-start instructions and ensure docs/planning/BACKLOG.md and docs/planning/ROADMAP.md reflect true status. No keys, tokens, personal data or real transcripts in this file.

@@ -1,6 +1,6 @@
 # Cortex and desktop operator guide
 
-This is the development build on `dev/jarvis-cortex`. Start with the [Linux and Windows commands](../../README.md#desktop-and-browser). The PC owns the vault. A working internet connection, bot, cloud account and separate server are all optional after installing dependencies.
+This is the development build on `feat/cortex-neural-atlas`. See [the atlas, private setup and local mission guide](NEURAL_ATLAS.md). Start with the [Linux and Windows commands](../../README.md#desktop-and-browser). The PC owns the vault. A working internet connection, bot, cloud account and separate server are all optional after installing dependencies.
 
 ## Protect an existing installation
 
@@ -23,19 +23,19 @@ This is the development build on `dev/jarvis-cortex`. Start with the [Linux and 
 | Handoff | Choose handoff and enter Changed, Blocked and Next. Link the actual tasks. Choose the project, then **Where was I?** to retrieve its latest accessible handoff and eligible confirmed neighbors. Chat uses the current thread's project plus global records. |
 | Corrections | A matching subject, type and project prompts review of old and proposed text, sources and linked reminders. Replace updates the reviewed revision. Keep both preserves alternatives. Ask later dismisses the unsaved proposal. Changes to a fact never reschedule a reminder. |
 | Follow up | Create a lead with last contact, next step and a draft. Set the days-since-contact threshold in the inspector. Archive answered leads. Overview shows active follow-ups and due local tasks. Nothing sends drafts. |
-| Search | List offers literal filtering, keyboard selection and a date cutoff. Map offers drag, wheel, zoom and fit. In 3D drag to rotate or Shift-drag to pan. Use the type selector and Focus for smaller neighborhoods. The initial view limits drawing to 400 records. Use filters or load more in List. |
+| Search | List offers literal filtering, keyboard selection and a date cutoff. In 3D drag to rotate, scroll to zoom and use Home to reset. Choose Focus on a selected record. The atlas shows all filtered records. List and 2D start at 400. |
 | Recall | Use **Recall** in Chat, `/ask invoice`, or the Cortex search bar. Concepts adds a small offline multilingual vocabulary and cosine scoring. Turn it off for literal matching. Inspect numbered sources. Highlighted paths represent actual traversal. **Find links** proposes up to 100 candidates per run. Review inferred links before use. No model or vector service runs locally. |
 | Threads | Choose **New thread**, give it a name and optional project, then send a local command. In Cortex choose conversation and List to search text and filter dates or pin an answer. Review deletion shows how many messages go away and how many memories remain. The original main conversation remains available. |
-| Rehearse | **Missions** offers an editable client demo template. Review potential effects, skip or edit individual steps and prepare the plan. Edits remain in the open view. No execution or permission grant follows. |
+| Execute | **Missions** runs owner-approved local evidence plans. Inspect the scope, run, pause, cancel or replan. The separate rehearsal template remains editable and has no execution authority. |
 | Speak | Start the browser with `make run-voice` after stopping the default service. In Chat hold Alt+Space and release to submit, or click the mic to start and finish. Escape cancels. The offline English grammar accepts “system status”, “list tasks” and “help me”. Input is limited to ten seconds. The level follows real captured samples. Calls are a separate gated milestone. |
 
 ## Optional provider boundary
 
 The ordinary Send action stays local. **Preview** builds a single question from user-selected sources and up to three small text attachments. Remove any item and preview again. The preview includes the actual prompt instructions and content. The limit is 1,600 UTF-8 bytes. No history is automatically attached. The SDK also transmits standard service metadata and authentication when sending.
 
-Sending requires a separately authorized [free-tier diagnostic](../ai/API_ACCESS.md), the same key and reviewed model within 24 hours, billing disabled by the owner, `ALLOW_PAID_MODELS=false`, `JARVIS_CLOUD_CHAT=1` on the API host, the optional Gemini dependencies and a fresh **Send once**. On Linux, prepare that environment with `uv sync --frozen --extra gemini` and use the prepared launcher. The probe cannot verify your billing settings. Service keys belong only on the backend. Never use a frontend environment variable.
+Use [Settings → Manage integrations](NEURAL_ATLAS.md#private-setup) to enroll a private key. The prior CLI path requires `JARVIS_CLOUD_CHAT=1` and the [diagnostic](../ai/API_ACCESS.md) before enrollment. Explicit offline selection blocks both paths for web answers. Keep paid mode off. Only the owner can check billing and actual free limits.
 
-One-use previews expire in 90 seconds and bind the session, thread, prompt and source revisions. Probe and chat share the local budget. The client reserves prompt bytes plus 288 units against its local limit, so even a moderate preview can exceed the default 512-unit minute limit. Quota refusal leaves local commands usable. Answers are untrusted text. **Check supplied sources** opens owner-selected context in Cortex. A source supplied to a model does not establish that the answer is correct. No live request was made in this review.
+One-use previews expire in 90 seconds and bind the session, thread, prompt and source revisions. Probe and chat share the local budget. The client reserves prompt bytes plus 288 units against its local limit, so even a moderate preview can exceed the CLI default 512-unit minute limit. Quota refusal leaves local commands usable. Answers are untrusted text. **Check supplied sources** opens owner-selected context in Cortex. A source supplied to a model does not establish that the answer is correct. No live request was made in this review.
 
 ## Optional scheduler boundary
 

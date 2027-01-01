@@ -1,6 +1,8 @@
 # Your JARVIS checklist
 
-**Review `dev/jarvis-cortex` with fictional records first.** No hosted account is needed. If you already have data, [back it up and choose a key store](docs/operations/CORTEX.md#protect-an-existing-installation) before opening it with this version.
+**Review `feat/cortex-neural-atlas` with fictional records first.** No hosted account is needed. If you already have data, [back it up and choose a key store](docs/operations/CORTEX.md#protect-an-existing-installation) before opening it with this version.
+
+After login, choose **Skip · Use offline** to try the atlas without an account at a model provider. To enable text answers later, follow [private setup](docs/operations/NEURAL_ATLAS.md#private-setup). Use a dedicated free project with billing disabled. Never paste a key in chat.
 
 ## 1. Start the app
 
@@ -39,8 +41,8 @@ Use [the PowerShell steps](README.md#windows) on Windows. If you selected anothe
 1. For a menu shortcut, use `make install-desktop` on Linux. Try Ctrl+Alt+Space from another app. Preview a reminder and save it. Use Settings to test startup or shutdown. Try Ctrl+Shift+L before sharing your screen.
 2. Create two records in the same project, including a fact about an invoice. Connect them from the inspector. Search for “facture” with Concepts enabled. Compare highlighted records to the numbered sources. Test List, pinning, archiving and a date filter.
 3. Add a handoff and link a task. Ask “Where was I?” in that project's thread. Save a different value for the same subject and check both sources before choosing how to proceed.
-4. Check the Inbox after snoozing and relaunching. Look at Delivery history. Compare Overview and the plan-only Missions preview with the original tasks.
-5. Review [native Cortex](docs/design/screenshots/linux-cortex.png) and [quick capture](docs/design/screenshots/linux-capture.png). Verify a real Windows launch, tray, shortcuts, microphone and sleep/wake cycle before signing off. Keep the branch separate until review and CI pass.
+4. Check the Inbox after snoozing and relaunching. Look at Delivery history. Run an evidence brief on two test records, check the citations, then pause and replan a second run. Check that Stop Jobs holds active missions.
+5. Review [native Cortex](docs/design/screenshots/linux-atlas.png) and [quick capture](docs/design/screenshots/linux-capture.png). Verify a real Windows launch, tray, shortcuts, microphone and sleep/wake cycle before signing off. Keep the branch separate until review and CI pass.
 
 ## 2. Try a private demo
 
@@ -74,7 +76,7 @@ You can leave everything below disabled.
 
 | Service | Your decision |
 | --- | --- |
-| Gemini | Verify the intended project, key, model, current free quota and disabled billing privately in AI Studio. Use `make configure-gemini` locally. Then decide whether to authorize **one synthetic text request**. Read [the diagnostic instructions](docs/ai/API_ACCESS.md#j-010-local-probe). |
+| Gemini | Verify the intended project, key, model, current free quota and disabled billing privately in AI Studio. In Settings choose Manage integrations, then save your key in the masked field. Then decide whether to authorize **one synthetic text request**. Read [the diagnostic instructions](docs/ai/API_ACCESS.md#j-010-local-probe). |
 | Telegram | Choose a dedicated bot and verify your own numeric account ID. Use `make configure-telegram` locally. Decide whether to authorize private command replies. Scheduled messages require a separate opt-in and a **Send once** confirmation on each reminder preview. **Keep local** leaves the dashboard reminder in place. Read [the bot setup](docs/integrations/TELEGRAM_VOICE.md#j-012-command-adapter). |
 | Voice notes | Try `make test-voice` offline with FFmpeg installed. For a live trial, decide separately whether the bot may download short private voice notes. Read [the supported phrases and limits](docs/integrations/TELEGRAM_VOICE.md#j-014-optional-english-voice-queries). |
 | Native calls | No action yet. Native calls require a later test with a separate account. Keep your personal session private. |

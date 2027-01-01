@@ -4,13 +4,15 @@ A private desktop assistant with local reminders, named conversations, owner app
 
 [What changed](WHAT_I_DID.md) · [Owner checklist](WHAT_YOU_SHOULD_DO.md) · [Cortex guide](docs/operations/CORTEX.md) · [Verification log](docs/planning/PROGRESS.md)
 
-![Cortex on Linux, highlighting the retrieved invoice record and three confirmed links](docs/design/screenshots/linux-cortex.png)
+![Linux Tauri atlas with synthetic sources](docs/design/screenshots/linux-atlas.png)
+
+[Atlas, setup and mission guide](docs/operations/NEURAL_ATLAS.md) · [Offline demo and benchmark](docs/operations/NEURAL_ATLAS.md#offline-visual-demo-and-measurements) · [Native recall](docs/design/screenshots/linux-atlas-recall.png) · [Mobile atlas](docs/design/screenshots/atlas-mobile.png) · [First launch](docs/design/screenshots/atlas-setup.png) · [Verified mission](docs/design/screenshots/atlas-mission.png)
 
 [Quick capture](docs/design/screenshots/linux-capture.png) · [Browser map](docs/design/screenshots/cortex.png) · [Mission rehearsal](docs/design/screenshots/rehearsal.png) · [Earlier desktop gallery](docs/design/screenshots/linux-orb.png)
 
 ## Desktop and browser
 
-Development branch `dev/jarvis-cortex` starts from `feat/jarvis-desktop-experience` at `908c420`. Windows release validation, a hosted CI run and interface review remain open. No live provider, Telegram delivery, VPS deployment or native call was tested.
+Development branch `feat/cortex-neural-atlas` builds on `dev/jarvis-cortex` at `ab33af8`. Windows release validation, a hosted CI run and interface review remain open. No live provider, Telegram delivery, VPS deployment or native call was tested.
 
 **Before upgrading an existing database**, back it up with the previous version and stop its worker. Read the [key storage and recovery notes](docs/operations/CORTEX.md#protect-an-existing-installation) before first launch. Private text is encrypted automatically during migration. The PC needs both the database and its key. Skip initialization when a working `.env` already exists.
 
@@ -35,7 +37,7 @@ The following PowerShell steps are unverified on Windows. Install stable Rust wi
 
 ```powershell
 $env:PYTHONPATH = "apps/api"
-uv sync --frozen
+uv sync --frozen --extra gemini
 npm --prefix apps/web ci
 uv run --frozen python -m jarvis.setup
 npm --prefix apps/web run build
@@ -48,8 +50,10 @@ For later launches set `PYTHONPATH` as above and repeat the final command. Appen
 ### Using the window
 
 - **Ctrl+J** opens capture. In the running desktop client **Ctrl+Alt+Space** opens a compact window. **Ctrl+Shift+L** locks the visible workspace. Settings can shut down the supervised API and worker separately from the desktop window.
-- **Cortex** offers a 2D map, optional depth projection, List, project filters, a creation date cutoff and source inspection. Use **Recall** or type `/ask invoice` in Chat. **Find links** produces reviewable suggestions. See [the workflow guide](docs/operations/CORTEX.md#work-locally).
-- **Cloud preview** is optional. Sending requires explicit server opt-in, a recent authorized diagnostic and a one-use preview. **Server handoff** is separately configured for individual tasks. Read the [sharing boundaries](docs/operations/CORTEX.md#optional-provider-boundary).
+- **Cortex** offers a volumetric WebGL 2 atlas, 2D fallback, keyboard-accessible List, project filters, a creation date cutoff and source inspection. Use **Recall** or type `/ask invoice` in Chat. **Find links** produces reviewable suggestions. See [the workflow guide](docs/operations/CORTEX.md#work-locally).
+- **First launch** follows owner authentication. Choose **Skip · Use offline** or open the Gemini setup. Revisit **Settings → Manage integrations** for private key replacement, removal, explicit re-testing or offline selection. The [private setup guide](docs/operations/NEURAL_ATLAS.md#private-setup) describes the free-project check and local limits.
+- **Missions** can execute an approved evidence brief, comparison or timeline. Each run is local and read-only. Check revisions, dependencies, progress and evidence before considering any optional provider question. Rehearsal is separate.
+- **Cloud preview** is optional. Sending requires explicit enrollment, a recent authorized diagnostic and a one-use preview. **Server handoff** is separately configured for individual tasks. Read the [sharing boundaries](docs/operations/CORTEX.md#optional-provider-boundary).
 
 - **Ctrl+K** opens commands. Type to filter, use the arrow keys and Enter to select, or Escape to dismiss. **Ctrl+/** focuses the composer in Chat. **Ctrl+B** toggles the rail and **Ctrl+I** toggles desktop chat context. **Ctrl+1** through **Ctrl+9** select the original nine screens where the host allows it. Browsers may reserve some shortcuts.
 - **Ctrl+Alt+J** raises the running native app where the desktop supports it. The tray offers Show, Settings, Close to tray and Quit. Closing quits by default. Close to tray applies for this session. If the tray is hidden, relaunching the client brings the existing window forward.

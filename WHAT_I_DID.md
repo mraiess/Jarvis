@@ -1,6 +1,12 @@
 # What I built and reviewed
 
-## Current Cortex prototype
+## Neural atlas and mission execution
+
+On `feat/cortex-neural-atlas` I kept the desktop and browser shell, added a real Three.js scene and connected the inspector, recall and local speech controls to existing APIs. I added version-bound evidence plans to the worker and the five-step integration flow to the authenticated workspace. I used only synthetic test records and mocked provider traffic. The supplied source archive was a reference. The working atlas renders actual local records.
+
+See the [operator guide and benchmarks](docs/operations/NEURAL_ATLAS.md) and [verification log](docs/planning/PROGRESS.md). The earlier prototype notes below describe its original scope.
+
+## Earlier Cortex prototype
 
 I branched `dev/jarvis-cortex` from `908c420`. The earlier desktop and browser screens remain available. [Operator guide](docs/operations/CORTEX.md) · [Verification evidence](docs/planning/PROGRESS.md#cortex-development)
 

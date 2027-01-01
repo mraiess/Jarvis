@@ -11,6 +11,10 @@
 
 Limits observed in the same existing-key project. They may change; re-check the current dashboard and official model list before implementation. Live API request counts are not a promise of minutes or session length. The consumer Google AI plan does not mean unlimited developer API. The two keys in the same project do not multiply the project's quota.
 
+## Desktop enrollment
+
+Use [the owner wizard](../operations/NEURAL_ATLAS.md#private-setup) for this development branch. The model list and capabilities are determined by the reviewed backend adapter. The historical dashboard figures above do not determine live quota. The following CLI procedure is an alternative for existing server configurations. Do not duplicate a wizard credential in environment files.
+
 ## Decision
 Use Flash-Lite as routine/default model because it has far more daily calls. Reserve Flash for difficult reasoning. Use Gemini Live 1 for call experiments; Duplex optional once tested. Optimize context and scheduler so deterministic tasks do not waste API quota. Do not use fresh keys/projects to bypass limits. Keep billing disabled and no paid-only providers selected.
 

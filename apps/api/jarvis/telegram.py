@@ -17,13 +17,13 @@ from dotenv import load_dotenv
 from fastapi import HTTPException
 
 from jarvis.brain import respond
-from jarvis.core import cancel_task, insert_task, set_paused, timestamp
+from jarvis.core import cancel_task, insert_task, revoke_notifications, set_paused, timestamp
 from jarvis.db import connect, event, is_paused, migrate
 from jarvis.privacy import check_private
 
 HELP = (
     "Local mock mode. Use /tasks, /status, /pause, /resume, /cancel TASK_ID or "
-    "“Remind me in 5 minutes to stretch”. Due reminders appear in the dashboard only."
+    "“Remind me in 5 minutes to stretch”. Ordinary reminders appear in the dashboard only."
 )
 
 
@@ -106,12 +106,25 @@ def command(db: sqlite3.Connection, text: str, config: Config) -> str:
         return schedule(db, config, text)
     if text.startswith("/cancel "):
         key = text.removeprefix("/cancel ").strip()
-        return "Cancelled." if cancel_task(db, key) else "No matching pending reminder."
+        if cancel_task(db, key):
+            return "Cancelled."
+        if revoke_notifications(db, key, scope=config.scope):
+            return "Pending Telegram send revoked. Local delivery history is unchanged."
+        return "No matching pending reminder."
     if text == "/tasks":
         result = db.execute(
-            "SELECT id,title FROM tasks WHERE status='pending' ORDER BY due LIMIT 8"
+            """SELECT t.id,t.title,t.status FROM tasks t
+            WHERE t.status='pending' OR EXISTS (
+                SELECT 1 FROM occurrences o JOIN bot_notifications b ON b.occurrence_id=o.id
+                WHERE o.task_id=t.id AND b.status='pending' AND b.scope=? AND b.expires>?
+            ) ORDER BY t.due LIMIT 8""",
+            (config.scope, time.time()),
         )
-        return "\n".join(f"{t['title']}\n{t['id']}" for t in result) or "No pending reminders."
+        lines = []
+        for task in result:
+            label = "Telegram pending · " if task["status"] != "pending" else ""
+            lines.append(f"{label}{task['title']}\n{task['id']}")
+        return "\n".join(lines) or "No pending reminders."
     return respond(db, text, config.timezone)["content"]
 
 

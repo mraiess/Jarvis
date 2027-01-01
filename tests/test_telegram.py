@@ -215,3 +215,30 @@ def test_no_unapproved_notification(opt_in, change):
     with connect() as db:
         expected = {"failure": "unknown", "expire": "expired"}.get(change, "revoked")
         assert db.execute("SELECT status FROM bot_notifications").fetchone()[0] == expected
+
+
+def test_cancel_deferred_notification_preserves_local_delivery(opt_in):
+    from jarvis.core import tick
+    from jarvis.telegram import deliver_one
+
+    bot, clock = opt_in
+    reply = accept(message(1, "/notify 2031-01-01T23:30 Review"), bot)
+    key = reply.split("/cancel ")[1]
+    clock[0] += 4 * 3600
+    assert tick()
+    migrate()
+    assert key in accept(message(2, "/tasks"), bot)
+    assert "revoked" in accept(message(3, "/cancel " + key), bot)
+    assert "No matching" in accept(message(4, "/cancel " + key), bot)
+    assert key not in accept(message(5, "/tasks"), bot)
+    clock[0] += 8 * 3600
+    with httpx2.Client(transport=httpx2.MockTransport(lambda request: pytest.fail())) as client:
+        assert not deliver_one(client, bot)
+    with connect() as db:
+        assert db.execute("SELECT status FROM tasks").fetchone()[0] == "completed"
+        assert db.execute("SELECT count(*) FROM deliveries").fetchone()[0] == 1
+        assert db.execute("SELECT status FROM bot_notifications").fetchone()[0] == "revoked"
+        assert (
+            db.execute("SELECT count(*) FROM events WHERE type='telegram.revoked'").fetchone()[0]
+            == 1
+        )

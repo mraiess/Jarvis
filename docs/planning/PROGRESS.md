@@ -80,3 +80,5 @@ Avoid marking mock tests as live integration verification; record both separatel
 | J-013 optional reminder sends | `b6e08a5` |
 | J-001 disposable Compose verification | `344098f` |
 | J-011 diagnostic quota control | `97ba9c3` |
+
+- J-013 follow-up after `1a8d7b4` — reproduced a quiet-hours bug where a pending Telegram notification disappeared from the bot's task list after local completion. Updated `/tasks` and `/cancel` to list and revoke deferred sends without changing delivery history. `.venv/bin/pytest -q tests/test_telegram.py` passed 23 cases, `make lint` and `make test` passed with 64 tests. Simulated transport only.

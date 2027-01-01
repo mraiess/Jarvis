@@ -179,12 +179,14 @@ def cancel_task(db: sqlite3.Connection, key: str) -> bool:
     return True
 
 
-def revoke_notifications(db: sqlite3.Connection, key: str | None = None) -> int:
+def revoke_notifications(
+    db: sqlite3.Connection, key: str | None = None, *, scope: str | None = None
+) -> int:
     changes = db.execute(
         """UPDATE bot_notifications SET status='revoked'
-        WHERE status='pending' AND occurrence_id IN
+        WHERE status='pending' AND (? IS NULL OR scope=?) AND occurrence_id IN
         (SELECT id FROM occurrences WHERE ? IS NULL OR task_id=?) RETURNING occurrence_id""",
-        (key, key),
+        (scope, scope, key, key),
     ).fetchall()
     for change in changes:
         event(db, "telegram.revoked", change["occurrence_id"])

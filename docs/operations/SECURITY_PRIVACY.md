@@ -32,3 +32,9 @@ Approval state is persisted. Approval is invalid after args/recipient/target cha
 
 ## Security review checklist
 Dependency audit, secret scan, auth/access tests, injection fixtures, SSRF/path tests, permission bypass attempts, rate limits, TLS config, backups/restore, redaction, offline device handling, denial/replay tests, external action idempotency and quota limits. Do not deploy publicly until critical findings resolved.
+
+## Desktop review boundaries
+
+The [Cortex guide](CORTEX.md) covers vault key selection, backups, optional sharing and scheduler authorization. Private text fields are encrypted at rest. Record IDs, types, timestamps, counts, relation names, delivery state, host identity and other operational metadata remain visible. The default Linux permission-protected key file guards a separately copied database. It offers limited protection if an attacker can read the entire account. Use OS disk encryption and keep backups, Downloads and any historical databases private.
+
+Presentation lock conceals the workspace immediately. The authenticated server blocks locked sessions except logout and Stop jobs. Existing requests may finish. If the API is unreachable, treat the lock as local UI concealment and lock the operating system before leaving the computer. Restoring a backup is a local administrative action. Avoid running a restored scheduler alongside an original or reactivating pre-transfer schedules while a remote host may still own them.

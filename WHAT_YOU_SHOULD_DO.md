@@ -1,6 +1,6 @@
 # Your JARVIS checklist
 
-**Start with the local version.** It needs one owner password and no cloud accounts. The latest work is on `feat/jarvis-desktop-experience` in this checkout. It includes the reviewed Sprint 1 app, optional Sprint 2 tools, read-only device pairing and local recovery. The implementation commits are local.
+**Review `dev/jarvis-cortex` with fictional records first.** No hosted account is needed. If you already have data, [back it up and choose a key store](docs/operations/CORTEX.md#protect-an-existing-installation) before opening it with this version.
 
 ## 1. Start the app
 
@@ -20,9 +20,10 @@ For later starts use `make start`. After code changes use `make run`. Press Ctrl
 
 ### Open the desktop window
 
-Keep the service running. On Linux install stable Rust, WebKitGTK 4.1 and the remaining [platform prerequisites](README.md#linux). In a second terminal at the project root, run the following.
+You can reuse the foreground service or let the launcher start one. On Linux install stable Rust, WebKitGTK 4.1 and the remaining [platform prerequisites](README.md#linux). In a second terminal at the project root, run the following.
 
 ```bash
+make desktop-build
 make desktop
 ```
 
@@ -32,6 +33,14 @@ Use [the PowerShell steps](README.md#windows) on Windows. If you selected anothe
 2. Minimize the native app and try Ctrl+Alt+J. With a visible tray, enable Close to tray, close the window and reopen through Settings. Quit the desktop client when finished. The server stays running. Sign out before leaving a shared device.
 3. If you want microphone input, restart the server with `make run-voice` on Linux. Click the mic and say “system status”, “list tasks” or “help me”. Click again to submit or press Escape to cancel. Audio goes to the API host. Playback depends on a local English voice.
 4. Confirm Windows launch, hardware audio and desktop shortcuts on the intended computer. Review the interface and require passing hosted core and desktop checks before merging. No VPS or provider account is needed.
+
+### Try Cortex before enabling integrations
+
+1. For a menu shortcut, use `make install-desktop` on Linux. Try Ctrl+Alt+Space from another app. Preview a reminder and save it. Use Settings to test startup or shutdown. Try Ctrl+Shift+L before sharing your screen.
+2. Create two records in the same project, including a fact about an invoice. Connect them from the inspector. Search for “facture” with Concepts enabled. Compare highlighted records to the numbered sources. Test List, pinning, archiving and a date filter.
+3. Add a handoff and link a task. Ask “Where was I?” in that project's thread. Save a different value for the same subject and check both sources before choosing how to proceed.
+4. Check the Inbox after snoozing and relaunching. Look at Delivery history. Compare Overview and the plan-only Missions preview with the original tasks.
+5. Review [native Cortex](docs/design/screenshots/linux-cortex.png) and [quick capture](docs/design/screenshots/linux-capture.png). Verify a real Windows launch, tray, shortcuts, microphone and sleep/wake cycle before signing off. Keep the branch separate until review and CI pass.
 
 ## 2. Try a private demo
 
@@ -47,7 +56,7 @@ See [local setup](docs/operations/LOCAL_RUN.md) for the Docker alternative, test
 
 ## 3. Rehearse recovery before using personal data
 
-On the native Linux version, use `make backup` with a separate passphrase and keep that passphrase private. Try `make restore` with the new archive. It creates a separate plaintext database with jobs paused. The original stays in place. Review any overdue tasks before resuming. The current limit is 32 MiB and the schema must match. Follow [the recovery and rollback guide](docs/operations/DEPLOYMENT.md#j-022-manual-recovery-for-the-native-local-app). Old archives can retain deleted facts.
+On the native Linux version, use `make backup` with a separate passphrase and keep that passphrase private. Try `make restore` with the new archive. It creates a separate database with private text encrypted, a new key reference and jobs paused. The original stays in place. Review any overdue tasks before resuming. The current limit is 32 MiB and the schema must match. Follow [the recovery and rollback guide](docs/operations/DEPLOYMENT.md#j-022-manual-recovery-for-the-native-local-app). Old archives can retain deleted facts.
 
 ## 4. Optional Linux device check
 

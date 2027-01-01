@@ -4,13 +4,13 @@ Prerequisites are Python 3.12–3.14, uv, Node 24 and npm. Docker is optional.
 
 ## Desktop
 
-Follow [desktop setup for Linux or Windows](../../README.md#desktop-and-browser). The desktop host runs separately from FastAPI. Keep the server terminal open while delivery is required. Desktop compilation is unnecessary for browser-only use.
+Follow [desktop setup for Linux or Windows](../../README.md#desktop-and-browser). The desktop host runs separately from FastAPI. Keep a foreground server terminal open while delivery is required. The checkout desktop launcher can also supervise a detached service. Desktop compilation is unnecessary for browser-only use.
 
 ## Run
 
 For first use, run `make setup`, `make init`, then `make run` from the repository root. Open http://127.0.0.1:18743. Ctrl+C stops the API and worker. For subsequent offline starts with an existing build, use `make start`. If necessary, change the port with `JARVIS_PORT=18744 make run`.
 
-`make init` creates a private `.env` containing a salted Argon2 hash. It refuses to overwrite an existing file. A legacy `JARVIS_PASSWORD` works if no hash is set. The API uses one process. Restarting it signs out all sessions. Keep .env, SQLite files, memory exports and any backups private. SQLite contents are local plaintext.
+`make init` creates a private `.env` containing a salted Argon2 hash. It refuses to overwrite an existing file. A legacy `JARVIS_PASSWORD` works if no hash is set. The API uses one process. Restarting it signs out all sessions. Keep .env, SQLite files, memory exports and any backups private. Private text is encrypted. See [Cortex key storage](CORTEX.md#protect-an-existing-installation).
 
 For development, run `make api`, `make worker` and `make web` in separate terminals from the repository root. Open the Vite URL. Use the same JARVIS_PORT in each shell.
 

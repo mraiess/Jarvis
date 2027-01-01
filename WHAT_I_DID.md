@@ -1,6 +1,16 @@
 # What I built and reviewed
 
-## Desktop prototype
+## Current Cortex prototype
+
+I branched `dev/jarvis-cortex` from `908c420`. The earlier desktop and browser screens remain available. [Operator guide](docs/operations/CORTEX.md) · [Verification evidence](docs/planning/PROGRESS.md#cortex-development)
+
+- Added a supervised checkout launcher, optional startup shortcut, graceful shutdown, global capture, presentation lock, grouped reminders, per-occurrence actions and reminder history.
+- Encrypted private local content and added a portable encrypted recovery format. Cortex projects records into a durable graph with confirmed and inferred links, source inspection, handoffs, leads, conflict review and named threads.
+- Added scoped offline recall, reviewable provider requests, answer source links and hold-to-talk. Added an isolated scheduler, encrypted individual transfers, Telegram acknowledgements, a morning brief and plan-only demo rehearsal.
+- Verified Linux X11 with synthetic data, Chromium, local backend integration, backup recovery, lint, production builds and simulated provider and messaging boundaries. See [Linux map](docs/design/screenshots/linux-cortex.png) and [capture](docs/design/screenshots/linux-capture.png).
+- The branch is local. Hosted CI, Windows, hardware voice and real network integrations remain unverified. No server was deployed. Native calls and proposals 07, 12, 14 and 16 remain deferred.
+
+## Earlier desktop prototype
 
 I created `feat/jarvis-desktop-experience` from `feat/jarvis-local-recovery` at `35e10ce`. It remains separate from main. [Launch instructions](README.md#desktop-and-browser) cover Linux, PowerShell and the browser.
 
@@ -69,9 +79,9 @@ I tested commit `5df2844` from a clean local clone on Linux with cached packages
 
 ## Boundaries
 
-- Chat recognizes specific local commands. Free-form reasoning, calendar access, native calls, remote device control and multi-step missions are unavailable.
-- Reminders use fixed intervals. After downtime, one delivery covers missed repetitions. A stopped computer cannot deliver a reminder.
-- Local storage and exports contain plaintext. Credential detection is heuristic. Deleting a memory does not remove independent downloads.
+- Send recognizes local commands. Free-form answers require the gated cloud path. Calendar, native calls, remote device control and multi-step execution remain unavailable.
+- Reminders use fixed intervals. After downtime, one delivery covers missed repetitions. While the PC is off, only a separately running scheduler can deliver the reminders it owns.
+- Private SQLite fields are now encrypted. JSON exports contain plaintext. Credential detection is heuristic. Deleting a memory does not remove independent downloads.
 - Physical devices, screen readers, hosted CI and remote hosting remain untested. All work stayed local. I did not push, merge, deploy, change accounts, buy resources or send external messages.
 
 [Open your setup and test checklist](WHAT_YOU_SHOULD_DO.md)

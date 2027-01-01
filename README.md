@@ -1,38 +1,37 @@
 # JARVIS
 
-A private, single-owner assistant for reminders, memory and local commands. The React and FastAPI prototype runs in the browser or a Tauri window. Chat uses deterministic local commands. Live model inference, Telegram delivery, calls and deployment remain unverified.
+A private desktop assistant with local reminders, named conversations, owner approvals and **Cortex**, a searchable graph of records on your PC. The Tauri and browser clients share React, TypeScript and a local FastAPI service. Local commands and recall work without a provider.
 
-[What I built and reviewed](WHAT_I_DID.md) · [Your setup and test checklist](WHAT_YOU_SHOULD_DO.md) · [Verification log](docs/planning/PROGRESS.md)
+[What changed](WHAT_I_DID.md) · [Owner checklist](WHAT_YOU_SHOULD_DO.md) · [Cortex guide](docs/operations/CORTEX.md) · [Verification log](docs/planning/PROGRESS.md)
 
-![JARVIS in the Linux desktop client with fictional reminders](docs/design/screenshots/linux-orb.png)
+![Cortex on Linux, highlighting the retrieved invoice record and three confirmed links](docs/design/screenshots/linux-cortex.png)
 
-[Conversation](docs/design/screenshots/linux-chat.png) · [Command palette](docs/design/screenshots/linux-commands.png) · [Memory](docs/design/screenshots/linux-memory.png) · [Compact view](docs/design/screenshots/compact.png) · [Offline view](docs/design/screenshots/offline.png) · [Mobile chat](docs/design/screenshots/chat.png)
+[Quick capture](docs/design/screenshots/linux-capture.png) · [Browser map](docs/design/screenshots/cortex.png) · [Mission rehearsal](docs/design/screenshots/rehearsal.png) · [Earlier desktop gallery](docs/design/screenshots/linux-orb.png)
 
 ## Desktop and browser
 
-The desktop client uses Tauri 2 and the system webview. Run the API and worker separately so reminders keep running when the window closes. The browser and the desktop window both load the same React build from FastAPI. A packaged client still needs that backend.
+Development branch `dev/jarvis-cortex` starts from `feat/jarvis-desktop-experience` at `908c420`. Windows release validation, a hosted CI run and interface review remain open. No live provider, Telegram delivery, VPS deployment or native call was tested.
+
+**Before upgrading an existing database**, back it up with the previous version and stop its worker. Read the [key storage and recovery notes](docs/operations/CORTEX.md#protect-an-existing-installation) before first launch. Private text is encrypted automatically during migration. The PC needs both the database and its key. Skip initialization when a working `.env` already exists.
 
 ### Linux
 
-Use Python 3.12–3.14, uv, Node 24, npm, Make, stable Rust and the [Tauri Linux prerequisites](https://v2.tauri.app/start/prerequisites/). These include WebKitGTK 4.1 and AppIndicator. From the repository root, run the following in terminal one. Skip `make init` if you already have a configured `.env`.
+Install Python 3.12–3.14, uv, Node 24, npm and Make. Desktop builds also require stable Rust and the [Tauri Linux prerequisites](https://v2.tauri.app/start/prerequisites/) including WebKitGTK 4.1 and AppIndicator. From the checkout root, prepare and launch the desktop app.
 
 ```bash
 make setup
 make init
-make run
-```
-
-Leave it running. Open [the browser client](http://127.0.0.1:18743) or launch the desktop client from a second terminal at the repository root.
-
-```bash
+make desktop-build
 make desktop
 ```
 
-The first desktop run compiles Rust dependencies. For later starts, run `make start` in terminal one and `make desktop` in terminal two. To build without opening a window, use `make desktop-build`. The Linux executable is `apps/web/src-tauri/target/release/jarvis-desktop`. To package the client locally, run `npm --prefix apps/web run desktop:bundle -- --bundles deb`. Do not install a package built for a different distribution without checking its runtime dependencies.
+After preparation, use `make desktop` alone. For an application menu entry run `make install-desktop` once. The shortcut depends on the checkout staying in place. It opens the prepared release client and starts or reconnects to the verified local API and worker. **Settings → Start at login** is optional. The release executable alone and separately packaged clients still need a running backend.
+
+For browser-only use, run `make setup` and `make init` on first use, then `make run`. Later, use `make start` with an existing build. Open [JARVIS on this PC](http://127.0.0.1:18743). A running desktop service already serves that address. Ctrl+C stops a foreground server.
 
 ### Windows
 
-The Windows build and physical-device checks are pending. Install stable Rust with MSVC, the [Tauri Windows prerequisites](https://v2.tauri.app/start/prerequisites/) including WebView2 and C++ build tools, Python 3.12–3.14, uv and Node 24. In PowerShell from the repository root, skip the setup module if you already have a configured `.env`.
+The following PowerShell steps are unverified on Windows. Install stable Rust with MSVC, [WebView2 and C++ build tools](https://v2.tauri.app/start/prerequisites/), Python 3.12–3.14, uv and Node 24. Start at the repository root.
 
 ```powershell
 $env:PYTHONPATH = "apps/api"
@@ -40,25 +39,24 @@ uv sync --frozen
 npm --prefix apps/web ci
 uv run --frozen python -m jarvis.setup
 npm --prefix apps/web run build
-uv run --frozen python -m jarvis.local
+npm --prefix apps/web run desktop:build
+.\.venv\Scripts\python.exe -m jarvis.desktop
 ```
 
-In a second PowerShell window at the repository root, run the following.
-
-```powershell
-npm --prefix apps/web run desktop
-```
-
-Use `npm --prefix apps/web run desktop:build` for a release executable or `npm --prefix apps/web run desktop:bundle -- --bundles nsis` for an unsigned installer. No signing keys are required by the app.
+For later launches set `PYTHONPATH` as above and repeat the final command. Append `install` to register a Start Menu launcher. Use `uv run --frozen python -m jarvis.local` for a foreground browser service after the web build.
 
 ### Using the window
 
-- **Ctrl+K** opens commands. Type to filter, use the arrow keys and Enter to select, or Escape to dismiss. **Ctrl+/** focuses the composer in Chat. **Ctrl+B** toggles the rail and **Ctrl+I** toggles desktop chat context. **Ctrl+1** through **Ctrl+9** select screens in navigation order where the host allows it. Browsers may reserve some shortcuts.
+- **Ctrl+J** opens capture. In the running desktop client **Ctrl+Alt+Space** opens a compact window. **Ctrl+Shift+L** locks the visible workspace. Settings can shut down the supervised API and worker separately from the desktop window.
+- **Cortex** offers a 2D map, optional depth projection, List, project filters, a creation date cutoff and source inspection. Use **Recall** or type `/ask invoice` in Chat. **Find links** produces reviewable suggestions. See [the workflow guide](docs/operations/CORTEX.md#work-locally).
+- **Cloud preview** is optional. Sending requires explicit server opt-in, a recent authorized diagnostic and a one-use preview. **Server handoff** is separately configured for individual tasks. Read the [sharing boundaries](docs/operations/CORTEX.md#optional-provider-boundary).
+
+- **Ctrl+K** opens commands. Type to filter, use the arrow keys and Enter to select, or Escape to dismiss. **Ctrl+/** focuses the composer in Chat. **Ctrl+B** toggles the rail and **Ctrl+I** toggles desktop chat context. **Ctrl+1** through **Ctrl+9** select the original nine screens where the host allows it. Browsers may reserve some shortcuts.
 - **Ctrl+Alt+J** raises the running native app where the desktop supports it. The tray offers Show, Settings, Close to tray and Quit. Closing quits by default. Close to tray applies for this session. If the tray is hidden, relaunching the client brings the existing window forward.
 - **Stop jobs** pauses local delivery, cancels open approvals and revokes pending Telegram reminders. Closing the client leaves the worker running. Sign out before leaving a shared computer. Use Ctrl+C in the server terminal to stop the local API and worker.
-- **Voice** is off by default. On Linux use `make run-voice` in place of `make run`, then click the microphone and grant access if desired. Speak “system status”, “list tasks” or “help me”. Click again to finish, or press Escape to cancel. Up to ten seconds of microphone audio are processed at the API host without storage. Read aloud appears only for a local English system voice. The OS, browser and webview determine which features are available.
+- **Voice** is off by default. On Linux use `make run-voice` in place of `make run`, then click the microphone and grant access if desired. Speak “system status”, “list tasks” or “help me”. Click again to finish, or hold Alt+Space and release. Escape cancels. Up to ten seconds of microphone audio are processed at the API host without storage. Read aloud appears only for a local English system voice. The OS, browser and webview determine which features are available.
 - **Time** uses the browser zone. If its current UTC offset disagrees with the backend, the client shows UTC in the footer and uses UTC for this page load. Review the zone displayed beside reminder entry.
-- **Connection** defaults to IPv4 loopback port 18743. For another port, set `JARVIS_PORT` in both terminals. The desktop can start first and will wait for the health check. A future VPS can serve the same API and frontend over an owner-managed private tunnel terminating on that loopback port. No VPS connection, tunnel, public listener, credential or remote device command is configured here.
+- **Connection** defaults to IPv4 loopback port 18743. For another port, set `JARVIS_PORT` in both terminals. The desktop can start first and will wait for the health check. Keep the vault on this PC. The optional server uses a [separate scheduling endpoint](docs/operations/CORTEX.md#optional-scheduler-boundary).
 
 
 See [local operations](docs/operations/LOCAL_RUN.md) for browser development, backup, recovery and scheduler checks.
@@ -103,4 +101,4 @@ See [local operations](docs/operations/LOCAL_RUN.md) for browser development, ba
 5. Mission mode, deployment and reliability tests.
 6. Optional local models and advanced skills.
 
-Stack: React + TypeScript, FastAPI, SQLite, Docker Compose. Existing 2 GiB Ubuntu VPS for core orchestration; optional local GPU worker for heavy inference. No paid service or risky external action without appropriate authorization. Never commit secrets or private data.
+Stack: React + TypeScript, FastAPI, SQLite, Docker Compose. Keep the private vault on the PC. The optional scheduler targets a 2 GiB server. No paid service or risky external action without appropriate authorization. Never commit secrets or private data.

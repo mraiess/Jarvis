@@ -195,3 +195,19 @@ Thread drafts inherit their project. Recall previews exclude archived records. E
 
 ### J-031 • Isolation and synchronization
 The optional coordinator refuses a database containing PC memories, messages or delegated tasks. Its phone interface declines chat and memory lookups. Status checks can repeat every minute while Tasks is visible after explicit selection. Delivery history now includes the time zone, job pause and worker heartbeat. Focused tests and the complete Chromium smoke passed.
+
+### Cortex review build • final local checks
+
+[Operator guide](../operations/CORTEX.md) · [Linux Cortex](../design/screenshots/linux-cortex.png) · [Native capture](../design/screenshots/linux-capture.png) · [Chromium](../design/screenshots/cortex.png) · [Rehearsal](../design/screenshots/rehearsal.png)
+
+| Check | Observed result |
+|---|---|
+| `make lint` | Ruff check and format, mypy, TypeScript and Prettier passed |
+| `make test` | 146 passed with synthetic provider and messaging paths, graph lifecycle and recovery, scoped handoffs, scheduler transfer, replay and startup tests |
+| `make test-voice` | 30 passed including generated local audio. Counts overlap the Python suite |
+| `make browser` | Production build and Chromium passed. Real local FastAPI, login, stream, offline recovery, reminder restart, memory edit, capture, rehearsal, map and list, project scope, keyboard, lock, sharing preview, named thread deletion, voice fixtures and logout. Reduced motion enabled. Zero automated axe findings on 15 views. Narrow checks at 768, 390 and 360 pixels |
+| `make compose-check` | Disposable Compose project passed login, timezone, worker restart and one delivery. Test containers and volume removed |
+| Linux native | Cargo fmt, release Clippy with warnings denied, two Rust tests and `npm --prefix apps/web run desktop:build -- --ci` passed. Launched the release in Xvfb/Openbox with an isolated profile. Verified sign-in, capture shortcut and Escape, mixed-language preview saved by Enter, grouped alerts, presentation lock with Stop jobs, Cortex search, four highlighted records and three links. Verified login-start toggle on and off in the temporary home, then Settings shutdown and closed loopback listener |
+| Synthetic scale check | A single local Python process with 2,500 fixture records measured 64 ms for graph projection, 92 ms for recall and 159 ms for consolidation. Process peak RSS was 62 MiB. This excludes UI rendering and is not a production benchmark |
+
+The Windows Clippy fix is in the development branch. Windows, a real desktop tray, Wayland, physical sleep/wake and audio, OS keyring interoperability, screen readers, the hosted CI matrix and live external services remain unverified. No account changes, paid calls, real notifications to third parties, deployment or merge. A provider's supplied sources do not establish answer correctness. The local concept vocabulary is intentionally small. No private fact synchronization is enabled. Native calls require their own milestone.

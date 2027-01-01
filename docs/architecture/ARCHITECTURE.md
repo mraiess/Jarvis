@@ -1,6 +1,29 @@
 # Architecture and boundaries
 
-## Logical topology
+## Current desktop implementation
+
+```text
+Tauri / browser ── authenticated loopback ── PC FastAPI ── SQLite + external vault key
+                                                 │              ↑
+                                                 │         local worker
+                       optional approved requests│
+              ┌──────────────────────────────────┴───────────────┐
+      one-use text preview                           encrypted assignment
+         Gemini adapter                                  /schedule
+                                                        VPS SQLite
+                                                    worker + owner bot
+```
+
+The PC owns conversations, the memory graph and the authority to share a particular payload. It works without internet access. The optional server runs `jarvis.bridge:coordinator` with a separate database. It exposes only the scheduling protocol. Neither the server nor the bot receives a vault key. See [operator instructions](../operations/CORTEX.md).
+
+- **Startup.** The checkout launcher verifies the loopback listener with an instance challenge and serializes startup. SQLite process locks exclude a second supervised worker. The native host receives a port and shortcut, with backend configuration removed. The user can stop the supervised server from Settings.
+- **Graph.** SQLite triggers maintain one typed node per source row. The same transaction updates revisions and removes incident suggestions on text changes. Deletion cascades to edges. The API reads current decrypted text from original records and filters expiry. No separate search index duplicates private text. Session-protected events trigger view refreshes.
+- **Retrieval.** Local phrase matching and optional concept-term cosine ranking produce up to five primary records. A single traversal can extend the set to eight through confirmed relationships. Project queries include global records. Conflicts, duplicates, supersession, inferred and provider-context edges do not expand answers. The response carries cited IDs and traversed links for the renderer. Consolidation uses bounded recent candidates by project and term. It proposes links without merging records.
+- **Cloud.** A fresh approved probe must match the configured key and model. The server regenerates the exact preview using current records before dispatch. The nonce binds to the authenticated session, revisions and payload, expires in 90 seconds and is consumed before the provider call. Provider text never enters the skill dispatcher. Supplied context is linked separately from model claims.
+- **Scheduling.** The PC holds local scheduling before an owner-confirmed encrypted assignment. The server uses the origin ID for idempotency. Responses bind to a request nonce. A lost receipt leaves the PC on hold, including after restart. The server owns execution while the PC is offline. Status refresh is user-controlled. One-time Telegram acknowledgements update the occurrence, leaving recurrence untouched.
+- **Scope.** The SVG map projects a bounded subset. List and filters expose larger working sets. Local graph reads and lexical ranking still scale with the number of PC records. The lightweight server requires no graph engine, embedding service or model runtime.
+
+## Earlier target topology
 ```
 Web UI / Telegram Bot / Call worker / Local PC client
                          |

@@ -11,13 +11,14 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from jarvis import approvals as review
 from jarvis.core import create_task, timestamp, uid
 from jarvis.db import connect, event, migrate
+from jarvis.events import fetch_events, stream
 from jarvis.privacy import check_private
 
 hasher = PasswordHasher()
@@ -90,6 +91,7 @@ class Approval(Strict):
 
 
 class Message(Strict):
+    timezone: str = Field(default="UTC", min_length=1, max_length=80)
     content: str = Field(min_length=1, max_length=4000)
 
 
@@ -261,8 +263,23 @@ def cancel(key: str, _: Auth):
 
 
 @app.get(prefix + "/events")
-def events(_: Auth, after: int = 0):
-    return rows("SELECT * FROM events WHERE id>? ORDER BY id LIMIT 200", (after,))
+def events(_: Auth, after: int | None = None):
+    return fetch_events(after)
+
+
+@app.get(prefix + "/events/stream")
+async def updates(request: Request, _: Auth, after: int = 0):
+    try:
+        cursor = int(request.headers.get("last-event-id", str(after)))
+        if not 0 <= cursor < 2**63:
+            raise ValueError()
+    except ValueError:
+        raise HTTPException(422, "Invalid cursor") from None
+    return StreamingResponse(
+        stream(request, cursor, digest(request.cookies["jarvis_session"])),
+        media_type="text/event-stream",
+        headers={"X-Accel-Buffering": "no"},
+    )
 
 
 @app.get(prefix + "/approvals")
@@ -338,12 +355,13 @@ def chat(body: Message, _: Auth):
     from jarvis.brain import converse
 
     check_private(body.content)
-    return converse(body.content)
+    parse_due("2000-01-01T00:00Z", body.timezone)
+    return converse(body.content, body.timezone)
 
 
 @app.get(prefix + "/conversations")
 def conversations(_: Auth):
-    return rows("SELECT * FROM messages ORDER BY created DESC LIMIT 200")
+    return rows("SELECT * FROM messages ORDER BY created DESC,rowid DESC LIMIT 200")
 
 
 @app.get(prefix + "/jobs")

@@ -1,58 +1,114 @@
-"""Deterministic local provider. No network or shell access."""
+"""Local command grammar and deterministic adapter. No network or shell access."""
 
 import json
+import re
+import sqlite3
 import time
+from datetime import datetime, timedelta
 from typing import Protocol
+from zoneinfo import ZoneInfo
 
-from pydantic import BaseModel, ConfigDict, Field
-
-from jarvis.core import create_task, uid
+from jarvis.core import insert_task, timestamp, uid
 from jarvis.db import connect, event
-from jarvis.policy import authorize
+from jarvis.policy import Command, Help, Intent, ListTasks, Reminder, authorize
+from jarvis.privacy import check_private
+
+HELP = (
+    "I’m running locally in mock mode. Try “What’s on today?”, “List tasks” or "
+    "“Remind me tomorrow at 09:00 to check applications”."
+)
+INVALID = "I couldn’t verify a reminder. Try “Remind me in 5 minutes to stretch” or use Tasks for an exact time."
+TOMORROW = re.compile(
+    r"(?:remind me tomorrow at|rappelle[- ]moi demain [àa]|fekker[ -]?ni ghda m3a) "
+    r"(\d{1,2}):(\d\d) (?:to |de |d’|d')?(.+)",
+    re.IGNORECASE,
+)
+DELAY = re.compile(
+    r"remind me in ([1-9]\d{0,4}) (seconds?|minutes?|hours?) (?:to )?(.+)", re.IGNORECASE
+)
 
 
-class ReminderIntent(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    skill: str
-    title: str = Field(min_length=1, max_length=300)
-    due: str
+def parse_owner(content: str, now: datetime) -> Command:
+    text = re.sub(r"^jarvis[, ]+", "", content.strip(), flags=re.IGNORECASE)
+    normalized = text.casefold().rstrip(" ?").replace("’", "'")
+    if normalized in (
+        "chno 3ndi lyoma",
+        "شنو عندي اليوم",
+        "what's on today",
+        "what do i have today",
+        "today",
+        "aujourd'hui",
+    ):
+        return ListTasks(skill="task.list", today=True)
+    if normalized in ("list tasks", "/tasks", "mes tâches", "tasks"):
+        return ListTasks(skill="task.list")
+    if text.startswith("/remind "):
+        args = json.loads(text[8:])
+        if not isinstance(args, dict):
+            raise ValueError("Expected an object")
+        return authorize("task.create", args)
+    if match := DELAY.fullmatch(text):
+        count, unit, title = match.groups()
+        seconds = int(count) * {"s": 1, "m": 60, "h": 3600}[unit[0].lower()]
+        due = datetime.fromtimestamp(now.timestamp() + seconds, now.tzinfo).isoformat(
+            timespec="seconds"
+        )
+        return Reminder(skill="task.create", title=title, due=due)
+    if match := TOMORROW.fullmatch(text):
+        hour, minute, title = match.groups()
+        due = f"{now.date() + timedelta(days=1)}T{int(hour):02d}:{minute}"
+        return Reminder(skill="task.create", title=title, due=due)
+    return Help(skill="help")
 
 
 class Provider(Protocol):
-    def respond(self, content: str) -> str: ...
+    def respond(self, content: str, now: datetime) -> str: ...
 
 
 class MockProvider:
-    def respond(self, content: str) -> str:
-        if content.startswith("/remind "):
-            return json.dumps({"skill": "task.create", **json.loads(content[8:])})
-        return 'Mock mode. Use /remind {"title":"Check applications","due":"2030-01-01T09:00:00Z"} to create a reminder.'
+    def respond(self, content: str, now: datetime) -> str:
+        return parse_owner(content, now).model_dump_json()
 
 
-def execute(raw: str) -> str:
-    intent = ReminderIntent.model_validate_json(raw)
-    if intent.skill != "task.create":
-        raise ValueError("Unknown skill")
-    from jarvis.core import timestamp
+def execute(db: sqlite3.Connection, command: Command, zone: str, now: datetime) -> str:
+    if isinstance(command, Help):
+        return HELP
+    if isinstance(command, ListTasks):
+        sql = "SELECT title,due FROM tasks WHERE status='pending'"
+        params: tuple = ()
+        if command.today:
+            start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+            sql += " AND due>=? AND due<?"
+            params = (start.timestamp(), (start + timedelta(days=1)).timestamp())
+        tasks = db.execute(sql + " ORDER BY due LIMIT 10", params)
+        lines = [
+            f"{datetime.fromtimestamp(t['due'], now.tzinfo):%d %b %H:%M} · {t['title']}"
+            for t in tasks
+        ]
+        return f"Local reminders ({zone}, up to 10). Calendar is disconnected.\n" + (
+            "\n".join(lines) or "No matching reminders."
+        )
+    check_private(command.title)
+    due = timestamp(command.due, zone)
+    local = datetime.fromtimestamp(due, now.tzinfo)
+    key = insert_task(db, command.title, due, zone)
+    event(db, "action.succeeded", key)
+    return f"Reminder created for {local:%d %b %Y at %H:%M:%S} ({zone}) · {command.title}"
 
-    authorize(intent.skill, {"title": intent.title, "due": intent.due})
-    due = timestamp(intent.due, "UTC")
-    key = create_task(intent.title, due, "UTC")
-    with connect() as db:
-        event(db, "action.succeeded", key)
-    return f"Reminder created ({key})."
 
-
-def converse(content: str) -> dict:
+def converse(content: str, zone: str = "UTC", provider: Provider | None = None) -> dict:
     conversation = uid()
-    provider: Provider = MockProvider()
-    try:
-        result = provider.respond(content)
-        if content.startswith("/remind "):
-            result = execute(result)
-    except (ValueError, TypeError):
-        result = "Invalid reminder. Supply a title and ISO date with timezone."
+    now = datetime.now(ZoneInfo(zone))
+    provider = provider or MockProvider()
     with connect() as db:
+        try:
+            intent = Intent.model_validate_json(provider.respond(content, now)).root
+            if intent != parse_owner(content, now):
+                raise ValueError("Command does not match owner input")
+            result = execute(db, intent, zone, now)
+        except (ValueError, TypeError, OverflowError, RecursionError):
+            event(db, "action.denied", conversation)
+            result = INVALID
         for role, text in [("user", content), ("assistant", result)]:
             db.execute(
                 "INSERT INTO messages VALUES(?,?,?,?,?)",

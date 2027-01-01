@@ -10,7 +10,7 @@ Sprint 1 local prototype under review. See PROGRESS.md for scope and verificatio
 | J-004 | P0 | Task CRUD & timezone handling | J-002/003 | Create, reschedule, cancel, list; ambiguous time resolved | Local scheduler and migration tests passed |
 | J-005 | P0 | Persistent scheduler | J-004 | Restart, lease, retry, dedup, cancel tested | Local scheduler and migration tests passed |
 | J-006 | P0 | Skill registry/policy/audit | J-002/003 | Unknown skill/invalid args/denied action cannot execute | Local policy and retention tests passed |
-| J-007 | P0 | Conversation API & mock provider | J-006 | Typed intent validated, fixture chat produces real local task | Local tests passed, under review |
+| J-007 | P0 | Conversation API & mock provider | J-006 | Typed intent validated, fixture chat produces real local task | Local grammar and policy tested |
 | J-008 | P0 | Memory CRUD/retention | J-003/007 | Source, edit, delete/export; secret redaction verified | Local policy and retention tests passed |
 | J-009 | P0 | React dashboard and events | J-002/004/007 | Auth/chat/task/approval/memory screens reflect actual state | Local tests passed, under review |
 | J-010 | P0 | Free Gemini adapter spike | J-007 | Owner-authorized free test, no billing, error mapping | Planned |

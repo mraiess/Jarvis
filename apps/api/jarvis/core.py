@@ -25,21 +25,27 @@ def timestamp(value: str, zone: str) -> float:
         ):
             raise ValueError("Ambiguous or nonexistent local time; supply an explicit UTC offset")
         return a.timestamp()
-    except (ZoneInfoNotFoundError, ValueError, OverflowError) as exc:
+    except (ZoneInfoNotFoundError, ValueError, OverflowError, OSError) as exc:
         raise ValueError("Invalid or ambiguous time or timezone") from exc
 
 
 def create_task(title: str, due: float, zone: str, interval: int | None = None) -> str:
-    key, occurrence = uid(), uid()
     with connect() as db:
-        db.execute(
-            "INSERT INTO tasks VALUES(?,?,?,?,?,?)", (key, title, due, zone, "pending", interval)
-        )
-        db.execute(
-            "INSERT INTO occurrences(id,task_id,due,status) VALUES(?,?,?,?)",
-            (occurrence, key, due, "pending"),
-        )
-        event(db, "task.created", key)
+        return insert_task(db, title, due, zone, interval)
+
+
+def insert_task(
+    db: sqlite3.Connection, title: str, due: float, zone: str, interval: int | None = None
+) -> str:
+    key, occurrence = uid(), uid()
+    db.execute(
+        "INSERT INTO tasks VALUES(?,?,?,?,?,?)", (key, title, due, zone, "pending", interval)
+    )
+    db.execute(
+        "INSERT INTO occurrences(id,task_id,due,status) VALUES(?,?,?,?)",
+        (occurrence, key, due, "pending"),
+    )
+    event(db, "task.created", key)
     return key
 
 

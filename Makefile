@@ -16,8 +16,8 @@ start:
 test:
 	uv run --frozen --extra gemini pytest -q
 lint:
-	uv run --frozen ruff check apps/api tests
-	uv run --frozen ruff format --check apps/api tests
+	uv run --frozen ruff check apps/api tests scripts
+	uv run --frozen ruff format --check apps/api tests scripts
 	uv run --frozen mypy apps/api
 	npm --prefix apps/web run lint
 api:
@@ -32,3 +32,7 @@ browser: build
 .PHONY: test-gemini
 test-gemini:
 	uv run --frozen --extra gemini pytest -q tests/test_gemini_probe.py
+
+.PHONY: compose-check
+compose-check:
+	uv run --frozen python scripts/compose_check.py

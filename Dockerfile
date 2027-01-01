@@ -14,4 +14,4 @@ COPY --from=web /build/dist apps/web/dist
 RUN useradd --create-home jarvis && mkdir /data && chown jarvis /data
 ENV PYTHONPATH=/app/apps/api JARVIS_DB=/data/jarvis.sqlite
 USER jarvis
-CMD ["/app/.venv/bin/uvicorn","jarvis.api:app","--host","0.0.0.0","--port","8000"]
+CMD ["/app/.venv/bin/uvicorn","jarvis.api:app","--host","0.0.0.0","--port","8000","--no-access-log","--timeout-graceful-shutdown","4"]

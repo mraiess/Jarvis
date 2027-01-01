@@ -5,16 +5,23 @@ services:
       JARVIS_PASSWORD_HASH: ${JARVIS_PASSWORD_HASH:-}
       JARVIS_PASSWORD: ${JARVIS_PASSWORD:-}
       JARVIS_SECURE_COOKIE: "false"
+    healthcheck:
+      test: ["CMD", "/app/.venv/bin/python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health/ready', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 6
     ports:
       - "127.0.0.1:${JARVIS_PORT:-18743}:8000"
     volumes:
       - data:/data
   worker:
+    init: true
     build: .
     command: ["/app/.venv/bin/python","-m","jarvis.worker"]
     volumes:
       - data:/data
     depends_on:
-      - api
+      api:
+        condition: service_healthy
 volumes:
   data:

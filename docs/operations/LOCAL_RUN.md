@@ -10,7 +10,7 @@ For first use, run `make setup`, `make init`, then `make run` from the repositor
 
 For development, run `make api`, `make worker` and `make web` in separate terminals from the repository root. Open the Vite URL. Use the same JARVIS_PORT in each shell.
 
-Optional Docker path under review — after initializing the password, use `docker compose up --build` and stop with `docker compose down`. Compose stores a separate database in its named volume.
+For the verified Docker alternative, initialize the password and use `docker compose up --build` and stop with `docker compose down`. Compose stores a separate database in its named volume.
 
 The prototype is intended for loopback use. Do not expose it publicly. Set secure cookies and configure HTTPS at a trusted ingress before any remote use. No credentials are provided by default.
 
@@ -22,8 +22,10 @@ Other local examples include `List tasks`, `chno 3ndi lyoma?`, `Rappelle-moi dem
 
 Save, edit and export facts in Memory. Forget opens a deletion request in Approvals. Confirm within five minutes or deny to keep the entry. Entries with expiry dates are hidden at expiry and removed by worker maintenance. Local JSON exports remain your responsibility.
 
-Only deterministic local commands and the SQLite mock delivery log are available. Native voice, external actions, cloud models, device pairing and missions remain unavailable.
+The default startup uses only local commands and SQLite mock delivery. The [Gemini probe](../ai/API_ACCESS.md) and [Telegram poller](../integrations/TELEGRAM_VOICE.md) are separate opt-in programs with offline tests only. Voice, cloud chat, device pairing and multi-step missions remain unavailable.
 
 ## Checks
 
 Run `make lint`, `make test`, then `make browser`. The latter builds the dashboard, starts an isolated API on an ephemeral loopback port and restarts a test worker against temporary data. It uses system Chromium at `/usr/bin/chromium` or `CHROMIUM_PATH`. Otherwise install the locked Playwright browser with `(cd apps/web && npx playwright install chromium)`. Set `JARVIS_SCREENSHOTS` to an absolute directory to retain screenshots of the synthetic demo. CI is configured for Python 3.12 and Node 24.
+
+`make test` includes the optional Gemini SDK tests with network calls blocked in their fixtures. The SDK may need to be downloaded on first run. For a local Docker check, run `make compose-check`. This builds a separate randomly named project with an isolated password, private ephemeral port and temporary database. It verifies an actual worker restart, then removes only its test resources.

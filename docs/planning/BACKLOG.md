@@ -4,7 +4,7 @@ Sprint 1 verified locally after review. See PROGRESS.md for scope and verificati
 
 | ID | Priority | Item | Depends | Acceptance criterion | Status |
 |---|---|---|---|---|---|
-| J-001 | P0 | Repo scaffold, .gitignore, env placeholders, CI | M0 | Clean clone bootstraps; no secret files; lint/test jobs | Clean checkout and login tested |
+| J-001 | P0 | Repo scaffold, .gitignore, env placeholders, CI | M0 | Clean clone bootstraps; no secret files; lint/test jobs | Clean checkout and Compose verified locally |
 | J-002 | P0 | API auth, owner profile, health | J-001 | Unauthenticated API denied; protected session works | Clean checkout and login tested |
 | J-003 | P0 | SQLite migrations and typed entities | J-001 | Fresh DB and upgrade fixture pass | Local scheduler and migration tests passed |
 | J-004 | P0 | Task CRUD & timezone handling | J-002/003 | Create, reschedule, cancel, list; ambiguous time resolved | Local scheduler and migration tests passed |

@@ -1,3 +1,4 @@
+import { VoiceChannel } from "./VoiceChannel";
 import { Sharing } from "./Sharing";
 import { Threads, openRecall, openSources } from "./Cortex";
 import { useEffect, useRef, useState } from "react";
@@ -335,6 +336,7 @@ export function Conversation({
               Preview
             </button>
             <div className="grow" />
+            <VoiceChannel voice={voice} />
             <span className="micHint">
               {voice.disabled
                 ? "Mic off"

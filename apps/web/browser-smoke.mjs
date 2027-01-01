@@ -39,7 +39,8 @@ const env = {
   JARVIS_AGENT_OUTPUTS: output,
   PYTHONPATH: join(repo, "apps/api"),
   JARVIS_PASSWORD: password,
-  JARVIS_LOCAL_VOICE: "0",
+  JARVIS_LOCAL_VOICE: "1",
+  JARVIS_GEMINI_LIVE: "0",
   JARVIS_PASSWORD_HASH: "",
   JARVIS_DB: join(dir, "test.sqlite"),
   JARVIS_KEY_DIR: join(dir, "vault"),
@@ -150,6 +151,14 @@ try {
       });
     console.log(name, "— axe findings", result.violations.length);
   }
+  const disabledMic = async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      json: { ...(await response.json()), local_voice: false },
+    });
+  };
+  await page.route("**/api/v1/system*", disabledMic);
   await page.goto(url);
   await field("Owner password").waitFor();
   await check("login");
@@ -653,6 +662,7 @@ try {
   await field("Owner password").press("Enter");
   await field("Message").waitFor();
 
+  await page.unroute("**/api/v1/system*", disabledMic);
   // Chromium supplies synthetic samples. Intercept only the capability and
   // decoder here. Generated English phrases exercise the API in test-voice.
   await page.route(
@@ -663,7 +673,7 @@ try {
         response,
         json: {
           ...(await response.json()),
-          local_voice: true,
+
           utc_offset_minutes: 777,
         },
       });
@@ -701,6 +711,24 @@ try {
   });
   await page.reload();
   await page.locator(".status time").filter({ hasText: "UTC" }).waitFor();
+  await btn("Voice session").click();
+  await btn("Open local session").click();
+  const session = page.getByRole("dialog", { name: "Voice session" });
+  await session.getByText("Ready", { exact: true }).waitFor();
+  const ptt = btn("Hold to talk");
+  await ptt.focus();
+  await page.keyboard.down("Space");
+  await session.getByText("Listening", { exact: true }).waitFor();
+  await check("voice-stream");
+  await page.keyboard.up("Space");
+  await session
+    .getByText(/Worker|I couldn't verify|Voice accepts|Pending local/)
+    .waitFor();
+  await btn("Mute playback").click();
+  await btn("Unmute playback").click();
+  await btn("Stop session").click();
+  await text("Disconnected").waitFor();
+  await btn("Close voice session").click();
   await btn("Read reply aloud").first().click();
   await page.getByRole("img", { name: "Assistant speaking" }).waitFor();
   await page.keyboard.press("Escape");

@@ -1,3 +1,4 @@
+import { VoiceChannel } from "./VoiceChannel";
 import { useEffect, useState, type RefObject } from "react";
 import { Mic, Square, Volume2 } from "lucide-react";
 import { useVoice } from "./voice";
@@ -141,6 +142,7 @@ export function Talking({
             <Volume2 />
             Recall aloud
           </button>
+          <VoiceChannel voice={v} />
           {v.notice && <span>{v.notice}</span>}
         </>
       )}

@@ -1,0 +1,30 @@
+.streamVoice .streamText {
+  border-left: 2px solid var(--edge);
+  padding-left: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 100px;
+  overflow: auto;
+}
+.streamVoice fieldset {
+  min-height: 180px;
+  justify-items: stretch;
+}
+.streamVoice .streamText:last-of-type {
+  color: var(--cyan);
+}
+.streamVoice .holdTalk {
+  user-select: none;
+  touch-action: none;
+}
+.streamVoice .holdTalk:active {
+  background: var(--cyan);
+  color: var(--base);
+}
+.streamVoice .smallOrb {
+  width: 56px;
+  height: 56px;
+}
+.streamVoice select {
+  max-width: 100%;
+}

@@ -221,6 +221,7 @@ export function useVoice(enabled: boolean, paused: boolean) {
   return {
     mode,
     level,
+    meter,
     notice,
     waiting,
     record,

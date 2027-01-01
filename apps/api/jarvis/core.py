@@ -1,9 +1,11 @@
+import sqlite3
 import time
 import uuid
+from dataclasses import dataclass
 from datetime import datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from jarvis.db import connect, event, paused
+from jarvis.db import connect, event, is_paused
 
 
 def uid() -> str:
@@ -41,38 +43,107 @@ def create_task(title: str, due: float, zone: str, interval: int | None = None) 
     return key
 
 
-def tick(now: float | None = None) -> bool:
-    """Atomically claim and deliver to the local mock sink. No external effects."""
-    if paused():
-        return False
-    now = time.time() if now is None else now
+LEASE_SECONDS = 30
+MAX_ATTEMPTS = 4
+
+
+@dataclass(frozen=True)
+class Claim:
+    occurrence: str
+    token: str
+
+
+def fail(db: sqlite3.Connection, occurrence: str, task: str) -> None:
+    db.execute(
+        "UPDATE occurrences SET status='failed',lease=NULL,claim_token=NULL,retry_at=NULL WHERE id=?",
+        (occurrence,),
+    )
+    db.execute("UPDATE tasks SET status='failed' WHERE id=?", (task,))
+    event(db, "job.failed", occurrence)
+
+
+def claim(now: float) -> Claim | None:
+    """Commit a short lease so an interrupted worker can be replaced safely."""
+    with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        if is_paused(db):
+            return None
+        row = db.execute(
+            """
+            SELECT o.* FROM occurrences o JOIN tasks t ON t.id=o.task_id
+            WHERE t.status='pending' AND o.due<=? AND
+            ((o.status='pending' AND (o.retry_at IS NULL OR o.retry_at<=?))
+             OR (o.status='claimed' AND o.lease<=?))
+            ORDER BY o.due LIMIT 1""",
+            (now, now, now),
+        ).fetchone()
+        if not row:
+            return None
+        if row["attempts"] >= MAX_ATTEMPTS:
+            fail(db, row["id"], row["task_id"])
+            return None
+        token = uid()
+        db.execute(
+            """UPDATE occurrences SET status='claimed',lease=?,claim_token=?,
+                   attempts=attempts+1,retry_at=NULL WHERE id=?""",
+            (now + LEASE_SECONDS, token, row["id"]),
+        )
+        event(db, "job.claimed", row["id"])
+        return Claim(row["id"], token)
+
+
+def record_delivery(db: sqlite3.Connection, occurrence: str, now: float) -> None:
+    """The only sink is a row in this transaction. Never perform network I/O here."""
+    db.execute(
+        "INSERT INTO deliveries VALUES(?,?) ON CONFLICT(occurrence_id) DO NOTHING",
+        (occurrence, now),
+    )
+
+
+def finish(ticket: Claim, now: float) -> bool:
     with connect() as db:
         db.execute("BEGIN IMMEDIATE")
         row = db.execute(
-            """SELECT o.* FROM occurrences o JOIN tasks t ON t.id=o.task_id
-          WHERE t.status='pending' AND o.due<=? AND
-          (o.status='pending' OR (o.status='claimed' AND o.lease<=?))
-          ORDER BY o.due LIMIT 1""",
-            (now, now),
+            """SELECT o.*,t.interval_seconds FROM occurrences o JOIN tasks t ON t.id=o.task_id
+            WHERE o.id=? AND o.status='claimed' AND o.claim_token=? AND o.lease>? AND t.status='pending'""",
+            (ticket.occurrence, ticket.token, now),
         ).fetchone()
-        if not row:
+        if not row or is_paused(db):
+            return False
+        db.execute("SAVEPOINT mock_sink")
+        try:
+            record_delivery(db, ticket.occurrence, now)
+        except (TimeoutError, sqlite3.OperationalError):
+            db.execute("ROLLBACK TO mock_sink")
+            if row["attempts"] >= MAX_ATTEMPTS:
+                fail(db, ticket.occurrence, row["task_id"])
+            else:
+                db.execute(
+                    """UPDATE occurrences SET status='pending',lease=NULL,claim_token=NULL,
+                    retry_at=? WHERE id=?""",
+                    (now + 2 ** row["attempts"], ticket.occurrence),
+                )
+                event(db, "job.retry", ticket.occurrence)
             return False
         db.execute(
-            "UPDATE occurrences SET status='claimed',lease=?,attempts=attempts+1 WHERE id=?",
-            (now + 30, row["id"]),
+            "UPDATE occurrences SET status='delivered',lease=NULL,claim_token=NULL WHERE id=?",
+            (ticket.occurrence,),
         )
-        event(db, "job.claimed", row["id"])
-        db.execute("INSERT OR IGNORE INTO deliveries VALUES(?,?)", (row["id"], now))
-        db.execute("UPDATE occurrences SET status='delivered',lease=NULL WHERE id=?", (row["id"],))
-        event(db, "job.delivered", row["id"])
-        task = db.execute("SELECT * FROM tasks WHERE id=?", (row["task_id"],)).fetchone()
-        if task["interval_seconds"]:
-            due = row["due"] + task["interval_seconds"]
+        event(db, "job.delivered", ticket.occurrence)
+        interval = row["interval_seconds"]
+        if interval:
+            # Collapse missed repeats to one notification and retain the original cadence.
+            due = row["due"] + (1 + (now - row["due"]) // interval) * interval
             db.execute(
-                "INSERT OR IGNORE INTO occurrences(id,task_id,due,status) VALUES(?,?,?,'pending')",
-                (uid(), task["id"], due),
+                "INSERT INTO occurrences(id,task_id,due,status) VALUES(?,?,?,'pending')",
+                (uid(), row["task_id"], due),
             )
-            db.execute("UPDATE tasks SET due=? WHERE id=?", (due, task["id"]))
+            db.execute("UPDATE tasks SET due=? WHERE id=?", (due, row["task_id"]))
         else:
-            db.execute("UPDATE tasks SET status='completed' WHERE id=?", (task["id"],))
+            db.execute("UPDATE tasks SET status='completed' WHERE id=?", (row["task_id"],))
         return True
+
+
+def tick(now: float | None = None) -> bool:
+    ticket = claim(time.time() if now is None else now)
+    return bool(ticket and finish(ticket, time.time() if now is None else now))

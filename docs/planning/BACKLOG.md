@@ -6,9 +6,9 @@ Sprint 1 local prototype under review. See PROGRESS.md for scope and verificatio
 |---|---|---|---|---|---|
 | J-001 | P0 | Repo scaffold, .gitignore, env placeholders, CI | M0 | Clean clone bootstraps; no secret files; lint/test jobs | Local launcher and auth tested |
 | J-002 | P0 | API auth, owner profile, health | J-001 | Unauthenticated API denied; protected session works | Local launcher and auth tested |
-| J-003 | P0 | SQLite migrations and typed entities | J-001 | Fresh DB and upgrade fixture pass | Local tests passed, under review |
-| J-004 | P0 | Task CRUD & timezone handling | J-002/003 | Create, reschedule, cancel, list; ambiguous time resolved | Local tests passed, under review |
-| J-005 | P0 | Persistent scheduler | J-004 | Restart, lease, retry, dedup, cancel tested | Local tests passed, under review |
+| J-003 | P0 | SQLite migrations and typed entities | J-001 | Fresh DB and upgrade fixture pass | Local scheduler and migration tests passed |
+| J-004 | P0 | Task CRUD & timezone handling | J-002/003 | Create, reschedule, cancel, list; ambiguous time resolved | Local scheduler and migration tests passed |
+| J-005 | P0 | Persistent scheduler | J-004 | Restart, lease, retry, dedup, cancel tested | Local scheduler and migration tests passed |
 | J-006 | P0 | Skill registry/policy/audit | J-002/003 | Unknown skill/invalid args/denied action cannot execute | Local tests passed, under review |
 | J-007 | P0 | Conversation API & mock provider | J-006 | Typed intent validated, fixture chat produces real local task | Local tests passed, under review |
 | J-008 | P0 | Memory CRUD/retention | J-003/007 | Source, edit, delete/export; secret redaction verified | Local tests passed, under review |

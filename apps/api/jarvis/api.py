@@ -70,6 +70,8 @@ class Task(Strict):
 
 
 class Reschedule(Strict):
+    title: str | None = Field(default=None, min_length=1, max_length=300)
+    interval_seconds: int | None = Field(default=None, ge=60, le=31536000)
     due: str
     timezone: str = "UTC"
 
@@ -201,7 +203,9 @@ def rows(sql: str, args: tuple = ()):
 
 @app.get(prefix + "/tasks")
 def tasks(_: Auth):
-    return rows("SELECT * FROM tasks ORDER BY due LIMIT 500")
+    return rows(
+        "SELECT t.*,o.status AS occurrence_status,o.attempts,o.retry_at FROM tasks t LEFT JOIN occurrences o ON o.task_id=t.id AND o.due=t.due ORDER BY t.status='pending' DESC, CASE WHEN t.status='pending' THEN t.due ELSE -t.due END LIMIT 500"
+    )
 
 
 @app.patch(prefix + "/tasks/{key}")
@@ -214,8 +218,19 @@ def reschedule(key: str, body: Reschedule, _: Auth):
         ).rowcount
         if not changed:
             raise HTTPException(409, "Task is not pending")
+        if db.execute(
+            "SELECT 1 FROM occurrences WHERE task_id=? AND due>=? AND status='delivered'",
+            (key, due),
+        ).fetchone():
+            raise HTTPException(409, "Choose a time later than the last delivery.")
+        if body.title is not None:
+            db.execute("UPDATE tasks SET title=? WHERE id=?", (body.title, key))
+        if "interval_seconds" in body.model_fields_set:
+            db.execute(
+                "UPDATE tasks SET interval_seconds=? WHERE id=?", (body.interval_seconds, key)
+            )
         db.execute(
-            "UPDATE occurrences SET due=?,status='pending',lease=NULL WHERE task_id=? AND status IN ('pending','claimed')",
+            "UPDATE occurrences SET due=?,status='pending',lease=NULL,claim_token=NULL,retry_at=NULL,attempts=0 WHERE task_id=? AND status IN ('pending','claimed')",
             (due, key),
         )
         event(db, "task.rescheduled", key)
@@ -230,7 +245,7 @@ def cancel(key: str, _: Auth):
         ).rowcount:
             raise HTTPException(409, "Task is not pending")
         db.execute(
-            "UPDATE occurrences SET status='cancelled',lease=NULL WHERE task_id=? AND status IN ('pending','claimed')",
+            "UPDATE occurrences SET status='cancelled',lease=NULL,claim_token=NULL,retry_at=NULL WHERE task_id=? AND status IN ('pending','claimed')",
             (key,),
         )
         event(db, "task.cancelled", key)
@@ -319,7 +334,8 @@ def conversations(_: Auth):
 
 @app.get(prefix + "/jobs")
 def jobs(_: Auth):
-    return rows("SELECT * FROM occurrences ORDER BY due DESC LIMIT 500")
+    return rows("""SELECT o.id,o.task_id,o.due,o.status,o.attempts,o.retry_at,d.created AS delivered_at
+        FROM occurrences o LEFT JOIN deliveries d ON d.occurrence_id=o.id ORDER BY o.due DESC LIMIT 500""")
 
 
 @app.get(prefix + "/memory/export")
@@ -331,13 +347,23 @@ def export_memory(_: Auth):
 def system(_: Auth):
     from jarvis.db import paused
 
-    return {"paused": paused(), "provider": "mock"}
+    status = rows("SELECT last_seen FROM worker_status")
+    seen = status[0]["last_seen"] if status else None
+    return {
+        "paused": paused(),
+        "provider": "mock",
+        "last_seen": seen,
+        "worker_online": bool(seen and 0 <= time.time() - seen < 15),
+    }
 
 
 @app.post(prefix + "/stop")
 def stop(_: Auth):
     with connect() as db:
         event(db, "system.paused", "system")
+        db.execute("""UPDATE occurrences SET status='pending',lease=NULL,claim_token=NULL,
+            attempts=MAX(0,attempts-1) WHERE status='claimed'""")
+        db.execute("UPDATE approvals SET status='cancelled' WHERE status='pending'")
     return {"paused": True}
 
 

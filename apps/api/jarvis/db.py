@@ -28,6 +28,14 @@ MIGRATIONS = [
       expires REAL NOT NULL, status TEXT NOT NULL);
     ALTER TABLE memories ADD COLUMN expires REAL;
     """,
+    """
+    ALTER TABLE occurrences ADD COLUMN claim_token TEXT;
+    ALTER TABLE occurrences ADD COLUMN retry_at REAL;
+    CREATE INDEX occurrence_schedule ON occurrences(status,due);
+    CREATE INDEX event_kind ON events(type,id);
+    CREATE INDEX expiry ON memories(expires);
+    CREATE TABLE worker_status (id INTEGER PRIMARY KEY CHECK (id=1), last_seen REAL NOT NULL);
+    """,
 ]
 
 
@@ -63,9 +71,13 @@ def event(db: sqlite3.Connection, kind: str, obj: str) -> None:
     db.execute("INSERT INTO events(type,object_id,created) VALUES(?,?,?)", (kind, obj, time.time()))
 
 
+def is_paused(db: sqlite3.Connection) -> bool:
+    row = db.execute(
+        "SELECT type FROM events WHERE type IN ('system.paused','system.resumed') ORDER BY id DESC LIMIT 1"
+    ).fetchone()
+    return bool(row and row["type"] == "system.paused")
+
+
 def paused() -> bool:
     with connect() as db:
-        row = db.execute(
-            "SELECT type FROM events WHERE type IN ('system.paused','system.resumed') ORDER BY id DESC LIMIT 1"
-        ).fetchone()
-        return bool(row and row["type"] == "system.paused")
+        return is_paused(db)

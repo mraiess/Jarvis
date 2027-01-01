@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 from jarvis import api
 from jarvis.core import create_task, tick, timestamp
-from jarvis.db import connect, migrate
+from jarvis.db import MIGRATIONS, connect, migrate
 from jarvis.policy import authorize
 
 
@@ -116,7 +116,7 @@ def test_stop_and_resume(client):
 def test_fresh_migration_is_repeatable(client):
     migrate()
     with connect() as db:
-        assert db.execute("PRAGMA user_version").fetchone()[0] == 2
+        assert db.execute("PRAGMA user_version").fetchone()[0] == len(MIGRATIONS)
         assert db.execute("PRAGMA foreign_keys").fetchone()[0] == 1
 
 
@@ -134,14 +134,13 @@ def test_approval_expiry_and_replay(client):
 
 
 def test_upgrade_v1(tmp_path, monkeypatch):
-    from jarvis.db import MIGRATIONS
 
     monkeypatch.setenv("JARVIS_DB", str(tmp_path / "upgrade.sqlite"))
     with connect() as db:
         db.executescript(MIGRATIONS[0] + "PRAGMA user_version=1;")
     migrate()
     with connect() as db:
-        assert db.execute("PRAGMA user_version").fetchone()[0] == 2
+        assert db.execute("PRAGMA user_version").fetchone()[0] == len(MIGRATIONS)
         assert db.execute("SELECT count(*) FROM approvals").fetchone()[0] == 0
 
 
@@ -222,3 +221,111 @@ def test_validation_privacy_and_limits(client):
     for _ in range(5):
         assert client.post(url, json={"password": "wrong"}).status_code == 401
     assert client.post(url, json={"password": "wrong"}).status_code == 429
+
+
+def test_claim_fencing_and_concurrency(client):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from jarvis.core import claim, finish
+
+    create_task("concurrent", 100, "UTC")
+    with ThreadPoolExecutor(4) as pool:
+        tickets = [t for t in pool.map(claim, [101] * 4) if t]
+    assert len(tickets) == 1
+    fresh = claim(132)
+    assert fresh and not finish(tickets[0], 132) and finish(fresh, 132)
+    assert not finish(fresh, 133)
+    with connect() as db:
+        assert db.execute("SELECT COUNT(*) FROM deliveries").fetchone()[0] == 1
+
+
+def test_retry_backoff_and_failure(client, monkeypatch):
+    from jarvis import core
+
+    def transient(db, occurrence, now):
+        db.execute("INSERT INTO deliveries VALUES(?,?)", (occurrence, now))
+        raise TimeoutError()
+
+    monkeypatch.setattr(core, "record_delivery", transient)
+    create_task("retry", 100, "UTC")
+    for now in [100, 101, 102, 105, 106, 113, 114, 120]:
+        assert not tick(now)
+    with connect() as db:
+        assert not db.execute("SELECT 1 FROM deliveries").fetchone()
+        assert tuple(db.execute("SELECT attempts,status FROM occurrences").fetchone()) == (
+            4,
+            "failed",
+        )
+        assert db.execute("SELECT count(*) FROM events WHERE type='job.retry'").fetchone()[0] == 3
+
+
+def test_interrupted_claim_controls(client):
+    from jarvis.core import claim, finish
+
+    sign_in(client)
+    key = create_task("waiting", 100, "UTC")
+    old = claim(101)
+    assert old
+    assert client.post("/api/v1/stop").is_success
+    assert client.post("/api/v1/resume").is_success
+    assert not finish(old, 102)
+    second = claim(103)
+    assert second
+    assert client.patch("/api/v1/tasks/" + key, json={"due": "1970-01-01T00:02:00Z"}).is_success
+    assert not finish(second, 104)
+    third = claim(120)
+    assert third
+    assert client.delete("/api/v1/tasks/" + key).is_success
+    assert not finish(third, 121)
+
+
+def test_overdue_cadence_and_collision(client):
+    sign_in(client)
+    key = create_task("old", 100, "UTC", 60)
+    assert tick(800) and not tick(800)
+    assert client.get("/api/v1/tasks").json()[0]["due"] == 820
+    assert (
+        client.patch("/api/v1/tasks/" + key, json={"due": "1970-01-01T00:01:40Z"}).status_code
+        == 409
+    )
+    assert tick(820)
+
+
+def test_process_dies_after_claim(client):
+    import os
+    import subprocess
+    import sys
+
+    from jarvis.core import LEASE_SECONDS
+
+    create_task("interrupted", 100, "UTC")
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from jarvis.core import claim; import os; assert claim(100); os._exit(0)",
+        ],
+        env=dict(os.environ, PYTHONPATH="apps/api"),
+        check=True,
+        timeout=10,
+    )
+    assert not tick(101)
+    assert tick(100 + LEASE_SECONDS)
+    assert not tick(101 + LEASE_SECONDS)
+
+
+def test_transient_failure_recovers(client, monkeypatch):
+    from jarvis import core
+
+    create_task("retry", 100, "UTC")
+
+    def temporary(*_):
+        raise TimeoutError()
+
+    with monkeypatch.context() as patch:
+        patch.setattr(core, "record_delivery", temporary)
+        assert not tick(100)
+    migrate()
+    assert not tick(101)
+    assert tick(102)
+    assert not tick(103)

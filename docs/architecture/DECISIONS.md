@@ -37,3 +37,4 @@ Re-check current provider docs before implementation; specs describe intended ar
 ## Prototype implementation
 
 - ADR-011: Use uv lockfiles, Node 24 and Vite for the local prototype. SQLite transactions atomically record mock delivery and job state. External side effects require a separate verification protocol before enabling connectors.
+- ADR-012 — Claim a reminder for 30 seconds, then recheck its lease token and pause state in the local delivery transaction. Retry a transient failure after 2, 4 and 8 seconds, with four total attempts. Coalesce missed repeats into one local delivery and retain the original fixed-second cadence. Stop revokes leases and cancels outstanding approvals. Resume restarts eligible reminders.

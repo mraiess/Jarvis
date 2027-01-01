@@ -8,7 +8,7 @@ import time
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import Field
 
-from jarvis import cortex, gemini_probe, integrations, quota
+from jarvis import cortex, gemini_probe, integrations, missions, quota
 from jarvis.core import uid
 from jarvis.db import connect, event, is_paused
 from jarvis.events import trace
@@ -22,6 +22,8 @@ class Draft(cortex.Strict):
     records: list[str] = Field(default_factory=list, max_length=8)
     attachments: list[str] = Field(default_factory=list, max_length=3)
     thread: str | None = None
+    mission: str | None = None
+    version: int | None = None
 
 
 class Approved(Draft):
@@ -37,8 +39,21 @@ def payload(db, body, request):
         raise HTTPException(409, "Thread no longer exists.")
     if len(set(body.records)) != len(body.records):
         raise HTTPException(422, "Select each source once.")
+    if body.mission:
+        m = missions.mission(db, body.mission)
+        overview = missions.overview(db, m)
+        allowed = {s["source"] for s in overview["steps"] if s["source"]}
+        if (
+            not overview["result"]
+            or body.version != m["version"]
+            or body.text != m["goal"]
+            or body.attachments
+            or not body.records
+            or not set(body.records) <= allowed
+        ):
+            raise HTTPException(409, "Select only evidence from the current verified plan.")
     selected = []
-    nodes = cortex.records(db) if body.records else {}
+    nodes = cortex.records(db, body.records) if body.records else {}
     for index, key in enumerate(body.records, 1):
         item = nodes.get(key)
         if not item or item["archived"]:
@@ -64,6 +79,8 @@ def payload(db, body, request):
         hashlib.sha256(key.encode()).hexdigest(),
         [(k, nodes[k]["updated"]) for k in body.records],
         body.thread,
+        body.mission,
+        body.version,
         request.cookies["jarvis_session"],
     ]
     digest = hashlib.sha256(json.dumps(exact).encode()).hexdigest()

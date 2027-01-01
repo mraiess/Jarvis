@@ -166,3 +166,16 @@ def test_policy(owner, draft, monkeypatch):
         owner.get("missions").status_code == 401
         and owner.post("missions", json=draft).status_code == 401
     )
+
+
+def test_scoped_preview(owner, draft):
+    m = owner.post("missions", json={**draft, "sources": draft["sources"][:2]}).json()
+    body = {"text": m["goal"], "mission": m["id"], "version": 1, "records": draft["sources"][:1]}
+    assert owner.post("cloud/preview", json=body).status_code == 409
+    command(owner, m, "approve")
+    finish(owner, m)
+    preview = owner.post("cloud/preview", json=body).json()
+    assert "Chapter 0" in preview["prompt"] and "Chapter 1" not in preview["prompt"]
+    assert not preview["nonce"]
+    for extra in [{"version": 2}, {"records": draft["sources"]}, {"attachments": ["other"]}]:
+        assert owner.post("cloud/preview", json={**body, **extra}).status_code == 409

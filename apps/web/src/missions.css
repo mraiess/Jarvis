@@ -1,0 +1,42 @@
+.mission {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.mission label {
+  display: grid;
+  gap: 4px;
+  color: var(--soft);
+}
+.mission select,
+.mission input {
+  min-width: 0;
+  max-width: 100%;
+}
+.mission progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--cyan);
+}
+.mission .missionStep {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.missionStep > div:last-child {
+  text-align: right;
+  font-size: 12px;
+}
+.mission b {
+  color: var(--cyan);
+}
+.mission small,
+.mission span {
+  font-size: 11px;
+  color: var(--soft);
+}
+.mission details summary {
+  cursor: pointer;
+  color: var(--cyan);
+}

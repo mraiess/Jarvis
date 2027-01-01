@@ -7,11 +7,13 @@ export function Sharing({
   text,
   close,
   sent,
+  scope,
 }: {
   data: Snapshot;
   text: string;
   close: () => void;
   sent: () => void;
+  scope?: { id: string; version: number; ids: string[] };
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [nodes, set] = useState<Graph["nodes"]>([]),
@@ -27,14 +29,25 @@ export function Sharing({
       .then((g) =>
         set(
           g.nodes.filter(
-            (n) => !n.archived && (!n.project || n.project === project),
+            (n) =>
+              !n.archived &&
+              (scope
+                ? scope.ids.includes(n.id)
+                : !n.project || n.project === project),
           ),
         ),
       )
       .catch(() => report("Local sources unavailable"));
   }, [project]);
   async function submit() {
-    const body = { text, records, attachments, thread: data.thread || null };
+    const body = {
+      text,
+      records,
+      attachments,
+      mission: scope?.id,
+      version: scope?.version,
+      thread: data.thread || null,
+    };
     wait(true);
     report("");
     try {
@@ -103,32 +116,34 @@ export function Sharing({
             Remove · {nodes.find((n) => n.id === id)?.subject}
           </button>
         ))}
-        <label>
-          Text attachment
-          <input
-            disabled={busy}
-            type="file"
-            accept=".txt,.md"
-            onChange={async (e) => {
-              const file = e.target.files?.[0];
-              e.target.value = "";
-              if (!file) return;
-              if (file.size > 1400 || !/[.](txt|md)$/i.test(file.name)) {
-                report("Use a smaller text file.");
-                return;
-              }
-              wait(true);
-              show(undefined);
-              try {
-                attach([...attachments, await file.text()]);
-              } catch {
-                report("Could not open attachment.");
-              } finally {
-                wait(false);
-              }
-            }}
-          />
-        </label>
+        {!scope && (
+          <label>
+            Text attachment
+            <input
+              disabled={busy}
+              type="file"
+              accept=".txt,.md"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                if (file.size > 1400 || !/[.](txt|md)$/i.test(file.name)) {
+                  report("Use a smaller text file.");
+                  return;
+                }
+                wait(true);
+                show(undefined);
+                try {
+                  attach([...attachments, await file.text()]);
+                } catch {
+                  report("Could not open attachment.");
+                } finally {
+                  wait(false);
+                }
+              }}
+            />
+          </label>
+        )}
         {attachments.map((_, i) => (
           <button
             type="button"
@@ -150,8 +165,8 @@ export function Sharing({
             </pre>
             {!preview.nonce && (
               <p>
-                Nothing sent. Requires server opt-in, active jobs and a recent
-                approved free-tier check.
+                Nothing sent. Enable a verified provider in Settings and resume
+                jobs first.
               </p>
             )}
           </>

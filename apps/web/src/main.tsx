@@ -1,3 +1,4 @@
+import { Missions } from "./Missions";
 import { Integrations, summary, Usage } from "./Integrations";
 import { ServiceControls } from "./Daily";
 import { Brief, Rehearsal } from "./Planning";
@@ -1083,7 +1084,16 @@ function App() {
                 offline={offline}
               />
             )}
-            {page === "Missions" && <Rehearsal />}
+            {page === "Missions" && (
+              <div className="stack">
+                <Missions
+                  data={data}
+                  now={now.getTime() / 1000}
+                  offline={offline}
+                />
+                <Rehearsal />
+              </div>
+            )}
           </div>
         )}
       </main>

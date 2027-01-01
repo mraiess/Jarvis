@@ -428,6 +428,16 @@ try {
   await btn("Prepare plan").click();
   assert.equal(await page.locator(".panel li").count(), 3);
   await check("rehearsal");
+  await field("Mission goal").fill("Prepare workshop evidence");
+  const choices = page.locator(".mission form select").last();
+  await choices.selectOption({ index: 1 });
+  await choices.selectOption({ index: 1 });
+  await btn("Review local plan").click();
+  await btn("Approve local run").click();
+  await text("Validated result").waitFor();
+  await check("mission");
+  await btn("Review a one-time AI question").click();
+  await btn("Stay local").click();
   await navigate("Cortex");
   await btn("New").click();
   await field("Subject").fill("Exhibition");

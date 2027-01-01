@@ -57,3 +57,21 @@ Verified with a simulated Bot API only. The default run starts no Telegram proce
 - During quiet hours, `/tasks` lists deferred notifications, even after local delivery. Use `/cancel TASK_ID` to revoke a pending send and preserve the delivery history.
 - Cancel, edit, Stop jobs or **Revoke Telegram** prevent a pending send. Stop jobs also cancels pending approvals. Resume does not restore revoked sends. An in-flight send may still arrive. Confirmed means Telegram returned a message ID and the correct private chat. It does not establish that the owner read the message. Interrupted attempts stay unknown and are never resent automatically.
 - In Settings, check the last poll and any uncertain replies. In Tasks and Activity, distinguish local delivery from Telegram confirmation. No bot is included in Compose.
+
+## J-014 optional English voice queries
+
+The [voice adapter](../../apps/api/jarvis/voice.py) supports three short English phrases. The input is a Telegram voice note and the response is text. It has only been tested with generated English speech and a simulated Bot API.
+
+| Say | Response |
+| --- | --- |
+| System status | Whether jobs are enabled and the worker has checked in recently |
+| List tasks | Number of pending local reminders, without their titles |
+| Help me | The supported phrases |
+
+Recognition can mistake other speech for these phrases. Speech cannot trigger a skill, create a reminder or approve a send. No computer microphone is opened. JARVIS saves no audio or transcript to its database or to a file. Telegram still handles the original note and the reply. This path does not use a cloud model, synthesize a spoken response or support native calls.
+
+1. For the offline check, install FFmpeg with Opus support and run `make test-voice`. The optional dependencies include PocketSphinx 5.1.1 and a test-only eSpeak NG library. Compiling PocketSphinx on Linux may require a C compiler and CMake. No bot configuration is needed for tests.
+2. To check private configuration offline after configuring the bot, use `PYTHONPATH=apps/api uv run --frozen --extra telegram --extra voice python -m jarvis.telegram --allow-voice-queries`. This initializes the recognizer without polling.
+3. Only after explicit permission for live polling, downloading voice notes and replying to the owner, add `--poll-and-reply`. Leave `--allow-voice-queries` out to disable media downloads. Stop jobs suspends voice queries. Ctrl+C stops the poller.
+
+The adapter checks the owner, private chat, update age, duplicate ID, duration and size before [getFile](https://core.telegram.org/bots/api#getfile). It accepts a restricted subset of [voice notes](https://core.telegram.org/bots/api#voice) with full metadata, a matching file identity, a relative voice path and mono Ogg Opus audio. Limits are 10 seconds and 512 KiB. Downloads use a fixed Telegram host with redirects disabled. [FFmpeg](https://ffmpeg.org/ffmpeg-protocols.html#pipe) accepts only a pipe and normalizes to 16 kHz signed 16-bit mono PCM. [PocketSphinx](https://pocketsphinx.readthedocs.io/en/latest/pocketsphinx.html#pocketsphinx.Decoder) uses a fixed local grammar. Real phone formats, accents, recognition quality and Telegram receipt are still unverified.

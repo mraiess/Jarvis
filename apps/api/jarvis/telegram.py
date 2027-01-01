@@ -5,6 +5,7 @@ import hashlib
 import logging
 import os
 import re
+import shutil
 import sqlite3
 import time
 from dataclasses import dataclass, field
@@ -15,9 +16,10 @@ import httpx2
 from dotenv import load_dotenv
 from fastapi import HTTPException
 
+from jarvis import voice
 from jarvis.brain import respond
 from jarvis.core import cancel_task, revoke_notifications, set_paused
-from jarvis.db import connect, event, is_paused, migrate
+from jarvis.db import connect, event, is_paused, migrate, paused
 from jarvis.privacy import check_private
 from jarvis.telegram_review import Answer, Preview, consent, decide, schedule
 
@@ -35,6 +37,7 @@ class Config:
     reminders: bool = False
     quiet_start: int = 22
     quiet_end: int = 7
+    voice_queries: bool = False
 
     def __post_init__(self):
         if (
@@ -58,7 +61,7 @@ class Config:
         return hashlib.sha256(f"{public_id}/{self.owner}".encode()).hexdigest()
 
 
-def extract(update: dict, owner: int, now: float) -> str | None:
+def extract(update: dict, owner: int, now: float) -> str | voice.Note | None:
     message = update.get("message")
     if not isinstance(message, dict):
         return None
@@ -84,6 +87,10 @@ def extract(update: dict, owner: int, now: float) -> str | None:
     date = message.get("date")
     if type(date) is not int or not -30 <= now - date <= 300:
         return None
+    if "voice" in message:
+        if "text" in message or "caption" in message:
+            return None
+        return voice.parse(message["voice"])
     text = message.get("text")
     if not isinstance(text, str) or not 0 < len(text.strip()) <= 4000:
         return None
@@ -92,9 +99,12 @@ def extract(update: dict, owner: int, now: float) -> str | None:
 
 def command(db: sqlite3.Connection, text: str, config: Config) -> str | Preview:
     if text in ("/help", "/start"):
+        info = HELP
         if config.reminders:
-            return HELP + " For one Telegram reminder, use /notify YYYY-MM-DDTHH:MM Title."
-        return HELP
+            info += " For one Telegram reminder, use /notify YYYY-MM-DDTHH:MM Title."
+        if config.voice_queries:
+            info += " " + voice.GUIDE
+        return info
     if text == "/status":
         return "Jobs paused." if is_paused(db) else "Local mock mode. Jobs enabled."
     if text in {"/pause", "/resume"}:
@@ -128,7 +138,7 @@ def command(db: sqlite3.Connection, text: str, config: Config) -> str | Preview:
     return respond(db, text, config.timezone)["content"]
 
 
-def accept(update: dict, config: Config) -> str | Preview | Answer | None:
+def accept(update: dict, config: Config) -> str | Preview | Answer | voice.Note | None:
     """Deduplicate and apply the local command together, before attempting a reply."""
     key = update.get("update_id")
     if type(key) is not int or not 0 <= key < 2**63 - 1:
@@ -140,7 +150,7 @@ def accept(update: dict, config: Config) -> str | Preview | Answer | None:
             "INSERT OR IGNORE INTO bot_updates VALUES(?,?,?,'ignored')", (config.scope, key, now)
         ).rowcount:
             return None
-        reply: str | Preview | Answer
+        reply: str | Preview | Answer | voice.Note
         if "callback_query" in update:
             if "message" in update:
                 return None
@@ -148,6 +158,10 @@ def accept(update: dict, config: Config) -> str | Preview | Answer | None:
             if not answer:
                 return None
             reply = answer
+        elif isinstance(text, voice.Note):
+            if not config.voice_queries or is_paused(db):
+                return None
+            reply = text
         elif text is not None:
             try:
                 check_private(text)
@@ -214,6 +228,15 @@ def poll_once(client: httpx2.Client, config: Config) -> None:
         if not reply:
             continue
         key = update["update_id"]
+        if isinstance(reply, voice.Note):
+            if paused():
+                reply = voice.STOPPED
+            else:
+                try:
+                    info = call(client, config, "getFile", {"file_id": reply.file_id})
+                    reply = voice.answer(client, config.token, reply, info)
+                except BotUnavailable:
+                    reply = voice.UNAVAILABLE
         if isinstance(reply, Answer):
             body = {"callback_query_id": reply.query_id, "text": reply.text}
             if call(client, config, "answerCallbackQuery", body) is not True:
@@ -234,7 +257,8 @@ def poll_once(client: httpx2.Client, config: Config) -> None:
 
     with connect() as db:
         db.execute(
-            "INSERT OR REPLACE INTO bot_status VALUES(1,?,?)", (time.time(), config.reminders)
+            "INSERT OR REPLACE INTO bot_status VALUES(1,?,?,?)",
+            (time.time(), config.reminders, config.voice_queries),
         )
     if config.reminders:
         deliver_one(client, config)
@@ -332,6 +356,11 @@ def main() -> None:
         action="store_true",
         help="Enable owner-requested /notify reminders with --poll-and-reply.",
     )
+    parser.add_argument(
+        "--allow-voice-queries",
+        action="store_true",
+        help="Allow downloading short owner voice notes for offline English status queries.",
+    )
     args = parser.parse_args()
     logging.disable(logging.CRITICAL)
     load_dotenv(".env.telegram", interpolate=False)
@@ -343,11 +372,21 @@ def main() -> None:
             args.allow_reminders,
             int(os.getenv("TELEGRAM_QUIET_START", "22")),
             int(os.getenv("TELEGRAM_QUIET_END", "7")),
+            args.allow_voice_queries,
         )
     except (ValueError, ZoneInfoNotFoundError, OSError):
         raise SystemExit(
             "Owner ID, bot token or timezone missing or invalid. No connection made."
         ) from None
+    if config.voice_queries:
+        try:
+            if not shutil.which("ffmpeg"):
+                raise OSError()
+            voice.decoder()
+        except (ImportError, ValueError, RuntimeError, OSError):
+            raise SystemExit(
+                "Voice requires FFmpeg and the voice extra. No connection made."
+            ) from None
     if not args.poll_and_reply:
         print("Local configuration check passed. Bot remains disconnected.")
         return

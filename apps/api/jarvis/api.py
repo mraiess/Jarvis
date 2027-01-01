@@ -400,6 +400,7 @@ def system(_: Auth):
         "probe": usage(),
         "bot_last_poll": bot[0]["last_poll"] if bot else None,
         "bot_recent": recent,
+        "bot_voice_queries": recent and bool(bot[0]["voice_queries"]),
         "bot_reminders": recent and bool(bot[0]["reminders"]),
         "unconfirmed_replies": unknown,
         "provider": "mock",

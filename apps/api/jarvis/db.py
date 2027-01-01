@@ -71,6 +71,9 @@ MIGRATIONS = [
         SELECT 'telegram.revoked',occurrence_id,strftime('%s','now') FROM bot_notifications WHERE status='pending';
     UPDATE bot_notifications SET status='revoked' WHERE status='pending';
     """,
+    """
+    ALTER TABLE bot_status ADD COLUMN voice_queries INTEGER NOT NULL DEFAULT 0;
+    """,
 ]
 
 

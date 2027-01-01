@@ -36,3 +36,7 @@ test-gemini:
 .PHONY: compose-check
 compose-check:
 	uv run --frozen python scripts/compose_check.py
+
+.PHONY: test-voice
+test-voice:
+	uv run --frozen --extra telegram --extra voice --group voice-test pytest -q tests/test_voice.py tests/optional/voice_smoke.py

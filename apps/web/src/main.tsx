@@ -551,7 +551,7 @@ function App() {
                 <p>Chat · Deterministic mock</p>
                 <p>Delivery · Local activity log</p>
                 <p>
-                  Voice, calendar and cloud chat are off. The optional Gemini
+                  Calls, calendar and cloud chat are off. The optional Gemini
                   test runs separately.
                 </p>
                 <h3>Gemini diagnostic</h3>
@@ -584,6 +584,11 @@ function App() {
                       ? "Recent poll, private reminders enabled"
                       : "Recent poll, commands only"
                     : "No recent poll"}
+                  <br />
+                  Voice queries ·{" "}
+                  {data.system.bot_voice_queries
+                    ? "Local English queries enabled"
+                    : "Off"}
                   {data.system.bot_last_poll && (
                     <>
                       <br />

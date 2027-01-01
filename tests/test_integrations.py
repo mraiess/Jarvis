@@ -1,0 +1,95 @@
+import os
+from pathlib import Path
+
+import pytest
+from jarvis import cloud, gemini_probe, recovery
+from jarvis.db import migrate
+
+KEY = "fixture-credential-private"
+CHOICE = {"provider": "gemini", "model": next(iter(gemini_probe.REVIEWED_MODELS))}
+VERIFY = {**CHOICE, "free_confirmed": True}
+FINISH = {**CHOICE, "rpm": 2, "rpd": 4, "tpm": 1800}
+
+
+def save(owner, key=KEY):
+    response = owner.put("integrations/key", json={"provider": "gemini", "key": key})
+    assert key not in response.text
+    return response
+
+
+def test_setup(owner, monkeypatch, caplog):
+    pytest.importorskip("google.genai")
+    import httpx2
+
+    sent = []
+
+    def transport(self, request):
+        assert request.headers["x-goog-api-key"] == KEY
+        assert KEY not in str(request.url)
+        assert gemini_probe.PROMPT.encode() in request.content
+        assert CHOICE["model"] in str(request.url)
+        sent.append(1)
+        return httpx2.Response(
+            200,
+            json={
+                "candidates": [
+                    {
+                        "content": {"role": "model", "parts": [{"text": "JARVIS_OK"}]},
+                        "finishReason": "STOP",
+                    }
+                ]
+            },
+            request=request,
+        )
+
+    monkeypatch.setattr(httpx2.HTTPTransport, "handle_request", transport)
+    assert owner.get("integrations").json()["state"] == "first"
+    assert save(owner, "invalid").status_code == 422
+    slot = save(owner).json()["identifier"]
+    assert owner.post("integrations/test", json=CHOICE).status_code == 422
+    assert owner.post("integrations/finish", json=FINISH).status_code == 409
+    assert not sent
+    assert owner.post("integrations/test", json=VERIFY).json()["verified"] == [CHOICE["model"]]
+    assert owner.post("integrations/finish", json={**FINISH, "rpm": 10}).status_code == 422
+    assert owner.post("integrations/finish", json=FINISH).json()["state"] == "active"
+    migrate()
+    config = owner.get("system").json()["integration"]
+    assert config["identifier"] == slot and config["tpm"] == 1800 and config["verified"]
+    path = Path(os.environ["JARVIS_DB"])
+    snapshot = recovery.snapshot(path)
+    assert KEY.encode() not in snapshot and slot[-6:].encode() not in snapshot
+    assert KEY not in caplog.text
+    for f in path.parent.rglob("*"):
+        if f.is_file():
+            assert KEY.encode() not in f.read_bytes()
+
+    def answer(model, prompt, credential):
+        assert credential == KEY
+        return "Answer", 8
+
+    monkeypatch.setattr(cloud, "generate", answer)
+    prompt = {"text": "hello"}
+    nonce = owner.post("cloud/preview", json=prompt).json()["nonce"]
+    assert nonce and owner.post("cloud/send", json={**prompt, "nonce": nonce}).is_success
+    nonce = owner.post("cloud/preview", json=prompt).json()["nonce"]
+    changed = save(owner, KEY + "2").json()
+    assert changed["identifier"] != slot and not changed["verified"]
+    assert owner.post("cloud/send", json={**prompt, "nonce": nonce}).status_code == 409
+    assert not owner.delete("integrations/key").json()["identifier"]
+    assert len(list(Path(os.environ["JARVIS_KEY_DIR"]).glob("*"))) == 1
+    assert sent == [1]
+
+
+@pytest.mark.parametrize(
+    "reason", ["transport_error", "model_unavailable", "quota_exhausted", "unauthorized"]
+)
+def test_fail_closed(owner, monkeypatch, reason):
+    save(owner)
+    monkeypatch.setattr(gemini_probe, "probe", lambda **kwargs: gemini_probe.Result(reason))
+    assert owner.post("integrations/test", json=VERIFY).json()["result"] == reason
+    assert owner.post("integrations/finish", json=FINISH).status_code == 409
+    assert owner.post("integrations/offline").json()["state"] == "offline"
+    assert not owner.post("cloud/preview", json={"text": "hello"}).json()["nonce"]
+    assert owner.post("auth/logout").is_success
+    assert owner.get("integrations").status_code == 401
+    assert save(owner).status_code == 401

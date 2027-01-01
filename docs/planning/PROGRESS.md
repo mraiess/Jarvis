@@ -219,3 +219,6 @@ J-032 added versioned, ordered references to authenticated event replay. Only ex
 
 ### J-032 · Atlas renderer
 Added lazy WebGL2 rendering of seeded volumetric anatomy, real record rings, confirmed arcs, ordered activity, focus controls, keyboard orbit and 2D fallback. `JARVIS_SCREENSHOTS=<temporary-directory> make browser` passed in Chromium using SwiftShader, including 4 exact retrieval hits, 3D keyboard reset and pause, List pin and deletion review. Initial capture showed dark particle fringes. Visual tuning and scale measurements follow in J-035.
+
+### J-036 · Local integration API
+Schema 15 stores only a vault slot, test state and local limits. Explicit tests use one synthetic Gemini prompt. Key changes invalidate previews and verification. Snapshots reset integrations to offline. `uv run --frozen --extra gemini pytest -q tests/test_{integrations,cloud,gemini_probe,recovery}.py` passed 25 tests including SDK transport fixtures, persistence and backup exclusion. No live provider requests.

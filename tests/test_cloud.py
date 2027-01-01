@@ -13,7 +13,7 @@ def test_preview_send(owner, monkeypatch):
     monkeypatch.setenv("GEMINI_PROBE_RPM", "1")
     calls = []
 
-    def fake(model, prompt):
+    def fake(model, prompt, credential):
         calls.append(prompt)
         return "Remind me in 5 minutes to read [1]", 90
 

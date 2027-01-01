@@ -3,7 +3,7 @@ export PYTHONPATH := apps/api
 JARVIS_PORT ?= 18743
 export JARVIS_PORT
 setup:
-	uv sync --frozen
+	uv sync --frozen --extra gemini
 	npm --prefix apps/web ci --no-fund --no-audit
 init:
 	uv run --frozen python -m jarvis.setup
@@ -12,7 +12,7 @@ build:
 run: build
 	$(MAKE) start
 start:
-	uv run --frozen python -m jarvis.local
+	uv run --frozen --extra gemini python -m jarvis.local
 test:
 	uv run --frozen --extra gemini pytest -q
 lint:

@@ -141,6 +141,12 @@ MIGRATIONS = [
     CREATE INDEX atlas_src ON atlas_activity(src);
     CREATE INDEX atlas_dst ON atlas_activity(dst);
     """,
+    """
+    CREATE TABLE integration(
+        id INTEGER PRIMARY KEY CHECK(id=1), state TEXT DEFAULT 'first', ref TEXT, model TEXT,
+        verified REAL, result TEXT, ticket TEXT, rpm INTEGER DEFAULT 1,rpd INTEGER DEFAULT 5,tpm INTEGER DEFAULT 2048);
+    INSERT INTO integration(id) VALUES(1);
+    """,
 ]
 
 

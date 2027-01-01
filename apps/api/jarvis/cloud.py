@@ -2,14 +2,13 @@
 
 import hashlib
 import json
-import os
 import secrets
 import time
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import Field
 
-from jarvis import cortex, gemini_probe, quota
+from jarvis import cortex, gemini_probe, integrations, quota
 from jarvis.core import uid
 from jarvis.db import connect, event, is_paused
 from jarvis.events import trace
@@ -57,31 +56,25 @@ def payload(db, body, request):
     check_private(prompt)
     if len(prompt.encode()) > 1600:
         raise HTTPException(422, "Remove text or sources to fit the 1600 byte preview.")
-    model = os.getenv("GEMINI_MODEL", "")
-    verified = (
-        gemini_probe.check_config() == "configured"
-        and db.execute(
-            "SELECT 1 FROM free_probe WHERE model=? AND binding=? AND verified>?",
-            (model, gemini_probe.binding(model), time.time() - 86400),
-        ).fetchone()
-    )
-    ready = bool(os.getenv("JARVIS_CLOUD_CHAT") == "1" and verified and not is_paused(db))
+    model, key, limits = integrations.authorized(db)
+    ready = bool(key and not is_paused(db))
     exact = [
         prompt,
         model,
+        hashlib.sha256(key.encode()).hexdigest(),
         [(k, nodes[k]["updated"]) for k in body.records],
         body.thread,
         request.cookies["jarvis_session"],
     ]
     digest = hashlib.sha256(json.dumps(exact).encode()).hexdigest()
-    return prompt, model, digest, ready, selected
+    return prompt, model, digest, ready, selected, key, limits
 
 
 @router.post("/cloud/preview")
 def preview(body: Draft, request: Request):
     with connect() as db:
         db.execute("BEGIN IMMEDIATE")
-        prompt, model, digest, ready, _ = payload(db, body, request)
+        prompt, model, digest, ready, _, _, _ = payload(db, body, request)
         nonce = secrets.token_hex(16)
         db.execute("DELETE FROM previews WHERE expires<?", (time.time(),))
         if body.records:
@@ -95,7 +88,7 @@ def preview(body: Draft, request: Request):
         }
 
 
-def generate(model, prompt):
+def generate(model, prompt, credential):
     import httpx2
     from google import genai
     from google.genai import errors, types
@@ -107,9 +100,7 @@ def generate(model, prompt):
         client_args={"trust_env": False, "follow_redirects": False},
     )
     try:
-        with genai.Client(
-            api_key=os.environ["GEMINI_API_KEY"], enterprise=False, http_options=options
-        ) as client:
+        with genai.Client(api_key=credential, enterprise=False, http_options=options) as client:
             reply = client.models.generate_content(
                 model=model,
                 contents=prompt,
@@ -133,7 +124,7 @@ class ProviderError(Exception):
 def send(body: Approved, request: Request):
     with connect() as db:
         db.execute("BEGIN IMMEDIATE")
-        prompt, model, digest, ready, sources = payload(db, body, request)
+        prompt, model, digest, ready, sources, credential, limits = payload(db, body, request)
         if (
             not ready
             or not db.execute(
@@ -143,13 +134,13 @@ def send(body: Approved, request: Request):
         ):
             raise HTTPException(409, "Cloud disabled or preview changed. Review again.")
     try:
-        attempt = quota.reserve(model, budget=len(prompt.encode()) + 288)
+        attempt = quota.reserve(model, budget=len(prompt.encode()) + 288, limits=limits)
     except quota.LimitReached as exc:
         raise HTTPException(429, f"{exc}. Local commands remain available.") from None
     start = time.monotonic()
     reported = None
     try:
-        answer, reported = generate(model, prompt)
+        answer, reported = generate(model, prompt, credential)
         if not answer or len(answer) > 8000:
             raise ValueError()
         check_private(answer)

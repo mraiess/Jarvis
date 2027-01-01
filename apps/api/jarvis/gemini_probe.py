@@ -1,4 +1,4 @@
-"""J-010. Optional, owner-invoked inference check, isolated from the web app."""
+"""J-010. Optional, owner-invoked inference check, used by the CLI and setup."""
 
 import argparse
 import hmac
@@ -32,12 +32,12 @@ class Result:
     latency_ms: int | None = None
 
 
-def check_config() -> str:
+def check_config(model=None, credential=None) -> str:
     if os.getenv("ALLOW_PAID_MODELS", "false").lower() != "false":
         return "paid_mode_refused"
-    if os.getenv("GEMINI_MODEL") not in REVIEWED_MODELS:
+    if (model if model is not None else os.getenv("GEMINI_MODEL")) not in REVIEWED_MODELS:
         return "missing_or_unreviewed_model"
-    if not os.getenv("GEMINI_API_KEY", "").strip():
+    if not (credential if credential is not None else os.getenv("GEMINI_API_KEY", "")).strip():
         return "missing_key"
     return "configured"
 
@@ -46,10 +46,17 @@ def binding(model: str) -> str:
     return hmac.digest(os.environ["GEMINI_API_KEY"].encode(), model.encode(), "sha256").hex()
 
 
-def probe(*, free_confirmed: bool = False, send_once: bool = False) -> Result:
+def probe(
+    *,
+    free_confirmed: bool = False,
+    send_once: bool = False,
+    model: str | None = None,
+    credential: str | None = None,
+    limits: tuple[int, int, int] | None = None,
+) -> Result:
     if not free_confirmed or not send_once:
         return Result("authorization_required")
-    status = check_config()
+    status = check_config(model, credential)
     if status != "configured":
         return Result(status)
     try:
@@ -63,9 +70,9 @@ def probe(*, free_confirmed: bool = False, send_once: bool = False) -> Result:
     from jarvis.db import migrate
 
     migrate()
-    model = os.environ["GEMINI_MODEL"]
+    model = model or os.environ["GEMINI_MODEL"]
     try:
-        key = quota.reserve(model)
+        key = quota.reserve(model, limits=limits)
     except quota.LimitReached as exc:
         return Result(str(exc))
     reported = None
@@ -79,7 +86,7 @@ def probe(*, free_confirmed: bool = False, send_once: bool = False) -> Result:
     try:
         options = types.HttpOptions(
             base_url="https://generativelanguage.googleapis.com",
-            timeout=12000,
+            timeout=8500,
             retry_options=types.HttpRetryOptions(attempts=1),
             client_args={
                 "trust_env": False,
@@ -88,7 +95,9 @@ def probe(*, free_confirmed: bool = False, send_once: bool = False) -> Result:
             },
         )
         with genai.Client(
-            api_key=os.environ["GEMINI_API_KEY"], enterprise=False, http_options=options
+            api_key=credential or os.environ["GEMINI_API_KEY"],
+            enterprise=False,
+            http_options=options,
         ) as client:
             reply = client.models.generate_content(
                 model=model,
@@ -108,15 +117,17 @@ def probe(*, free_confirmed: bool = False, send_once: bool = False) -> Result:
             if 200 <= code < 300
             else STATUS.get(code, "provider_unavailable" if code >= 500 else "provider_error")
         )
+        if code == 400 and "API_KEY_INVALID" in str(exc):
+            status = "unauthorized"
     except (TimeoutError, httpx.TimeoutException):
         status = "timeout"
     except httpx.TransportError:
         status = "transport_error"
-    except (ValueError, TypeError, RuntimeError, AttributeError):
+    except (ValueError, TypeError, RuntimeError, AttributeError, OSError):
         status = "invalid_response"
     elapsed = round(1000 * (time.monotonic() - start))
     quota.record(key, status, elapsed, reported)
-    if status == "verified":
+    if status == "verified" and credential is None:
         from jarvis.db import connect
 
         with connect() as db:

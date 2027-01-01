@@ -112,3 +112,18 @@ def triggers():
             assignments = ",".join(f"{f}=seal(new.{f})" for f in fields)
             yield f"""CREATE TRIGGER seal_{table}_{op} AFTER {op} ON {table} WHEN {condition}
               BEGIN UPDATE {table} SET {assignments} WHERE rowid=new.rowid; END;"""
+
+
+def remove_credential(ref: str) -> None:
+    """Remove a provider slot after validating its reference and ownership."""
+    secret(ref)
+    if os.name == "posix" and os.getenv("JARVIS_KEY_STORE") == "secret-service":
+        subprocess.run(
+            ["secret-tool", "clear", "jarvis-cortex", ref],
+            capture_output=True,
+            timeout=15,
+            check=True,
+        )
+    else:
+        root = Path(os.getenv("JARVIS_KEY_DIR") or Path.home() / ".local/share/jarvis/vault")
+        (root / (ref + ".key")).unlink()

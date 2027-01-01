@@ -33,11 +33,19 @@ def setting(name: str, default: int, maximum: int) -> int:
         raise LimitReached("invalid_local_budget") from None
 
 
-def reserve(model: str, now: float | None = None, *, budget: int = PROBE_RESERVATION) -> int:
+def reserve(
+    model: str,
+    now: float | None = None,
+    *,
+    budget: int = PROBE_RESERVATION,
+    limits: tuple[int, int, int] | None = None,
+) -> int:
     """Reserve before any network request. A crash still consumes the attempt."""
     per_minute = setting("GEMINI_PROBE_RPM", 1, 5)
     per_day = setting("GEMINI_PROBE_RPD", 5, 25)
     tokens = setting("GEMINI_PROBE_TPM", 512, 2048)
+    if limits:
+        per_minute, per_day, tokens = limits
     with connect() as db:
         db.execute("BEGIN IMMEDIATE")
         if is_paused(db):

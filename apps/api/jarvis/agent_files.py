@@ -206,7 +206,9 @@ def scan(folder, until):
                     raise Blocked("project_too_large")
                 if not safe_name(item.name):
                     continue
-                st = item.stat(follow_symlinks=False)
+                # Windows DirEntry.stat caches a zero link count. Use lstat for
+                # the actual count and check the pinned handle again before reading.
+                st = os.lstat(item.path) if os.name == "nt" else item.stat(follow_symlinks=False)
                 is_dir = stat.S_ISDIR(st.st_mode)
                 check(st, is_dir)
                 names.append((item.name, is_dir))

@@ -283,3 +283,5 @@ Branch `feat/jarvis-autonomous-agent` starts at `2b27082`. [Baseline CI](https:/
 [Synthetic run](../design/screenshots/agent-linux-running.png) · [Native report](../design/screenshots/agent-linux-report.png) · [Guide and limitations](../operations/PROJECT_AGENT.md)
 
 No interactive Windows session, physical accessibility review, owner project, live Gemini test, billing, remote delivery or deployment. The local planner covers a limited class of static project reviews. Verification covers the supported checks and delivery. Broader objectives remain outside the contract. Interface review remains pending. No merge.
+
+J-037 Windows CI follow-up. The [first hosted demo](https://github.com/mraiess/Jarvis/actions/runs/53193283010) passed on Ubuntu but Windows blocked at the first scan with `unsafe_path`. Windows directory-entry metadata can return a zero hard-link count. The Windows scan now uses `os.lstat` before the existing handle-pinned recheck. Single-link, no-reparse and read-back requirements remain in effect. Ruff, mypy and all 29 focused tests passed locally. Check the branch CI link above for the rerun.

@@ -143,3 +143,45 @@ def test_upgrade_v1(tmp_path, monkeypatch):
     with connect() as db:
         assert db.execute("PRAGMA user_version").fetchone()[0] == 2
         assert db.execute("SELECT count(*) FROM approvals").fetchone()[0] == 0
+
+
+def test_worker_process_restart(client):
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    key = create_task("restart", time.time(), "UTC")
+    env = dict(os.environ, PYTHONPATH=str(Path("apps/api").resolve()))
+
+    def run_worker():
+        return subprocess.Popen([sys.executable, "-m", "jarvis.worker"], env=env)
+
+    def wait_for_delivery():
+        deadline = time.time() + 8
+        while time.time() < deadline:
+            with connect() as db:
+                n = db.execute("SELECT count(*) FROM deliveries").fetchone()[0]
+            if n:
+                return n
+            time.sleep(0.1)
+        return 0
+
+    worker = run_worker()
+    try:
+        assert wait_for_delivery() == 1
+    finally:
+        worker.terminate()
+        worker.wait(timeout=5)
+    worker = run_worker()
+    try:
+        time.sleep(1.2)
+        with connect() as db:
+            assert db.execute("SELECT count(*) FROM deliveries").fetchone()[0] == 1
+            assert (
+                db.execute("SELECT status FROM tasks WHERE id=?", (key,)).fetchone()[0]
+                == "completed"
+            )
+    finally:
+        worker.terminate()
+        worker.wait(timeout=5)

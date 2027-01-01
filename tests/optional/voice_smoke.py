@@ -267,3 +267,71 @@ def test_revoked_voice_ticket(pc, enrolled_voice):
     with channel(pc) as ws:
         ws.send_text(key)
         assert ws.receive_json()["reason"] == "verification_required"
+
+
+@pytest.mark.parametrize("valid", [True, False])
+def test_sdk_stream_payload(pc, enrolled_voice, monkeypatch, valid):
+    import asyncio
+    import json
+    from contextlib import asynccontextmanager
+
+    from google.genai import live
+    from test_integrations import KEY
+
+    sent = []
+
+    @asynccontextmanager
+    async def connect(uri, additional_headers, **kw):
+        assert (
+            uri
+            == "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
+        )
+        assert additional_headers["x-goog-api-key"] == KEY
+
+        class Transport:
+            first = True
+
+            async def send(self, text):
+                assert KEY not in text
+                sent.append(json.loads(text))
+
+            async def recv(self, **kw):
+                if self.first:
+                    self.first = False
+                    return b'{"setupComplete":{"sessionId":"fixture"}}' if valid else b"{}"
+                await asyncio.Event().wait()
+
+            async def close(self):
+                pass
+
+        yield Transport()
+
+    monkeypatch.setattr(live, "ws_connect", connect)
+    key = ticket(pc, **enrolled_voice)
+    with channel(pc) as ws:
+        ws.send_text(key)
+        if valid:
+            assert ws.receive_json()["type"] == "ready"
+            ws.send_text("start")
+            assert ws.receive_json()["type"] == "listening"
+            ws.send_bytes(bytes(6400))
+            ws.send_text("end")
+            ws.send_text("stop")
+            assert ws.receive()["type"] == "websocket.close"
+            assert sent[2]["realtime_input"]["audio"]["mime_type"] == "audio/pcm;rate=16000"
+        else:
+            assert ws.receive_json()["reason"] == "invalid_handshake"
+    setup = sent[0]["setup"]
+    assert setup["model"] == "models/" + enrolled_voice["model"]
+    assert "tools" not in setup and "inputAudioTranscription" in setup
+
+
+def test_live_proxy_fails_closed(pc, enrolled_voice, monkeypatch):
+    from jarvis import stream_voice
+
+    monkeypatch.setattr(stream_voice, "getproxies", lambda: {"all": "socks5://127.0.0.1:9"})
+    assert pc.post("voice/ticket", json=enrolled_voice).status_code == 409
+    assert (
+        pc.post("voice/ticket", json={**enrolled_voice, "free_confirmed": "true"}).status_code
+        == 422
+    )

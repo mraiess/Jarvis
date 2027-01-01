@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 from urllib.request import getproxies
 
 from fastapi import HTTPException, WebSocket, WebSocketDisconnect
+from pydantic import StrictBool
 
 from jarvis import cortex, integrations, quota
 from jarvis.db import connect, is_paused
@@ -30,7 +31,7 @@ gate = Lock()
 class Consent(cortex.Strict):
     model: str
     language: Literal["en", "fr", "ary"] = "en"
-    free_confirmed: bool = False
+    free_confirmed: StrictBool = False
 
 
 @dataclass(frozen=True)
@@ -150,6 +151,8 @@ async def provider(key, lang):
         },
     ) as client:
         async with client.aio.live.connect(model=MODEL, config=config) as stream:
+            if stream.setup_complete is None:
+                raise Closed("invalid_handshake")
             yield stream
 
 
@@ -163,7 +166,7 @@ class Channel:
     tokens: int = 0
 
 
-async def incoming(ws, channel, stream=None):
+async def incoming(ws, channel, permit, stream=None):
     from jarvis import voice
 
     engine = None
@@ -175,6 +178,10 @@ async def incoming(ws, channel, stream=None):
         data = msg.get("bytes")
         if command == "stop":
             return
+        if stream:
+            # Recheck before forwarding each frame, including after a delayed handshake.
+            with connect() as db:
+                authorize(db, permit)
         if command == "start" and not channel.recording and channel.turns < TURNS:
             channel.turns += 1
             channel.sent = 0
@@ -263,8 +270,10 @@ async def monitor(p):
 
 
 async def pump(ws, p, channel, stream=None):
+    with connect() as db:
+        authorize(db, p)
     await ws.send_json({"type": "ready"})
-    tasks = [asyncio.create_task(incoming(ws, channel, stream)), asyncio.create_task(monitor(p))]
+    tasks = [asyncio.create_task(incoming(ws, channel, p, stream)), asyncio.create_task(monitor(p))]
     if stream:
         tasks.append(asyncio.create_task(outgoing(ws, channel, stream)))
     try:

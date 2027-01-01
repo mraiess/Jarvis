@@ -55,3 +55,15 @@ jobs:
       - run: cargo clippy --manifest-path src-tauri/Cargo.toml --release --locked --all-targets -- -D warnings
       - run: cargo test --manifest-path src-tauri/Cargo.toml --release --locked
       - run: npm run desktop:build -- --ci
+
+  agent-demo:
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv run --frozen python scripts/agent_demo.py

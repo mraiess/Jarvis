@@ -73,3 +73,7 @@ install-desktop: desktop-build
 	uv run --frozen python -m jarvis.desktop install
 desktop-build: build
 	npm --prefix apps/web run desktop:build
+
+.PHONY: agent-demo
+agent-demo:
+	uv run --frozen --extra gemini python scripts/agent_demo.py

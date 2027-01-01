@@ -29,16 +29,21 @@ def keyword(goal):
 
 def required(scope: Scope):
     goal = scope.goal.casefold()
-    if not re.search(
+    if not keyword(goal) and not re.search(
         r"\b(project|codebase|repo|repository|docs?|documentation|readme|files?|markdown|audit|issues?|problems?)\b",
         goal,
     ):
         raise Blocked("unsupported_objective")
     if re.search(
-        r"\b(deploy|delete|overwrite|send|upload|purchase|email|install|publish|execute|commit|push|pay|modify)\b",
+        r"\b(deploy|delete|overwrite|send|upload|purchase|email|install|publish|execute|commit|push|pay|modify|rewrite|build|implement|create a website|run|rename|remove|fix|repair|edit|change|download)\b",
         goal,
     ):
         raise Blocked("unsupported_effect")
+    if not keyword(goal) and not re.search(
+        r"\b(inspect|review|audit|check|report|search|find|identify|list|scan|prioriti\w*|analyse|analyze|examine|problems?|issues?)\b",
+        goal,
+    ):
+        raise Blocked("unsupported_objective")
     names = ["inspect"]
     if re.search(
         r"\b(project|repo|repository|audit|docs?|documentation|readme|review|problems?|issues?)\b",

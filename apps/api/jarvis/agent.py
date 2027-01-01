@@ -18,7 +18,7 @@ from jarvis import agent_verifier as verifier
 from jarvis import missions as jobs
 from jarvis.agent_files import Blocked, Contract
 from jarvis.core import uid
-from jarvis.db import connect, is_paused
+from jarvis.db import connect, event, is_paused
 from jarvis.events import trace
 from jarvis.privacy import check_private
 
@@ -231,6 +231,7 @@ def checkpoint(db, m, step, result):
         (jobs.proof(payload), time.time(), step["token"]),
     )
     db.execute("UPDATE agent_grants SET reason=NULL WHERE mission=?", (m["id"],))
+    event(db, "mission.tool." + step["tool"] + ".verified", m["id"])
     if isinstance(result, tools.Evidence):
         db.execute(
             "INSERT INTO mission_log VALUES(?,?,?,?,?)",

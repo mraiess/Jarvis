@@ -226,3 +226,13 @@ def test_scope_revisions(owner, project, monkeypatch):
         db.execute("UPDATE nodes SET archived=1 WHERE id=?", (node["id"],))
     assert decide(owner, m).status_code == 409
     assert not missions.claim()
+
+
+def test_objective_contract(owner, project):
+    for goal in ("Build a new project", "Fix this repository", "Translate all project files"):
+        assert owner.post("agent", json={**project, "goal": goal}).status_code == 422
+    job = start(owner, {**project, "goal": 'Find "empty totals"'})
+    result = finish(owner, job)
+    assert result["state"] == "complete"
+    assert "app.py:2" in result["agent"]["report"]["markdown"]
+    assert "mission.tool.publish.verified" in {e["type"] for e in owner.get("events").json()}

@@ -1,0 +1,221 @@
+import hashlib
+import os
+import secrets
+import time
+from contextlib import asynccontextmanager
+from typing import Annotated
+
+from argon2 import PasswordHasher
+from dotenv import load_dotenv
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from pydantic import BaseModel, ConfigDict, Field
+
+from jarvis.core import create_task, timestamp, uid
+from jarvis.db import connect, event, migrate
+
+load_dotenv()
+hasher = PasswordHasher()
+_hash = hasher.hash(os.environ["JARVIS_PASSWORD"]) if os.getenv("JARVIS_PASSWORD") else None
+attempts: dict[str, list[float]] = {}
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    migrate()
+    yield
+
+app = FastAPI(title="Jarvis", lifespan=lifespan)
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+class Login(Strict):
+    password: str = Field(min_length=1, max_length=256)
+
+class Task(Strict):
+    title: str = Field(min_length=1, max_length=300)
+    due: str
+    timezone: str = "UTC"
+    interval_seconds: int | None = Field(default=None, ge=60, le=31536000)
+
+class Reschedule(Strict):
+    due: str
+    timezone: str = "UTC"
+
+class Memory(Strict):
+    subject: str = Field(min_length=1,max_length=100)
+    value: str = Field(min_length=1,max_length=2000)
+    source: str = Field(default="owner",max_length=100)
+
+class Message(Strict):
+    content: str = Field(min_length=1,max_length=4000)
+
+def digest(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+def owner(request: Request) -> None:
+    token = request.cookies.get("jarvis_session","")
+    with connect() as db:
+        valid = db.execute("SELECT 1 FROM sessions WHERE token=? AND expires>?",
+                           (digest(token),time.time())).fetchone()
+    if not valid:
+        raise HTTPException(401,"Login required")
+    if request.method not in ("GET","HEAD","OPTIONS"):
+        origin = request.headers.get("origin")
+        if origin and origin.rstrip("/") != str(request.base_url).rstrip("/"):
+            raise HTTPException(403,"Invalid origin")
+        if request.headers.get("x-jarvis-request") != "1":
+            raise HTTPException(403,"Request header required")
+
+Auth = Annotated[None, Depends(owner)]
+prefix = "/api/v1"
+
+@app.get("/health/live")
+def live():
+    return {"status":"ok"}
+
+@app.get("/health/ready")
+def ready():
+    with connect() as db:
+        db.execute("SELECT 1 FROM tasks LIMIT 1")
+    return {"status":"ready"}
+
+@app.post(prefix+"/auth/login")
+def login(body: Login, request: Request, response: Response):
+    if not _hash:
+        raise HTTPException(503,"Owner password is not configured")
+    ip = request.client.host if request.client else "local"
+    now = time.time()
+    recent = [t for t in attempts.get(ip,[]) if t > now-60]
+    if len(recent) >= 5:
+        raise HTTPException(429,"Try again later")
+    try:
+        hasher.verify(_hash,body.password)
+    except Exception:
+        attempts[ip] = recent+[now]
+        raise HTTPException(401,"Invalid credentials") from None
+    attempts.pop(ip,None)
+    token = secrets.token_urlsafe(32)
+    old = request.cookies.get("jarvis_session","")
+    with connect() as db:
+        db.execute("DELETE FROM sessions WHERE expires<=? OR token=?",(now,digest(old)))
+        db.execute("INSERT INTO sessions VALUES(?,?)",(digest(token),now+86400))
+    response.set_cookie("jarvis_session",token,httponly=True,samesite="strict",
+                        secure=os.getenv("JARVIS_SECURE_COOKIE","false").lower()=="true",max_age=86400)
+    return {"owner":"Owner","timezone":"UTC"}
+
+@app.post(prefix+"/auth/logout")
+def logout(request: Request,response: Response,_: Auth):
+    with connect() as db:
+        db.execute("DELETE FROM sessions WHERE token=?",(digest(request.cookies.get("jarvis_session","")),))
+    response.delete_cookie("jarvis_session")
+    return {"ok":True}
+
+@app.get(prefix+"/me")
+def me(_: Auth):
+    return {"owner":"Owner","provider":"mock"}
+
+def parse_due(due: str, zone: str) -> float:
+    try:
+        return timestamp(due,zone)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc)) from exc
+
+@app.post(prefix+"/tasks")
+def add_task(body: Task, _: Auth):
+    key = create_task(body.title,parse_due(body.due,body.timezone),body.timezone,body.interval_seconds)
+    return {"id":key}
+
+def rows(sql: str, args: tuple = ()):
+    with connect() as db:
+        return [dict(r) for r in db.execute(sql,args).fetchall()]
+
+@app.get(prefix+"/tasks")
+def tasks(_: Auth):
+    return rows("SELECT * FROM tasks ORDER BY due LIMIT 500")
+
+@app.patch(prefix+"/tasks/{key}")
+def reschedule(key: str,body: Reschedule,_: Auth):
+    due = parse_due(body.due,body.timezone)
+    with connect() as db:
+        changed = db.execute("UPDATE tasks SET due=?,timezone=? WHERE id=? AND status='pending'",
+                             (due,body.timezone,key)).rowcount
+        if not changed:
+            raise HTTPException(409,"Task is not pending")
+        db.execute("UPDATE occurrences SET due=?,status='pending',lease=NULL WHERE task_id=? AND status IN ('pending','claimed')",(due,key))
+        event(db,"task.rescheduled",key)
+    return {"ok":True}
+
+@app.delete(prefix+"/tasks/{key}")
+def cancel(key: str,_: Auth):
+    with connect() as db:
+        if not db.execute("UPDATE tasks SET status='cancelled' WHERE id=? AND status='pending'",(key,)).rowcount:
+            raise HTTPException(409,"Task is not pending")
+        db.execute("UPDATE occurrences SET status='cancelled',lease=NULL WHERE task_id=? AND status IN ('pending','claimed')",(key,))
+        event(db,"task.cancelled",key)
+    return {"ok":True}
+
+@app.get(prefix+"/events")
+def events(_: Auth,after: int = 0):
+    return rows("SELECT * FROM events WHERE id>? ORDER BY id LIMIT 200",(after,))
+
+@app.get(prefix+"/approvals")
+def approvals(_: Auth):
+    return []
+
+@app.get(prefix+"/devices")
+def devices(_: Auth):
+    return []
+
+@app.get(prefix+"/memory")
+def memories(_: Auth):
+    return rows("SELECT * FROM memories ORDER BY updated DESC LIMIT 500")
+
+def check_secret(body: Memory):
+    import re
+    if re.search(r"(?i)(password\s*[:=]|api[_ -]?key\s*[:=]|bearer\s+\S+|-----BEGIN .*PRIVATE KEY|sk-[a-z0-9]{16})",
+                 body.subject+" "+body.value):
+        raise HTTPException(422,"Sensitive credentials cannot be stored")
+
+@app.post(prefix+"/memory")
+def add_memory(body: Memory,_: Auth):
+    check_secret(body)
+    key, now = uid(),time.time()
+    with connect() as db:
+        db.execute("INSERT INTO memories VALUES(?,?,?,?,?,?)",(key,body.subject,body.value,body.source,now,now))
+        event(db,"memory.created",key)
+    return {"id":key}
+
+@app.patch(prefix+"/memory/{key}")
+def edit_memory(key: str,body: Memory,_: Auth):
+    check_secret(body)
+    with connect() as db:
+        if not db.execute("UPDATE memories SET subject=?,value=?,updated=? WHERE id=?",
+                          (body.subject,body.value,time.time(),key)).rowcount:
+            raise HTTPException(404,"Memory not found")
+        event(db,"memory.updated",key)
+    return {"ok":True}
+
+@app.delete(prefix+"/memory/{key}")
+def delete_memory(key: str,_: Auth):
+    with connect() as db:
+        if not db.execute("DELETE FROM memories WHERE id=?",(key,)).rowcount:
+            raise HTTPException(404,"Memory not found")
+        event(db,"memory.deleted",key)
+    return {"ok":True}
+
+@app.post(prefix+"/conversations")
+def chat(body: Message,_: Auth):
+    from jarvis.brain import converse
+    return converse(body.content)
+
+@app.get(prefix+"/conversations")
+def conversations(_: Auth):
+    return rows("SELECT * FROM messages ORDER BY created DESC LIMIT 200")
+
+@app.get(prefix+"/jobs")
+def jobs(_: Auth):
+    return rows("SELECT * FROM occurrences ORDER BY due DESC LIMIT 500")
+
+@app.get(prefix+"/memory/export")
+def export_memory(_: Auth):
+    return rows("SELECT * FROM memories ORDER BY updated DESC")

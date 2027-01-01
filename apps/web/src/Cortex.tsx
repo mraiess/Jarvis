@@ -275,6 +275,9 @@ export function Cortex({
         e.type,
       ),
     );
+  const tool = [...data.events]
+    .reverse()
+    .find((e) => e.type.startsWith("mission.tool."));
   const start = useRef(data.events.at(-1)?.id || 0);
   const seq = useRef(0);
   const talking = useTalking(
@@ -604,6 +607,12 @@ export function Cortex({
               Refresh
             </button>
           </div>
+        )}
+        {tool && (
+          <small role="status">
+            Last verified mission step · {tool.type.split(".")[2]} ·{" "}
+            {stamp(tool.created)}
+          </small>
         )}
         {atlas && !list && !loading ? (
           <Suspense

@@ -2,7 +2,14 @@
 import { chromium } from "playwright";
 import { AxeBuilder } from "@axe-core/playwright";
 import { spawn, spawnSync } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
+import {
+  mkdir,
+  writeFile,
+  readFile,
+  readdir,
+  mkdtemp,
+  rm,
+} from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve, join } from "node:path";
@@ -16,8 +23,20 @@ const dir = await mkdtemp(join(tmpdir(), "jarvis-browser-"));
 const repo = fileURLToPath(new URL("../../", import.meta.url));
 const python = join(repo, ".venv/bin/python");
 const password = randomUUID();
+const project = join(dir, "Studio"),
+  output = join(dir, "Reports");
+await mkdir(project);
+await mkdir(output);
+await writeFile(join(project, "README.md"), "# Studio\n[Guide](setup.md)");
+await writeFile(
+  join(project, "app.py"),
+  "# FIXME: handle missing configuration",
+);
+await writeFile(join(project, "studio.json"), "{");
 const env = {
   ...process.env,
+  JARVIS_AGENT_PROJECTS: project,
+  JARVIS_AGENT_OUTPUTS: output,
   PYTHONPATH: join(repo, "apps/api"),
   JARVIS_PASSWORD: password,
   JARVIS_LOCAL_VOICE: "0",
@@ -471,6 +490,7 @@ try {
   await btn("Prepare plan").click();
   assert.equal(await page.locator(".panel li").count(), 3);
   await check("rehearsal");
+  await btn("Evidence plan").click();
   await field("Mission goal").fill("Review local reminders");
   const choices = page.locator(".mission form select").last();
   await choices.selectOption({ index: 1 });
@@ -481,7 +501,38 @@ try {
   await check("mission");
   await btn("Review a one-time AI question").click();
   await btn("Stay local").click();
+  await btn("New mission").click();
+  await btn("Project review").click();
+  await field("Authorized project").selectOption(project);
+  await field("Report folder").selectOption(output);
+  await check("agent-compose");
+  await btn("Review permissions").click();
+  await btn("Approve and run").waitFor();
+  await check("agent-approval");
+  assert.deepEqual(await readdir(output), []);
+  await btn("Approve and run").press("Enter");
+  await btn("Pause mission").waitFor();
+  await navigate("Chat");
+  await navigate("Missions");
+  await btn("Pause mission").click();
+  await btn("Resume mission").waitFor();
+  await btn("Resume mission").click();
+  await text("Verified report").waitFor({ timeout: 30000 });
+  const files = await readdir(output);
+  assert.equal(files.length, 1);
+  const markdown = await readFile(join(output, files[0]), "utf8");
+  assert.match(markdown, /studio\.json/);
+  assert.match(markdown, /Prioritized findings/);
+  assert.equal(await field("Markdown preview").textContent(), markdown);
+  await check("agent-report");
+  await page.setViewportSize({ width: 360, height: 780 });
+  await check("agent-mobile");
+  assert(
+    await page.evaluate(() => document.documentElement.scrollWidth <= 360),
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
   await navigate("Cortex");
+  await page.getByText(/Last verified mission step · publish/).waitFor();
   await btn("New").click();
   await field("Subject").fill("Exhibition");
   await page

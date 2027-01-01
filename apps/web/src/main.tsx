@@ -451,7 +451,9 @@ function App() {
   const [palette, show] = useState(false);
   const [thinking, think] = useState(false);
   const revision = useRef(0);
+  const missionKey = useRef("");
   const signOut = useCallback(() => {
+    missionKey.current = "";
     revision.current++;
     configure(false);
     set(null);
@@ -1087,6 +1089,7 @@ function App() {
             {page === "Missions" && (
               <div className="stack">
                 <Missions
+                  missionKey={missionKey}
                   data={data}
                   now={now.getTime() / 1000}
                   offline={offline}

@@ -4,9 +4,11 @@ import type { Graph, Node } from "./NeuralMap";
 import { Sharing } from "./Sharing";
 import { summary } from "./Integrations";
 import "./missions.css";
+import { Composer, AgentRun, type AgentInfo } from "./Agent";
 
 type Outline = { id: string; version: number; goal: string; state: string };
-type Mission = Outline & {
+export type Mission = Outline & {
+  agent?: AgentInfo;
   started: number;
   ended: number;
   done: number;
@@ -44,15 +46,18 @@ type Mission = Outline & {
 };
 const path = "/missions";
 export function Missions({
+  missionKey,
   data,
   now,
   offline,
 }: {
+  missionKey: { current: string };
   data: Snapshot;
   now: number;
   offline: boolean;
 }) {
-  const [history, index] = useState<Outline[]>([]),
+  const [projectMode, setProjectMode] = useState(true),
+    [history, index] = useState<Outline[]>([]),
     [m, view] = useState<Mission>(),
     [items, set] = useState<Node[]>([]),
     [goal, type] = useState(""),
@@ -63,6 +68,13 @@ export function Missions({
     [busy, wait] = useState(false),
     [share, preview] = useState(false),
     [replan, replace] = useState(false);
+  useEffect(() => {
+    if (missionKey.current) void run("open", missionKey.current);
+  }, []);
+  function show(next: Mission) {
+    missionKey.current = next.id;
+    view(next);
+  }
   const latest = data.events.at(-1)?.id;
   useEffect(() => {
     let live = true;
@@ -88,6 +100,8 @@ export function Missions({
   const byId = new Map(items.map((n) => [n.id, n]));
   const selected = (key: string) => byId.get(key);
   function clear() {
+    missionKey.current = "";
+    setProjectMode(true);
     view(undefined);
     select([]);
     type("");
@@ -112,9 +126,10 @@ export function Missions({
             })
           : await api<Mission>(path + "/" + m!.id, "POST", {
               action,
+              approval: m!.agent?.approval,
               version: m!.version,
             });
-      view(next);
+      show(next);
       replace(false);
     } catch (e) {
       report(
@@ -132,7 +147,7 @@ export function Missions({
   return (
     <section className="panel stack mission">
       <div className="between bar">
-        <h2>Local execution</h2>
+        <h2>Mission control</h2>
         <span>
           {data.system.worker_online ? "Worker online" : "Worker unavailable"} ·{" "}
           {summary(data.system.integration)}
@@ -155,6 +170,22 @@ export function Missions({
             </option>
           ))}
         </select>
+        {!m && (
+          <div className="bar">
+            <button
+              aria-pressed={projectMode}
+              onClick={() => setProjectMode(true)}
+            >
+              Project agent
+            </button>
+            <button
+              aria-pressed={!projectMode}
+              onClick={() => setProjectMode(false)}
+            >
+              Evidence plan
+            </button>
+          </div>
+        )}
         {m && (
           <button disabled={busy} onClick={clear}>
             New mission
@@ -162,7 +193,21 @@ export function Missions({
         )}
       </div>
       {error && <p role="alert">{error}</p>}
-      {!m || replan ? (
+      {!m && projectMode ? (
+        <Composer {...{ items, data, show, ready, wait }} />
+      ) : m?.agent ? (
+        <AgentRun
+          {...{
+            m,
+            info: m.agent,
+            items,
+            run,
+            ready,
+            now,
+            paused: data.system.paused,
+          }}
+        />
+      ) : !m || replan ? (
         <form
           className="stack"
           onSubmit={(e) => {

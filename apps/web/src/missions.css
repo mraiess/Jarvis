@@ -40,3 +40,118 @@
   cursor: pointer;
   color: var(--cyan);
 }
+.mission {
+  container-type: inline-size;
+}
+.mission [aria-pressed="true"] {
+  color: var(--cyan);
+  background: var(--tint);
+}
+.agent strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text);
+}
+.agent strong svg {
+  color: var(--cyan);
+}
+.agent textarea {
+  resize: vertical;
+  min-height: 64px;
+  font: inherit;
+  padding: 10px;
+}
+.agentGrid,
+.agentResult {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+}
+.agentGrid p,
+.agentScope,
+.agentStep p,
+.agentPreview p {
+  font-size: 12px;
+}
+.agentGrid,
+.agentScope {
+  padding: 10px 0;
+  border-top: 1px solid var(--edge);
+}
+.agentResult {
+  grid-template-columns: minmax(242px, 0.86fr) minmax(0, 1.3fr);
+  align-items: start;
+}
+.agentStep {
+  border-bottom: 1px solid var(--line);
+  padding: 10px 0;
+}
+.mission .agentStep summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-size: 12px;
+}
+.agentStep summary::-webkit-details-marker {
+  display: none;
+}
+.agentStep summary span {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--edge);
+  background: var(--bar);
+  flex-shrink: 0;
+}
+.agentStep summary small {
+  margin-left: auto;
+  text-align: right;
+}
+.agentStep.verified summary span,
+.agentStep.running summary span {
+  color: var(--cyan);
+  background: var(--tint);
+}
+.agentStep.running summary small,
+.agentStep summary:hover {
+  color: var(--cyan);
+}
+.agentStep.blocked small,
+.agent [role="alert"] {
+  color: var(--red);
+}
+.agentStep p {
+  margin-top: 6px;
+}
+.agentPreview {
+  background: var(--base);
+  border: 1px solid var(--edge);
+  padding: 12px;
+  border-radius: 5px;
+}
+.agent pre {
+  font:
+    12px/1.6 ui-monospace,
+    monospace;
+  max-height: 280px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--soft);
+  border-block: 1px solid var(--edge);
+  padding: 8px 4px 8px 0;
+}
+.agent code {
+  color: var(--text);
+}
+@container (max-width:630px) {
+  .agentGrid,
+  .agentResult {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

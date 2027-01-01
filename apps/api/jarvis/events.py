@@ -16,7 +16,8 @@ def fetch_events(after: int | None = None, token: str | None = None) -> list[dic
         if (
             token
             and not db.execute(
-                "SELECT 1 FROM sessions WHERE token=? AND expires>?", (token, time.time())
+                "SELECT 1 FROM sessions WHERE token=? AND expires>? AND token NOT IN (SELECT token FROM locked)",
+                (token, time.time()),
             ).fetchone()
         ):
             return None

@@ -165,3 +165,6 @@ Branch `dev/jarvis-cortex` starts at `908c420`. [Actions 53135998942](https://gi
 ### J-029 storage prerequisite
 
 Migration 10 adds stable memory, task and conversation graph identities and encrypted content before new capture surfaces write private text. Local suite passed 131 tests. Five recovery tests then passed including v1 archive migration, absence of marker text from database and WAL, missing keys and a paused restore with a fresh key directory. Browser smoke and Python tests isolate keys. Metadata such as dates, kinds and relationship IDs remains queryable. Existing plaintext exports remain outside application control.
+
+### J-028 • Capture and delivery
+Added owner-only capture, mixed date preview, presentation lock, grouped desktop alerts, occurrence acknowledgements and delivery trace. Focused pytest, Linux Rust build and Chromium smoke passed using fixtures. Native shortcut and popup behavior still needs review.

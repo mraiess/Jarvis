@@ -1,3 +1,4 @@
+import { Trace } from "./Daily";
 import { useEffect, useState } from "react";
 import {
   ArrowUp,
@@ -135,6 +136,7 @@ export function Tasks({
               {t.retry_at ? " · Retrying " + stamp(t.retry_at) : ""}
               {t.timezone !== zone ? " · Scheduled in " + t.timezone : ""}
             </small>
+            <Trace id={t.id} />
           </div>
           {(t.notification === "pending" || t.notification === "review") && (
             <button

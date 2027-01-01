@@ -36,6 +36,50 @@ fn permitted(url: &Url, backend: &Url) -> bool {
                 && url.port().is_none()))
 }
 
+// Fixed window actions only. Never interpret page text as an argument or URL.
+fn auxiliary(app: &AppHandle, backend: &Url, capture: bool) {
+    let label = if capture { "capture" } else { "reminders" };
+    if let Some(win) = app.get_webview_window(label) {
+        if capture {
+            let _ = win.set_focus();
+        }
+        return;
+    }
+    let origin = backend.origin();
+    let mut page = backend.clone();
+    page.set_query(Some(if capture {
+        "mini=capture"
+    } else {
+        "mini=inbox"
+    }));
+    let _ = WebviewWindowBuilder::new(app, label, WebviewUrl::External(page))
+        .title(if capture {
+            "JARVIS · Quick capture"
+        } else {
+            "JARVIS · Reminders"
+        })
+        .inner_size(530., if capture { 235. } else { 200. })
+        .always_on_top(true)
+        .focused(capture)
+        .center()
+        .theme(Some(tauri::Theme::Dark))
+        .on_navigation(move |url| url.origin() == origin && url.path() == "/")
+        .on_new_window(|_, _| NewWindowResponse::Deny)
+        .on_download(|_, _| false)
+        .on_document_title_changed(|win, title| {
+            if title == "JARVIS_OPEN" {
+                reveal(win.app_handle());
+                if let Some(main) = win.app_handle().get_webview_window("main") {
+                    let _ = main.eval("location.hash='inbox'");
+                }
+            }
+            if title == "JARVIS_DISMISS" || title == "JARVIS_OPEN" {
+                let _ = win.destroy();
+            }
+        })
+        .build();
+}
+
 // Only probe IPv4 loopback. No proxy, redirects, credentials or IPC to the server.
 fn ready(port: u16) -> bool {
     fn probe(port: u16) -> std::io::Result<bool> {
@@ -112,6 +156,7 @@ fn main() {
                 .download_dir()
                 .ok()
                 .or_else(|| app.path().home_dir().ok().map(|p| p.join("Downloads")));
+            let alerts = backend.clone();
             let window =
                 WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                     .title("JARVIS")
@@ -121,6 +166,11 @@ fn main() {
                     .center()
                     .background_color(tauri::window::Color(16, 19, 22, 255))
                     .on_navigation(move |url| permitted(url, &allowed))
+                    .on_document_title_changed(move |window, title| {
+                        if title == "JARVIS_ALERT" {
+                            auxiliary(window.app_handle(), &alerts, false);
+                        }
+                    })
                     .on_download(move |view, event| {
                         let success = match event {
                             DownloadEvent::Requested { url, destination } if url == export => {
@@ -152,6 +202,8 @@ fn main() {
                 if let WindowEvent::CloseRequested { api, .. } = e {
                     if hide.load(Ordering::Relaxed) && main.hide().is_ok() {
                         api.prevent_close();
+                    } else {
+                        main.app_handle().exit(0);
                     }
                 }
             });
@@ -164,6 +216,16 @@ fn main() {
                     }
                 })
                 .is_ok();
+            let capture_backend = backend.clone();
+            let keys =
+                std::env::var("JARVIS_CAPTURE_KEY").unwrap_or_else(|_| "Ctrl+Alt+Space".into());
+            if let Ok(hotkey) = keys.parse::<Shortcut>() {
+                let _ = app.global_shortcut().on_shortcut(hotkey, move |app, _, e| {
+                    if e.state() == ShortcutState::Pressed {
+                        auxiliary(app, &capture_backend, true);
+                    }
+                });
+            }
             let show = MenuItem::with_id(
                 app,
                 "show",
@@ -175,6 +237,8 @@ fn main() {
                 true,
                 None::<&str>,
             )?;
+            let quick = MenuItem::with_id(app, "capture", "Quick capture", true, None::<&str>)?;
+            let tab = backend.clone();
             let settings = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?;
             let background = CheckMenuItem::with_id(
                 app,
@@ -186,7 +250,10 @@ fn main() {
             )?;
             let separator = PredefinedMenuItem::separator(app)?;
             let quit = MenuItem::with_id(app, "quit", "Quit desktop app", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&show, &settings, &background, &separator, &quit])?;
+            let menu = Menu::with_items(
+                app,
+                &[&show, &quick, &settings, &background, &separator, &quit],
+            )?;
             let tray = TrayIconBuilder::new()
                 .icon(tauri::image::Image::from_bytes(include_bytes!(
                     "../icons/icon.png"
@@ -196,6 +263,7 @@ fn main() {
                 .show_menu_on_left_click(false)
                 .on_menu_event(move |app, e| match e.id.as_ref() {
                     "show" => reveal(app),
+                    "capture" => auxiliary(app, &tab, true),
                     "settings" => {
                         reveal(app);
                         if let Some(win) = app.get_webview_window("main") {

@@ -76,6 +76,15 @@ export interface Device {
   load_one: number | null;
 }
 export interface Snapshot {
+  inbox: {
+    occurrence: string;
+    task_id: string;
+    due: number;
+    title: string;
+    available: number;
+    revision: number;
+    announced: number;
+  }[];
   tasks: Task[];
   memory: Memory[];
   approvals: Approval[];
@@ -131,6 +140,7 @@ export async function snapshot(): Promise<Snapshot> {
     system,
     devices,
     jobs,
+    inbox,
   ] = await Promise.all([
     api<Activity[]>("/events"),
     api<Task[]>("/tasks"),
@@ -140,6 +150,7 @@ export async function snapshot(): Promise<Snapshot> {
     api<SystemStatus>("/system?timezone=" + encodeURIComponent(browserZone)),
     api<Snapshot["devices"]>("/devices"),
     api<Snapshot["jobs"]>("/jobs"),
+    api<Snapshot["inbox"]>("/inbox"),
   ]);
   // Freeze the choice for this page so a refresh cannot reinterpret an open form.
   if (!clockChecked) {
@@ -156,6 +167,7 @@ export async function snapshot(): Promise<Snapshot> {
     system,
     devices,
     jobs,
+    inbox,
   };
 }
 export const browserZone =

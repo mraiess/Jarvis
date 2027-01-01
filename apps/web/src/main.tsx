@@ -9,6 +9,7 @@ import { createRoot } from "react-dom/client";
 import {
   Activity,
   ArrowRight,
+  LockKeyhole,
   CalendarClock,
   CheckCheck,
   ChevronRight,
@@ -61,6 +62,7 @@ import { Conversation } from "./Conversation";
 import { Orb } from "./Orb";
 import "@fontsource-variable/inter";
 import "./style.css";
+import { QuickDialog, announce, InboxView, mini, Mini } from "./Daily";
 
 const pages = {
   Chat: MessageSquare,
@@ -72,6 +74,7 @@ const pages = {
   Missions: Layers,
   Devices: Monitor,
   Settings,
+  Inbox,
 };
 type Page = keyof typeof pages;
 const names = Object.keys(pages) as Page[];
@@ -368,6 +371,7 @@ function Navigation({
         {names.slice(0, 4).map(item)}
         <small>Operations</small>
         {names.slice(4, 8).map(item)}
+        {item("Inbox")}
         <div className="foot">
           {item("Settings")}
           <button title="Sign out" aria-label="Sign out" onClick={signOut}>
@@ -427,12 +431,21 @@ function App() {
   const heading = useRef<HTMLHeadingElement>(null);
   const [compact, toggleRail] = usePreference("jarvis.rail");
   const [hidden, toggleContext] = usePreference("jarvis.context");
+  const [locked, lock] = useState(localStorage.getItem("jarvis.lock") === "1");
+  const [capture, quick] = useState(false);
+  function protect() {
+    localStorage.setItem("jarvis.lock", "1");
+    lock(true);
+    signOut();
+    void api("/lock", "POST").catch(() => {});
+  }
   const [palette, show] = useState(false);
   const [thinking, think] = useState(false);
   const revision = useRef(0);
   const signOut = useCallback(() => {
     revision.current++;
     set(null);
+    quick(false);
     setNote(undefined);
     alert("");
     edit(undefined);
@@ -446,18 +459,29 @@ function App() {
       const next = await snapshot();
       if (seq === revision.current) {
         set(next);
+        if (localStorage.getItem("jarvis.lock") !== "1") announce(next);
         disconnected(false);
       }
     } catch (e) {
       if (seq !== revision.current) return;
       if (e instanceof RequestError && e.status === 401) signOut();
-      else disconnected(true);
+      else if (e instanceof RequestError && e.status === 423) {
+        lock(true);
+        signOut();
+      } else disconnected(true);
     } finally {
       load(false);
     }
   }, [signOut]);
   useEffect(() => {
     refresh();
+    function sync(e: StorageEvent) {
+      if (e.key === "jarvis.lock" && e.newValue === "1") {
+        signOut();
+        lock(true);
+      }
+    }
+    window.addEventListener("storage", sync);
     function change() {
       const next = route();
       select(next);
@@ -467,7 +491,10 @@ function App() {
       show(false);
     }
     window.addEventListener("hashchange", change);
-    return () => window.removeEventListener("hashchange", change);
+    return () => {
+      window.removeEventListener("hashchange", change);
+      window.removeEventListener("storage", sync);
+    };
   }, [refresh]);
   const signed = !!data;
   const latest = useRef(0);
@@ -550,10 +577,22 @@ function App() {
     },
     { label: "Set a reminder", icon: CalendarClock, run: () => go("Tasks") },
     { label: "Save a fact", icon: Database, run: () => go("Memory") },
+    {
+      label: "Quick capture",
+      icon: Plus,
+      keys: "Ctrl + J",
+      run: () => quick(true),
+    },
+    {
+      label: "Presentation lock",
+      icon: LockKeyhole,
+      keys: "Ctrl + Shift + L",
+      run: protect,
+    },
     ...names.map((p, i) => ({
       label: "Go to " + p,
       icon: pages[p],
-      keys: "Ctrl + " + (i + 1),
+      keys: i < 9 ? "Ctrl + " + (i + 1) : undefined,
       run: () => go(p),
     })),
     {
@@ -571,6 +610,12 @@ function App() {
   ];
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      if (signed && e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "l") {
+        e.preventDefault();
+        protect();
+        return;
+      }
+      if (capture) return;
       if (
         !signed ||
         e.isComposing ||
@@ -580,6 +625,11 @@ function App() {
       )
         return;
       const letter = e.key.toLowerCase();
+      if (letter === "j" && !palette) {
+        e.preventDefault();
+        quick(true);
+        return;
+      }
       if (letter === "k") {
         e.preventDefault();
         show(!palette);
@@ -605,7 +655,43 @@ function App() {
   });
   if (loading)
     return <main className="loading">Connecting to the local API…</main>;
-  if (!data) return <SignIn onLogin={refresh} offline={offline} />;
+  if (mini)
+    return (
+      <Mini
+        shared={
+          data && !locked ? { data, update, busy: busy || offline } : null
+        }
+        error={error}
+      />
+    );
+  if (locked || !data)
+    return (
+      <>
+        {locked && (
+          <button
+            className="stop lockStop"
+            onClick={async () => {
+              try {
+                await api("/stop", "POST");
+                alert("Jobs stopped");
+              } catch {
+                alert("Stop unconfirmed. Check the service.");
+              }
+            }}
+          >
+            Stop jobs {error}
+          </button>
+        )}
+        <SignIn
+          offline={offline && !locked}
+          onLogin={async () => {
+            localStorage.removeItem("jarvis.lock");
+            lock(false);
+            await refresh();
+          }}
+        />
+      </>
+    );
   const shared = { data, update, busy: busy || offline };
   const pending = data.tasks.filter((t) => t.status === "pending").length;
   const paused = data.system.paused;
@@ -690,9 +776,31 @@ function App() {
             {page}
           </h1>
           {page === "Chat" && <span className="model">Local mock</span>}
+          {data.inbox.length > 0 && (
+            <button className="accent inboxCount" onClick={() => go("Inbox")}>
+              <Inbox />
+              {data.inbox.length}
+            </button>
+          )}
           <div className="grow" />
           <button
             className="icon"
+            aria-label="Quick capture"
+            title="Quick capture · Ctrl+J"
+            onClick={() => quick(true)}
+          >
+            <Plus />
+          </button>
+          <button
+            className="icon"
+            aria-label="Presentation lock"
+            title="Presentation lock · Ctrl+Shift+L"
+            onClick={protect}
+          >
+            <LockKeyhole />
+          </button>
+          <button
+            className="icon keys"
             aria-label="Keyboard shortcuts"
             title="Keyboard shortcuts"
             onClick={() => show(true)}
@@ -791,6 +899,7 @@ function App() {
                 </div>
               </div>
             )}
+            {page === "Inbox" && <InboxView {...shared} />}
             {page === "Tasks" && <Tasks {...shared} initial={initial} />}
 
             {page === "Activity" && (
@@ -990,6 +1099,14 @@ function App() {
           })}
         </time>
       </footer>
+      {capture && (
+        <QuickDialog
+          close={() => {
+            quick(false);
+            refresh();
+          }}
+        />
+      )}
       {palette && <Commands items={commands} close={() => show(false)} />}
     </div>
   );

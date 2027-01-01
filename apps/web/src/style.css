@@ -1373,3 +1373,33 @@ summary {
     white-space: nowrap;
   }
 }
+.capture {
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+}
+.capture .actions {
+  margin: 0;
+}
+.capture [aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--cyan);
+}
+.lockStop {
+  position: absolute;
+  right: 16px;
+  top: 12px;
+  z-index: 4;
+}
+.pageTitle {
+  gap: 8px;
+}
+@media (max-width: 550px) {
+  .pageTitle .model,
+  .pageTitle .keys {
+    display: none;
+  }
+  .pageTitle {
+    gap: 4px;
+  }
+}

@@ -20,7 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from jarvis import approvals as review
-from jarvis import devices
+from jarvis import daily, devices
 from jarvis.core import cancel_task, create_task, revoke_notifications, set_paused, timestamp, uid
 from jarvis.db import connect, event, migrate, paused
 from jarvis.events import fetch_events, stream
@@ -111,6 +111,12 @@ def owner(request: Request) -> None:
         valid = db.execute(
             "SELECT 1 FROM sessions WHERE token=? AND expires>?", (digest(token), time.time())
         ).fetchone()
+        if (
+            valid
+            and request.url.path not in ("/api/v1/stop", "/api/v1/auth/logout")
+            and db.execute("SELECT 1 FROM locked WHERE token=?", (digest(token),)).fetchone()
+        ):
+            raise HTTPException(423, "Workspace locked")
     if not valid or not _hash:
         raise HTTPException(401, "Login required")
     if request.method not in ("GET", "HEAD", "OPTIONS"):
@@ -524,6 +530,17 @@ def resume(_: Auth):
 def resolve_approval(key: str, decision: str, _: Auth, body: Approval | None = None):
     return review.decide(key, decision, body.digest if body else None)
 
+
+@app.post(prefix + "/lock")
+def lock(request: Request, _: Auth):
+    with connect() as db:
+        db.execute(
+            "INSERT OR IGNORE INTO locked VALUES(?)", (digest(request.cookies["jarvis_session"]),)
+        )
+    return {"locked": True}
+
+
+app.include_router(daily.router, prefix=prefix, dependencies=[Depends(owner)])
 
 # Serve the compiled dashboard when available. API routes take precedence.
 web_dist = Path(__file__).resolve().parents[2] / "web" / "dist"

@@ -113,6 +113,17 @@ MIGRATIONS = [
     CREATE TRIGGER forget_message AFTER DELETE ON messages BEGIN DELETE FROM nodes WHERE id=old.id; END;
     """
     + "\n".join(vault.triggers()),
+    """
+    CREATE TABLE alerts(occurrence TEXT PRIMARY KEY REFERENCES deliveries(occurrence_id),
+        available REAL NOT NULL,state TEXT NOT NULL DEFAULT 'open',revision INTEGER DEFAULT 0,
+        announced INTEGER DEFAULT 0);
+    CREATE TRIGGER notify_delivery AFTER INSERT ON deliveries BEGIN
+        INSERT INTO alerts(occurrence,available) VALUES(new.occurrence_id,new.created); END;
+    CREATE TABLE captures(request_id TEXT PRIMARY KEY,object_id TEXT);
+    CREATE TABLE locked(token TEXT PRIMARY KEY REFERENCES sessions ON DELETE CASCADE);
+    CREATE TABLE phone_actions(occurrence TEXT PRIMARY KEY REFERENCES alerts,
+        revision INTEGER,done_hash TEXT,snooze_hash TEXT,expires REAL);
+    """,
 ]
 
 

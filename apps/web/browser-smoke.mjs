@@ -33,9 +33,20 @@ await writeFile(
   "# FIXME: handle missing configuration",
 );
 await writeFile(join(project, "studio.json"), "{");
+const imports = join(dir, "Imports");
+await mkdir(imports);
+await writeFile(
+  join(imports, "calendar.json"),
+  JSON.stringify({
+    items: [{ start: { date: "2027-01-11" }, summary: "Studio design review" }],
+  }),
+);
 const env = {
   ...process.env,
   JARVIS_AGENT_PROJECTS: project,
+  JARVIS_AGENT_IMPORTS: imports,
+  JARVIS_OFFICIAL_PAGES: "",
+  JARVIS_PUBLIC_REPO: "",
   JARVIS_AGENT_OUTPUTS: output,
   PYTHONPATH: join(repo, "apps/api"),
   JARVIS_PASSWORD: password,
@@ -151,14 +162,6 @@ try {
       });
     console.log(name, "— axe findings", result.violations.length);
   }
-  const disabledMic = async (route) => {
-    const response = await route.fetch();
-    await route.fulfill({
-      response,
-      json: { ...(await response.json()), local_voice: false },
-    });
-  };
-  await page.route("**/api/v1/system*", disabledMic);
   await page.goto(url);
   await field("Owner password").waitFor();
   await check("login");
@@ -182,12 +185,20 @@ try {
   await page.setViewportSize({ width: 1440, height: 900 });
   await btn("Skip · Use offline").click();
   await page.getByRole("dialog").waitFor({ state: "hidden" });
+  const originalSystem = await context.request.get(url + "/api/v1/system");
+  assert(originalSystem.ok());
+  const systemFixture = await originalSystem.json();
+  assert.equal(systemFixture.local_voice, true);
+  const disabledMic = (route) =>
+    route.fulfill({ json: { ...systemFixture, local_voice: false } });
+  await page.route("**/api/v1/system*", disabledMic);
   await page.reload();
   await text("Online").waitFor();
   assert.equal(await page.getByRole("dialog").count(), 0);
   await page.getByRole("img", { name: "Assistant idle" }).waitFor();
   assert(await btn("Mic off · start with make run-voice").isDisabled());
   await check("workspace");
+  await page.unroute("**/api/v1/system*", disabledMic);
   await page.keyboard.press("Control+b");
   assert.equal(
     await btn("Toggle navigation").getAttribute("aria-pressed"),
@@ -534,6 +545,18 @@ try {
   assert.match(markdown, /Prioritized findings/);
   assert.equal(await field("Markdown preview").textContent(), markdown);
   await check("agent-report");
+  await btn("New mission").click();
+  await field("Mission source").selectOption("calendar");
+  await field("Project objective").fill("Résume le calendrier");
+  await field("Report folder").selectOption(output);
+  await btn("Review permissions").click();
+  await btn("Approve and run").click();
+  await text("Verified report").waitFor({ timeout: 20000 });
+  assert.match(
+    await field("Markdown preview").textContent(),
+    /Studio design review/,
+  );
+  await check("calendar-brief");
   await page.setViewportSize({ width: 360, height: 780 });
   await check("agent-mobile");
   assert(
@@ -653,16 +676,26 @@ try {
   await btn("Delete thread").click();
   await btn("Review deletion").waitFor({ state: "detached" });
   await field("Message").waitFor();
+  const lockResponse = page.waitForResponse(
+    (r) => r.url().endsWith("/api/v1/lock") && r.request().method() === "POST",
+  );
   await page.keyboard.press("Control+Shift+l");
+  assert.equal((await lockResponse).status(), 200);
+  assert.equal((await context.request.get(url + "/api/v1/me")).status(), 423);
   await field("Owner password").waitFor();
   await btn("Stop jobs").waitFor();
   assert.equal(await page.locator(".conversation").count(), 0);
   await page.reload();
+  const loginResponse = page.waitForResponse(
+    (r) =>
+      r.url().endsWith("/api/v1/auth/login") && r.request().method() === "POST",
+  );
   await field("Owner password").fill(password);
   await field("Owner password").press("Enter");
+  assert.equal((await loginResponse).status(), 200);
+  assert.equal((await context.request.get(url + "/api/v1/me")).status(), 200);
   await field("Message").waitFor();
 
-  await page.unroute("**/api/v1/system*", disabledMic);
   // Chromium supplies synthetic samples. Intercept only the capability and
   // decoder here. Generated English phrases exercise the API in test-voice.
   await page.route(

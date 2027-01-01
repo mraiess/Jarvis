@@ -6,6 +6,7 @@ import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from hashlib import sha256
 from pathlib import PurePosixPath
 from typing import Literal
@@ -237,7 +238,16 @@ def records(req: Selection, until, task):
             or (item["kind"] == "task") != task
         ):
             raise Blocked("selected_record_changed")
-        notes.append(f"{item['subject'][:90]} · {item['value'][:140]} · {item['source'][:60]}")
+        ref = key[:8]
+        if task:
+            due = datetime.fromtimestamp(item["due"], UTC).strftime("%Y-%m-%d %H:%M UTC")
+            notes.append(f"{due} · {item['subject'][:90]} · {item['value']} · task {ref}")
+        else:
+            notes.append(
+                f"{item['subject'][:90]} · {item['value'][:140]} · {item['source'][:60]} · record {ref}"
+            )
+    if task:
+        notes.sort()
     if edges:
         notes.append(f"{len(edges)} confirmed relationships among the selected records.")
     return Evidence(
@@ -267,8 +277,14 @@ def summarize(req: Synthesis, until):
     if not req.scope.project:
         sections = ["# Evidence brief", "", plain(req.scope.goal), "", "## Summary", ""]
         for name, source in sorted(sources.items()):
-            sections.append(f"- {name.title()} · {source.count} selected entries")
-        sections.append("Only the approved evidence below was used.")
+            if name == "reference":
+                sections.append(plain(source.notes[1]))
+                highlights = source.notes[2:5]
+            else:
+                sections.append(f"{source.count} selected {name if name == 'tasks' else 'records'}")
+                highlights = source.notes[:3]
+            sections.extend(f"- {plain(note)}" for note in highlights)
+            sections.append("")
     elif not ranked:
         sections.append(
             "No matching issues in the checks performed. This does not establish correctness."

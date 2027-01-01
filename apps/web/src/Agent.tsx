@@ -11,7 +11,18 @@ import type { Mission } from "./Missions";
 import type { Node } from "./NeuralMap";
 
 type Folders = { projects: string[]; outputs: string[] };
+type Reference = {
+  kind: string;
+  target: string;
+  folder: { path: string } | null;
+};
+type Capabilities = {
+  sources: Record<string, Reference>;
+  languages: string[];
+  tools: Record<string, { criterion: string; scope: string; timeout: number }>;
+};
 export type AgentInfo = {
+  source: Reference | null;
   project: string;
   output: string;
   file: string;
@@ -31,6 +42,7 @@ export type AgentInfo = {
 };
 const names: Record<string, string> = {
   plan: "Plan the review",
+  reference: "Read selected source",
   inspect: "Inspect files",
   docs: "Check documentation",
   search: "Search for issues",
@@ -42,8 +54,16 @@ const names: Record<string, string> = {
 };
 function explain(code: string) {
   const problems: Record<string, string> = {
+    missing_source:
+      "Select matching evidence or a configured source for this objective.",
+    invalid_source: "The selected file has an unsupported format.",
+    source_unavailable:
+      "Could not read the approved destination. Check availability before reviewing another mission.",
+    source_revoked: "Access changed. Review a new mission.",
+    source_already_requested:
+      "The approved read was interrupted. Start a new mission to try again.",
     unsupported_objective:
-      "Ask for a project review, documentation check or file search.",
+      "Try a review, selected evidence brief or quoted search in English, French or Darija.",
     unsupported_effect:
       "Only local review and a new Markdown report are supported.",
     selected_record_changed:
@@ -80,7 +100,9 @@ export function Composer({
   ready: boolean;
   wait: (sending: boolean) => void;
 }) {
-  const [folders, set] = useState<Folders>(),
+  const [caps, discover] = useState<Capabilities>(),
+    [scope, selectScope] = useState("project"),
+    [folders, set] = useState<Folders>(),
     [project, source] = useState(""),
     [output, destination] = useState(""),
     [goal, type] = useState(""),
@@ -91,6 +113,9 @@ export function Composer({
     enabled =
       config.state === "active" && config.verified.includes(config.model);
   useEffect(() => {
+    api<Capabilities>("/agent/capabilities")
+      .then(discover)
+      .catch(() => report("Unable to load source permissions."));
     api<Folders>("/agent/folders")
       .then(set)
       .catch(() =>
@@ -108,7 +133,8 @@ export function Composer({
       show(
         await api<Mission>("/agent", "POST", {
           goal: goal.trim(),
-          project,
+          project: scope === "project" ? project : "",
+          source: ["project", "records"].includes(scope) ? "" : scope,
           output,
           provider,
           memories: revisions(false),
@@ -159,37 +185,96 @@ export function Composer({
         >
           Check docs
         </button>
-        <small>Use double quotes for a literal search.</small>
+        <button
+          type="button"
+          onClick={() => {
+            selectScope("records");
+            type("Résume les notes sélectionnées.");
+          }}
+        >
+          Selected records
+        </button>
+        <small>
+          {caps?.languages.join(" · ")} · Quote a phrase for literal search.
+        </small>
       </div>
-      <div className="agentGrid">
-        {(["projects", "outputs"] as const).map((k, i) => (
-          <label key={k}>
-            <strong>
-              <FolderOpen size={14} />
-              {i ? "Report folder" : "Authorized project"}
-            </strong>
-            <select
-              aria-label={i ? "Report folder" : "Authorized project"}
-              required
-              value={i ? output : project}
-              onChange={(e) => (i ? destination : source)(e.target.value)}
-            >
-              <option value="">Select folder…</option>
-              {folders?.[k].map((path) => (
-                <option key={path}>{path}</option>
-              ))}
-            </select>
-          </label>
-        ))}
-      </div>
-      {folders && (!folders.projects.length || !folders.outputs.length) && (
-        <p role="status">
-          No folder pair configured. Set JARVIS_AGENT_PROJECTS and
-          JARVIS_AGENT_OUTPUTS to separate absolute directories and restart
-          JARVIS.
-        </p>
+      <label>
+        Mission source
+        <select
+          aria-label="Mission source"
+          value={scope}
+          onChange={(e) => {
+            selectScope(e.target.value);
+            type("");
+          }}
+        >
+          <option value="project">Authorized project</option>
+          <option value="records">
+            Selected tasks and Cortex records only
+          </option>
+          {Object.entries(caps?.sources || {}).map(([key, ref]) => (
+            <option key={key} value={key}>
+              {ref.folder ? "Local export" : "One public GET"} · {ref.kind} ·{" "}
+              {ref.target}
+            </option>
+          ))}
+        </select>
+      </label>
+      {caps && (
+        <details>
+          <summary>Available tools and permissions</summary>
+          {Object.entries(caps.tools).map(([name, spec]) => (
+            <p key={name}>
+              <b>{name}</b> · {spec.scope} · {spec.timeout}s · {spec.criterion}
+            </p>
+          ))}
+          <small>
+            Only configured sources appear above. Mail and calendar use local
+            JSON exports. No account connection.
+          </small>
+        </details>
       )}
-      <details>
+      <div className="agentGrid">
+        {(["projects", "outputs"] as const).map((k, i) =>
+          i === 0 && scope !== "project" ? (
+            <p key={k}>
+              {scope === "records"
+                ? "Choose at least one record below."
+                : caps?.sources[scope]?.folder
+                  ? "Only the selected local export is read."
+                  : "One request to the exact public URL after approval."}
+            </p>
+          ) : (
+            <label key={k}>
+              <strong>
+                <FolderOpen size={14} />
+                {i ? "Report folder" : "Authorized project"}
+              </strong>
+              <select
+                aria-label={i ? "Report folder" : "Authorized project"}
+                required
+                value={i ? output : project}
+                onChange={(e) => (i ? destination : source)(e.target.value)}
+              >
+                <option value="">Select folder…</option>
+                {folders?.[k].map((path) => (
+                  <option key={path}>{path}</option>
+                ))}
+              </select>
+            </label>
+          ),
+        )}
+      </div>
+      {folders &&
+        ((scope === "project" && !folders.projects.length) ||
+          !folders.outputs.length) && (
+          <p role="status">
+            No folder pair configured. Set JARVIS_AGENT_PROJECTS and
+            JARVIS_AGENT_OUTPUTS to separate absolute directories and restart
+            JARVIS.
+          </p>
+        )}
+      <details open={scope === "records" || undefined}>
         <summary>Include local evidence · {selected.length} selected</summary>
         <p>
           Selected excerpts will appear in the plaintext report. They stay off
@@ -245,7 +330,7 @@ export function Composer({
             value={provider}
             onChange={(e) => choose(e.target.value)}
           >
-            <option value="local">Local · offline</option>
+            <option value="local">Local planner</option>
             <option value="gemini" disabled={!enabled}>
               Gemini · {enabled ? config.model : "set up in Integrations"}
             </option>
@@ -253,7 +338,7 @@ export function Composer({
         </label>
         <p>
           {provider === "local"
-            ? "Static checks only. Project code never runs."
+            ? "Uses only the approved tools. Project code never runs."
             : "One Gemini planning request after approval. Keep secrets out of the objective."}
         </p>
       </div>
@@ -265,7 +350,8 @@ export function Composer({
             !ready ||
             data.system.paused ||
             !goal.trim() ||
-            !project ||
+            (scope === "project" && !project) ||
+            (scope === "records" && !selected.length) ||
             !output ||
             (provider === "gemini" && !enabled)
           }
@@ -301,10 +387,26 @@ export function AgentRun({
   const target = a.output + (a.output.includes("\\") ? "\\" : "/") + a.file;
   const scope = (
     <div className="stack agentScope">
-      <p>
-        Read eligible project files, inspect documentation and search text in{" "}
-        <code>{a.project}</code>. Allow one local replan if evidence changes.
-      </p>
+      {a.project && (
+        <p>
+          Read eligible project files, inspect documentation and search text in{" "}
+          <code>{a.project}</code>. Allow one local replan if evidence changes.
+        </p>
+      )}
+      {a.source && (
+        <p>
+          {a.source.folder
+            ? "Read local " +
+              a.source.kind +
+              " export in " +
+              a.source.folder.path +
+              " · "
+            : "Authorize one public HTTPS GET without credentials · "}
+          <code>{a.source.target}</code>. Up to ten matching excerpts may appear
+          in the report.
+        </p>
+      )}
+      <p>Required reads · {a.tools.join(", ")}</p>
       <p>
         Create one plaintext report without overwriting files at{" "}
         <code>{target}</code>
@@ -334,7 +436,7 @@ export function AgentRun({
           <pre tabIndex={0}>{a.prompt}</pre>
         </>
       ) : (
-        <p>Local planner · no provider request</p>
+        <p>Local planner · no Gemini request</p>
       )}
       <small>
         {review ? "Review" : "Authorization"} expires {stamp(a.expires)}
@@ -389,7 +491,9 @@ export function AgentRun({
               {review
                 ? a.model
                   ? "Approve one Gemini request and run"
-                  : "Approve and run"
+                  : a.source && !a.source.folder
+                    ? "Approve public read and run"
+                    : "Approve and run"
                 : "Resume mission"}
             </button>
           )}
@@ -417,7 +521,9 @@ export function AgentRun({
                     <span>
                       {s.state === "verified" ? <Check size={13} /> : s.num}
                     </span>
-                    {names[s.tool] || s.tool}
+                    {!a.project && s.tool === "summarize"
+                      ? "Prepare evidence brief"
+                      : names[s.tool] || s.tool}
                     <small>
                       {pending.length && s.state !== "blocked"
                         ? "after " + pending.join(", ")
@@ -440,7 +546,8 @@ export function AgentRun({
                 Verified report
               </strong>
               <p>
-                {a.report.findings} findings · {a.receipt.size} bytes
+                {a.project ? a.report.findings + " findings" : "Evidence brief"}{" "}
+                · {a.receipt.size} bytes
               </p>
               <pre tabIndex={0} aria-label="Markdown preview">
                 {a.report.markdown}

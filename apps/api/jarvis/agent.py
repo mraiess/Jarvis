@@ -90,7 +90,15 @@ def expand(db, m, blueprint):
         add(db, m, i, step.tool, step.effort, deps)
         order[step.tool] = i
     i = len(order) + 2
-    add(db, m, i, "summarize", 2, list(order.values()))
+    add(
+        db,
+        m,
+        i,
+        "summarize",
+        2,
+        list(order.values()),
+        None if "inspect" in order else "Highlight and cite only selected evidence.",
+    )
     add(db, m, i + 1, "validate", 2, [i], "Recheck the goal, sources, order and citations.")
     add(db, m, i + 2, "publish", 1, [i + 1])
 

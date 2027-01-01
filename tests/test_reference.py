@@ -160,3 +160,24 @@ def test_disallowed_planner():
                 ],
             ),
         )
+
+
+def test_agenda_order(owner, project):
+    from jarvis.core import create_task
+
+    keys = [
+        create_task(name, stamp, "UTC")
+        for name, stamp in (("Later", 2209000000), ("Sooner", 2208900000))
+    ]
+    nodes = owner.get("cortex").json()["nodes"]
+    tasks = {k: next(n["updated"] for n in nodes if n["id"] == k) for k in keys}
+    result = finish(
+        owner,
+        start(
+            owner,
+            {"goal": "Liste les tâches choisies", "tasks": tasks, "output": project["output"]},
+        ),
+    )
+    report = result["agent"]["report"]["markdown"]
+    assert report.index("Sooner") < report.index("Later")
+    assert "UTC" in report and "task " + keys[0][:8] in report

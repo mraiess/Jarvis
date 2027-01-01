@@ -357,6 +357,7 @@ try {
     for (const view of [
       "Tasks",
       "Memory",
+      "Cortex",
       "Chat",
       "Approvals",
       "Settings",
@@ -383,7 +384,98 @@ try {
   await btn("Show conversation").click();
   await page.getByText(/Calendar is disconnected/).waitFor();
   await check("history");
+  await page.keyboard.press("Control+j");
+  await field("Capture text").fill("Fekkerni demain à 9h workshop");
+  await field("Capture text").press("Enter");
+  await page
+    .getByText(/workshop/)
+    .first()
+    .waitFor();
+  await page.keyboard.press("Escape");
+  await navigate("Cortex");
+  await btn("New").click();
+  await field("Subject").fill("Exhibition");
+  await page
+    .getByRole("textbox", { name: "Details", exact: true })
+    .fill("Prepare the kinetic sculpture");
+  await field("Project").fill("Atelier");
+  await btn("Save record").click();
+  await page.getByRole("heading", { name: "Exhibition" }).waitFor();
+  await btn("Edit").click();
+  await page
+    .getByRole("textbox", { name: "Details", exact: true })
+    .fill("Review the kinetic sculpture");
+  await btn("Save record").click();
+  await text("Review the kinetic sculpture").waitFor();
+  const post = async (path, data) => {
+    const r = await context.request.post(url + "/api/v1/" + path, {
+      data,
+      headers: { "X-Jarvis-Request": "1" },
+    });
+    assert(r.ok(), path + " " + r.status());
+    return r.json();
+  };
+  const records = [];
+  const topics = [
+    "Exhibition hall",
+    "Floor plan",
+    "Lighting",
+    "Sound installation",
+    "Projection",
+    "Gallery entrance",
+    "Transport",
+    "Catalogue",
+    "Studio",
+  ];
+  for (let i = 0; i < 45; i++) {
+    records.push(
+      (
+        await post("cortex", {
+          subject: topics[i % 9] + " · " + (1 + Math.floor(i / 9)),
+          value:
+            i === 0
+              ? "Invoice due after delivery"
+              : "Review with the design team",
+          project: "Atelier",
+          kind: [
+            "decision",
+            "project",
+            "note",
+            "source",
+            "fact",
+            "preference",
+            "person",
+          ][i % 7],
+          source: "Studio journal",
+        })
+      ).id,
+    );
+    if (i)
+      await post("links", {
+        src: records[Math.floor((i - 1) / 3)],
+        dst: records[i],
+        relation: "about",
+      });
+  }
+  await field("Project scope").selectOption("Atelier");
+  await field("Search local records").fill("facture");
+  await btn("Recall").click();
+  await page.locator("[data-hit=true]").first().waitFor();
+  assert.equal(await page.locator("[data-hit=true]").count(), 4);
+  await check("cortex");
+  await btn("3D").click();
+  await btn("Zoom in").click();
+  await btn("List").click();
+  await page.locator(".recordList button").first().focus();
+  await page.keyboard.press("Enter");
+  await btn("Pin").click();
+  await btn("Unpin").waitFor();
+  await btn("Review deletion").click();
+  await page
+    .getByRole("heading", { name: "Approvals", exact: true, level: 1 })
+    .waitFor();
 
+  await navigate("Chat");
   // Chromium supplies synthetic samples. Intercept only the capability and
   // decoder here. Generated English phrases exercise the API in test-voice.
   await page.route(

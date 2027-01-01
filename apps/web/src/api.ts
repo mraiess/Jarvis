@@ -76,6 +76,8 @@ export interface Device {
   load_one: number | null;
 }
 export interface Snapshot {
+  thread: string;
+  threads: { id: string; name: string; project: string | null }[];
   inbox: {
     occurrence: string;
     task_id: string;
@@ -131,7 +133,9 @@ export async function api<T>(
   return response.json();
 }
 export async function snapshot(): Promise<Snapshot> {
+  const thread = sessionStorage.getItem("thread") || "";
   const [
+    threads,
     events,
     tasks,
     memory,
@@ -142,11 +146,15 @@ export async function snapshot(): Promise<Snapshot> {
     jobs,
     inbox,
   ] = await Promise.all([
+    api<Snapshot["threads"]>("/threads"),
     api<Activity[]>("/events"),
     api<Task[]>("/tasks"),
     api<Memory[]>("/memory"),
     api<Approval[]>("/approvals"),
-    api<Message[]>("/conversations"),
+    api<Message[]>(
+      "/conversations" +
+        (thread ? "?thread=" + encodeURIComponent(thread) : ""),
+    ),
     api<SystemStatus>("/system?timezone=" + encodeURIComponent(browserZone)),
     api<Snapshot["devices"]>("/devices"),
     api<Snapshot["jobs"]>("/jobs"),
@@ -159,6 +167,8 @@ export async function snapshot(): Promise<Snapshot> {
     clockChecked = true;
   }
   return {
+    threads,
+    thread: threads.some((t) => t.id === thread) ? thread : "",
     tasks,
     memory,
     approvals,

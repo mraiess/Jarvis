@@ -1,0 +1,225 @@
+.cortex {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(286px, 26vw, 375px);
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.brainPane,
+.inspector section,
+.recordForm form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.inspector {
+  background: var(--panel);
+  border-left: 1px solid var(--edge);
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.inspector section,
+.recordForm form {
+  padding: 19px;
+  gap: 14px;
+  border-bottom: 1px solid var(--edge);
+}
+.inspector p,
+.recordForm p {
+  white-space: pre-line;
+}
+.inspector small,
+.timeline small {
+  color: var(--muted);
+  line-height: 1.7;
+}
+.bar {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.bar :is(input, select) {
+  width: auto;
+  padding: 6px 9px;
+  max-width: 100%;
+  font-size: 12px;
+}
+.bar :is(select, input:not([type="checkbox"])) {
+  flex: 1 1 110px;
+}
+.bar label,
+.recordForm label {
+  flex: 1;
+}
+.cortex button,
+.threadBar button,
+.recordForm button {
+  padding: 6px 9px;
+  font-size: 12px;
+}
+.cortex button[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--cyan);
+}
+.find,
+.layers,
+.timeline,
+.legend {
+  padding: 12px 18px;
+}
+.find input {
+  flex: 3 1 170px !important;
+}
+.layers {
+  padding-top: 0;
+  border-bottom: 1px solid var(--edge);
+}
+.layers select,
+.layers label {
+  flex: none;
+}
+.legend button {
+  gap: 6px;
+  padding: 3px 6px;
+  color: var(--soft);
+}
+.timeline {
+  justify-content: space-between;
+  border-top: 1px solid var(--edge);
+}
+.timeline label {
+  flex: none;
+}
+.cortex [role="status"] {
+  padding: 4px 18px;
+  color: var(--cyan);
+}
+.neural,
+.recordList {
+  flex: 1;
+  min-height: 225px;
+  position: relative;
+  overflow: hidden;
+  background: #0e1216;
+}
+.recordList {
+  overflow: auto;
+  padding: 12px;
+}
+.neural {
+  background-image: radial-gradient(#24323b 0.75px, transparent 0.9px);
+  background-size: 22px 22px;
+}
+.neural .map {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  touch-action: none;
+  user-select: none;
+}
+.mapTools {
+  position: absolute;
+  bottom: 8px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  background: #141a20;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+}
+.mapTools small {
+  padding: 0 8px;
+}
+.cortex i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+.cortex .result {
+  display: flex;
+  text-align: left;
+  justify-content: start;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  overflow-wrap: anywhere;
+  font-weight: 525;
+}
+.result small {
+  display: block;
+  white-space: normal;
+  color: var(--soft);
+  font-size: 12px;
+  font-weight: 400;
+}
+.result span {
+  min-width: 0;
+}
+.connection {
+  border-top: 1px solid var(--edge);
+  padding-top: 8px;
+}
+.recordForm {
+  padding: 0;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid #383e48;
+  border-radius: 8px;
+  width: min(460px, 95vw);
+}
+.recordForm::backdrop {
+  background: #060a10bd;
+}
+.threadBar {
+  border-bottom: 1px solid var(--line);
+  padding: 5px 16px;
+  font-size: 12px;
+}
+.threadBar select {
+  max-width: 200px;
+  background: transparent;
+  border: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .signal {
+    animation: recall 1.5s ease-out forwards;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  @keyframes recall {
+    to {
+      transform: scale(2.6);
+      opacity: 0;
+    }
+  }
+}
+@media (max-width: 960px), (max-height: 620px) {
+  .cortex {
+    display: block;
+  }
+  .brainPane {
+    height: max(660px, 86vh);
+  }
+  .inspector {
+    border-top: 1px solid var(--line);
+  }
+  .bar.find,
+  .layers,
+  .timeline,
+  .legend {
+    padding: 8px;
+  }
+  .legend button {
+    font-size: 11px;
+  }
+  .threadBar {
+    padding: 2px 6px;
+  }
+  .threadBar select {
+    max-width: 143px;
+  }
+}

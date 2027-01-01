@@ -1,3 +1,5 @@
+import { Cortex } from "./Cortex";
+import { Brain } from "lucide-react";
 import {
   useEffect,
   useLayoutEffect,
@@ -75,6 +77,7 @@ const pages = {
   Devices: Monitor,
   Settings,
   Inbox,
+  Cortex: Brain,
 };
 type Page = keyof typeof pages;
 const names = Object.keys(pages) as Page[];
@@ -369,6 +372,7 @@ function Navigation({
       <nav aria-label="Workspace" className="desktop">
         <small>Workspace</small>
         {names.slice(0, 4).map(item)}
+        {item("Cortex")}
         <small>Operations</small>
         {names.slice(4, 8).map(item)}
         {item("Inbox")}
@@ -531,7 +535,9 @@ function App() {
       const response = await api<{ memory?: MemoryRequest }>(
         path,
         method,
-        body,
+        path === "/conversations" && data?.thread
+          ? { ...(body as object), thread: data.thread }
+          : body,
       );
       if (path === "/auth/logout") signOut();
       else if (path === "/conversations" && response.memory) {
@@ -832,6 +838,8 @@ function App() {
             failed={!!error}
             thinking={thinking}
           />
+        ) : page === "Cortex" ? (
+          <Cortex data={data} />
         ) : (
           <div
             className="body"

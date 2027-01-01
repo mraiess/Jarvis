@@ -1,3 +1,4 @@
+import { Threads, openRecall } from "./Cortex";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
@@ -64,6 +65,8 @@ export function Conversation({
   async function send(content: string) {
     if (!content.trim() || busy) return;
     voice.cancel();
+    if (/^(where was i\??|\/ask .+)$/i.test(content.trim()))
+      return openRecall(content.trim().replace(/^\/ask /i, ""));
     if (
       await update("/conversations", "POST", {
         content: content.trim(),
@@ -78,6 +81,7 @@ export function Conversation({
   const hour = utcFallback() ? new Date().getUTCHours() : new Date().getHours();
   return (
     <section className="conversation" aria-label="Conversation">
+      <Threads data={data} />
       {empty ? (
         <div className="welcome">
           <Orb state={state} />

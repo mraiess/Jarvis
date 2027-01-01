@@ -171,3 +171,6 @@ Added owner-only capture, mixed date preview, presentation lock, grouped desktop
 
 ### J-029 • Graph contract
 Stable nodes project the existing records. Confirmed edges alone expand local retrieval. Focused pytest passed for restart, approval deletion and cascading links, stale writes, multilingual retrieval, non-destructive proposals and digest-bound thread deletion. The semantic matcher uses a limited concept lexicon.
+
+### J-029 • Integrated Cortex
+Added the graph, projected 3D rotation, keyboard list, project and timeline controls, correction review, handoffs, follow-ups and named threads. A focused Chromium run verified capture preview, save, edit, four exact highlights, 3D toggle, list pin and opening approval review. Axe reported zero findings on the synthetic graph.

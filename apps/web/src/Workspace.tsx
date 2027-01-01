@@ -1,3 +1,4 @@
+import { Delivery } from "./Planning";
 import { Trace } from "./Daily";
 import { useEffect, useState } from "react";
 import {
@@ -137,6 +138,7 @@ export function Tasks({
               {t.timezone !== zone ? " · Scheduled in " + t.timezone : ""}
             </small>
             <Trace id={t.id} />
+            {!edit && <Delivery task={t} data={data} update={update} />}
           </div>
           {(t.notification === "pending" || t.notification === "review") && (
             <button

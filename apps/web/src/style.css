@@ -1403,3 +1403,22 @@ summary {
     gap: 4px;
   }
 }
+.composeRow {
+  flex-wrap: wrap;
+}
+@media (max-width: 520px) {
+  .composeRow {
+    gap: 3px;
+  }
+  .composeRow .tools {
+    font-size: 0;
+    gap: 0;
+  }
+  .composeRow button:not(.send, .icon) {
+    padding: 5px 7px;
+    font-size: 11px;
+  }
+  .composeRow button.tools:not(.send, .icon) {
+    font-size: 0;
+  }
+}

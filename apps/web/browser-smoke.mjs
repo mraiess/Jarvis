@@ -391,7 +391,16 @@ try {
     .getByText(/workshop/)
     .first()
     .waitFor();
+  assert(
+    await field("Capture text").evaluate((el) => el === document.activeElement),
+  );
   await page.keyboard.press("Escape");
+  await navigate("Missions");
+  await btn("Preview steps").click();
+  await btn("Skip step 2").click();
+  await btn("Prepare plan").click();
+  assert.equal(await page.locator(".panel li").count(), 3);
+  await check("rehearsal");
   await navigate("Cortex");
   await btn("New").click();
   await field("Subject").fill("Exhibition");
@@ -481,6 +490,27 @@ try {
   await btn("Preview exact text").click();
   await text("Local preview only").waitFor();
   await btn("Stay local").click();
+  await btn("New thread").click();
+  await field("Thread name").fill("Exhibition planning");
+  await field("Thread project").fill("Atelier");
+  await btn("Create thread").click();
+  await btn("Review deletion").waitFor();
+  await field("Message").fill("List tasks");
+  await btn("Send").click();
+  await page.getByText(/Calendar is disconnected/).waitFor();
+  await btn("Review deletion").click();
+  await btn("Delete thread").click();
+  await btn("Review deletion").waitFor({ state: "detached" });
+  await field("Message").waitFor();
+  await page.keyboard.press("Control+Shift+l");
+  await field("Owner password").waitFor();
+  await btn("Stop jobs").waitFor();
+  assert.equal(await page.locator(".conversation").count(), 0);
+  await page.reload();
+  await field("Owner password").fill(password);
+  await field("Owner password").press("Enter");
+  await field("Message").waitFor();
+
   // Chromium supplies synthetic samples. Intercept only the capability and
   // decoder here. Generated English phrases exercise the API in test-voice.
   await page.route(

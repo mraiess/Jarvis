@@ -84,7 +84,7 @@ export function Capture({ close }: { close: () => void }) {
         autoFocus
         required
         maxLength={300}
-        disabled={busy}
+        readOnly={busy}
         aria-label="Capture text"
         placeholder={
           note

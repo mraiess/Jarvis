@@ -2,7 +2,12 @@ export interface Task {
   id: string;
   title: string;
   due: number;
-  status: "pending" | "completed" | "cancelled" | "failed";
+  status: "pending" | "completed" | "cancelled" | "failed" | "delegated";
+  host: string | null;
+  synced: number | null;
+  available: number | null;
+  remote_state: string | null;
+  remote_id: string | null;
   timezone: string;
   interval_seconds: number | null;
   retry_at: number | null;
@@ -41,6 +46,7 @@ export interface Message {
   created: number;
 }
 export interface SystemStatus {
+  scheduler: string | null;
   paused: boolean;
   provider: string;
   worker_online: boolean;

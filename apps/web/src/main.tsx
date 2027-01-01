@@ -1,3 +1,4 @@
+import { Brief, Rehearsal } from "./Planning";
 import { Cortex } from "./Cortex";
 import { Brain } from "lucide-react";
 import {
@@ -817,8 +818,8 @@ function App() {
         <div className="alerts">
           {offline && (
             <p role="alert">
-              Offline. Showing the last saved view.{" "}
-              <button onClick={refresh}>Retry</button>
+              Offline. Showing the last saved view. Live PC memory and server
+              sync unavailable. <button onClick={refresh}>Retry</button>
             </p>
           )}
           {paused && (
@@ -888,6 +889,7 @@ function App() {
                   </section>
                 </div>
                 <div className="stack">
+                  <Brief data={data} />
                   {data.approvals.length > 0 && (
                     <a className="panel notice" href="#approvals">
                       <ShieldCheck />
@@ -935,7 +937,11 @@ function App() {
                   <h2>Local workspace</h2>
                   <p>Workspace timezone · {zone}</p>
                   <p>Chat · Deterministic mock</p>
-                  <p>Delivery · Local activity log</p>
+                  <p>
+                    Delivery · This PC{" "}
+                    {data.system.scheduler &&
+                      " / optional scheduler " + data.system.scheduler}
+                  </p>
                   <p>
                     Calls and calendar are disconnected. Cloud answers require
                     an explicit preview. The Gemini test runs separately.
@@ -1054,19 +1060,7 @@ function App() {
                 offline={offline}
               />
             )}
-            {page === "Missions" && (
-              <section className="panel">
-                <h2>Mission planning</h2>
-                <div className="empty">
-                  <Layers />
-                  Multi-step missions are unavailable in this build.
-                  <a href="#tasks">
-                    <CircleCheck />
-                    Schedule a local task
-                  </a>
-                </div>
-              </section>
-            )}
+            {page === "Missions" && <Rehearsal />}
           </div>
         )}
       </main>

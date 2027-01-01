@@ -303,7 +303,12 @@ export function Conversation({
                 )}
               </button>
             )}
-            <button type="button" className="tools" onClick={openCommands}>
+            <button
+              type="button"
+              className="tools"
+              aria-label="Commands"
+              onClick={openCommands}
+            >
               <Command />
               Commands
             </button>

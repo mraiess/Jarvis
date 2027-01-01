@@ -93,3 +93,47 @@ def test_fail_closed(owner, monkeypatch, reason):
     assert owner.post("auth/logout").is_success
     assert owner.get("integrations").status_code == 401
     assert save(owner).status_code == 401
+
+
+def test_relaunch_offline_and_superseded_probe(owner, monkeypatch):
+    from fastapi.testclient import TestClient
+    from jarvis import api, integrations
+
+    slot = save(owner).json()["identifier"]
+    monkeypatch.setattr(gemini_probe, "probe", lambda **kw: gemini_probe.Result("verified"))
+    owner.post("integrations/test", json=VERIFY).raise_for_status()
+    owner.post("integrations/finish", json=FINISH).raise_for_status()
+    with TestClient(api.app, base_url="http://testserver/api/v1/") as relaunched:
+        assert relaunched.get("integrations").status_code == 401
+        relaunched.headers["X-Jarvis-Request"] = "1"
+        relaunched.post("auth/login", json={"password": "synthetic"}).raise_for_status()
+        config = relaunched.get("integrations").json()
+        assert config["state"] == "active" and config["identifier"] == slot
+
+        def late(**kw):
+            integrations.offline()
+            return gemini_probe.Result("verified")
+
+        monkeypatch.setattr(gemini_probe, "probe", late)
+        assert relaunched.post("integrations/test", json=VERIFY).status_code == 409
+        config = relaunched.get("integrations").json()
+        assert config["state"] == "offline" and not config["verified"]
+
+
+@pytest.mark.parametrize("mode", ["echo", "exception"])
+def test_redacted_provider_failure(owner, monkeypatch, caplog, mode):
+    save(owner)
+    monkeypatch.setattr(gemini_probe, "probe", lambda **kw: gemini_probe.Result("verified"))
+    owner.post("integrations/test", json=VERIFY).raise_for_status()
+    owner.post("integrations/finish", json=FINISH).raise_for_status()
+
+    def faulty(model, prompt, credential):
+        if mode == "echo":
+            return credential, 8
+        raise LookupError(credential)
+
+    monkeypatch.setattr(cloud, "generate", faulty)
+    nonce = owner.post("cloud/preview", json={"text": "hello"}).json()["nonce"]
+    response = owner.post("cloud/send", json={"text": "hello", "nonce": nonce})
+    assert response.status_code == 503 and KEY not in response.text + caplog.text
+    assert KEY not in owner.get("events").text + owner.get("conversations").text

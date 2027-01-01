@@ -14,6 +14,7 @@ type Mission = Outline & {
   percent: number | null;
   stale: boolean;
   kind: string;
+  previous: { version: number; done: number; total: number }[];
   steps: {
     num: number;
     tool: string;
@@ -390,6 +391,12 @@ export function Missions({
               )}
             </>
           )}
+          {m.previous.map((plan) => (
+            <small key={plan.version}>
+              Earlier plan {plan.version} · {plan.done}/{plan.total} verified
+              units
+            </small>
+          ))}
           <details>
             <summary>Audit history</summary>
             {m.log.map((l, i) => (

@@ -174,7 +174,24 @@ def overview(db, m):
             (m["id"],),
         )
     ]
-    return {**m, **progress(steps), "steps": public, "log": log, "result": result, "stale": stale}
+    previous = [
+        dict(r)
+        for r in db.execute(
+            """SELECT version,
+        sum(CASE WHEN state='verified' THEN weight ELSE 0 END) AS done,
+        sum(weight) AS total FROM steps WHERE mission=? AND version<? GROUP BY version ORDER BY version DESC""",
+            (m["id"], m["version"]),
+        )
+    ]
+    return {
+        **m,
+        **progress(steps),
+        "previous": previous,
+        "steps": public,
+        "log": log,
+        "result": result,
+        "stale": stale,
+    }
 
 
 @router.get("")

@@ -116,6 +116,7 @@ def test_replan(owner, draft):
         "missions",
         json={**draft, "replace": m["id"], "version": 1, "sources": draft["sources"][:1]},
     ).json()
+    assert new["previous"] == [{"version": 1, "done": 1, "total": 6}]
     assert new["version"] == 2 and new["done"] == 0 and new["total"] == 4
     assert any(log["action"] == "superseded" for log in new["log"])
     assert (

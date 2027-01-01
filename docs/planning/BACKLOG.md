@@ -2,34 +2,34 @@
 
 Sprint 1 local prototype implemented and locally tested. See PROGRESS.md for scope and verification. IDs stable. Implement sequentially unless dependencies allow independent vertical slices. Each item needs actual test evidence. Do not mark complete from a mock when live verification is required.
 
-| ID | Priority | Item | Depends | Acceptance criterion |
-|---|---|---|---|---|
-| J-001 | P0 | Repo scaffold, .gitignore, env placeholders, CI | M0 | Clean clone bootstraps; no secret files; lint/test jobs | **Local prototype verified.**
-| J-002 | P0 | API auth, owner profile, health | J-001 | Unauthenticated API denied; protected session works | **Local prototype verified.**
-| J-003 | P0 | SQLite migrations and typed entities | J-001 | Fresh DB and upgrade fixture pass | **Local prototype verified.**
-| J-004 | P0 | Task CRUD & timezone handling | J-002/003 | Create, reschedule, cancel, list; ambiguous time resolved | **Local prototype verified.**
-| J-005 | P0 | Persistent scheduler | J-004 | Restart, lease, retry, dedup, cancel tested | **Local prototype verified.**
-| J-006 | P0 | Skill registry/policy/audit | J-002/003 | Unknown skill/invalid args/denied action cannot execute | **Local prototype verified.**
-| J-007 | P0 | Conversation API & mock provider | J-006 | Typed intent validated, fixture chat produces real local task | **Local prototype verified.**
-| J-008 | P0 | Memory CRUD/retention | J-003/007 | Source, edit, delete/export; secret redaction verified | **Local prototype verified.**
-| J-009 | P0 | React dashboard and events | J-002/004/007 | Auth/chat/task/approval/memory screens reflect actual state | **Local prototype verified.**
-| J-010 | P0 | Free Gemini adapter spike | J-007 | Owner-authorized free test, no billing, error mapping |
-| J-011 | P0 | Model router/quota limits | J-010 | 429/no-key/no-model handled, no paid fallback |
-| J-012 | P0 | Telegram bot owner allowlist | J-002/006 | Unauthorized chat denied, deduplicated update |
-| J-013 | P0 | Reminder notifications via Telegram | J-005/012 | Owner receives one opted-in reminder after restart |
-| J-014 | P1 | Telegram voice notes | J-011/012 | Audio input normalized, transcription/response verified |
-| J-015 | P1 | Native calls account & media spike | M2 | Actual outbound/inbound, two-way audio test |
-| J-016 | P1 | Live call bridge | J-015/011 | Speech, barge-in, hangup, quota fallback; resource measured |
-| J-017 | P1 | Device pairing/heartbeat | J-002/006 | Revoke/expired/replay rejected; offline shown |
-| J-018 | P1 | Allowlisted PC actions | J-017 | Read status/open permitted app; unsafe path/command denied |
-| J-019 | P1 | GitHub, calendar, Gmail reads | J-006 | Scopes limited, sources verified, disconnect works |
-| J-020 | P1 | Exact-action approval UI and external write skill | J-006/009 | Token binds recipient/content, expiry/replay denied |
-| J-021 | P1 | Mission planning and durable steps | J-005/006/011 | Multi-step resumed after restart; partial result explicit |
-| J-022 | P1 | Docker deploy and backup/restore | M1/M2 | 2 GiB budget measured; TLS/backup/rollback verified |
-| J-023 | P1 | Security and release review | J-022 | No critical findings, no exposed secrets or paid defaults |
-| J-024 | P2 | Local model worker | J-017/011 | Qwen/Ollama benchmark, privacy routing and PC offline fallback |
-| J-025 | P2 | Wake word and richer voice | J-016/017 | Explicit opt-in, mic off when disabled, latency measured |
-| J-026 | P2 | Specialist agents and skill SDK | J-021 | Scoped workers, reviewer, schema versioning & audit |
+| ID | Priority | Item | Depends | Acceptance criterion | Status |
+|---|---|---|---|---|---|
+| J-001 | P0 | Repo scaffold, .gitignore, env placeholders, CI | M0 | Clean clone bootstraps; no secret files; lint/test jobs  Local prototype verified |
+| J-002 | P0 | API auth, owner profile, health | J-001 | Unauthenticated API denied; protected session works  Local prototype verified |
+| J-003 | P0 | SQLite migrations and typed entities | J-001 | Fresh DB and upgrade fixture pass  Local prototype verified |
+| J-004 | P0 | Task CRUD & timezone handling | J-002/003 | Create, reschedule, cancel, list; ambiguous time resolved  Local prototype verified |
+| J-005 | P0 | Persistent scheduler | J-004 | Restart, lease, retry, dedup, cancel tested  Local prototype verified |
+| J-006 | P0 | Skill registry/policy/audit | J-002/003 | Unknown skill/invalid args/denied action cannot execute  Local prototype verified |
+| J-007 | P0 | Conversation API & mock provider | J-006 | Typed intent validated, fixture chat produces real local task  Local prototype verified |
+| J-008 | P0 | Memory CRUD/retention | J-003/007 | Source, edit, delete/export; secret redaction verified  Local prototype verified |
+| J-009 | P0 | React dashboard and events | J-002/004/007 | Auth/chat/task/approval/memory screens reflect actual state  Local prototype verified |
+| J-010 | P0 | Free Gemini adapter spike | J-007 | Owner-authorized free test, no billing, error mapping | Planned |
+| J-011 | P0 | Model router/quota limits | J-010 | 429/no-key/no-model handled, no paid fallback | Planned |
+| J-012 | P0 | Telegram bot owner allowlist | J-002/006 | Unauthorized chat denied, deduplicated update | Planned |
+| J-013 | P0 | Reminder notifications via Telegram | J-005/012 | Owner receives one opted-in reminder after restart | Planned |
+| J-014 | P1 | Telegram voice notes | J-011/012 | Audio input normalized, transcription/response verified | Planned |
+| J-015 | P1 | Native calls account & media spike | M2 | Actual outbound/inbound, two-way audio test | Planned |
+| J-016 | P1 | Live call bridge | J-015/011 | Speech, barge-in, hangup, quota fallback; resource measured | Planned |
+| J-017 | P1 | Device pairing/heartbeat | J-002/006 | Revoke/expired/replay rejected; offline shown | Planned |
+| J-018 | P1 | Allowlisted PC actions | J-017 | Read status/open permitted app; unsafe path/command denied | Planned |
+| J-019 | P1 | GitHub, calendar, Gmail reads | J-006 | Scopes limited, sources verified, disconnect works | Planned |
+| J-020 | P1 | Exact-action approval UI and external write skill | J-006/009 | Token binds recipient/content, expiry/replay denied | Planned |
+| J-021 | P1 | Mission planning and durable steps | J-005/006/011 | Multi-step resumed after restart; partial result explicit | Planned |
+| J-022 | P1 | Docker deploy and backup/restore | M1/M2 | 2 GiB budget measured; TLS/backup/rollback verified | Planned |
+| J-023 | P1 | Security and release review | J-022 | No critical findings, no exposed secrets or paid defaults | Planned |
+| J-024 | P2 | Local model worker | J-017/011 | Qwen/Ollama benchmark, privacy routing and PC offline fallback | Planned |
+| J-025 | P2 | Wake word and richer voice | J-016/017 | Explicit opt-in, mic off when disabled, latency measured | Planned |
+| J-026 | P2 | Specialist agents and skill SDK | J-021 | Scoped workers, reviewer, schema versioning & audit | Planned |
 
 ## First sprint
 J-001 through J-009: deliver local mock-first core, not an empty dashboard, no external API credential needed. J-010/012 can follow once owner chooses to set up accounts. Native calls are a separate technical spike before commitment to production readiness.

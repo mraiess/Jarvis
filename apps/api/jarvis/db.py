@@ -46,11 +46,13 @@ def connect(path: str | None = None) -> Iterator[sqlite3.Connection]:
 def migrate() -> None:
     with connect() as db:
         db.execute("PRAGMA journal_mode=WAL")
+        db.execute("BEGIN IMMEDIATE")
         version = db.execute("PRAGMA user_version").fetchone()[0]
         for i in range(version, len(MIGRATIONS)):
-            db.executescript(
-                "BEGIN IMMEDIATE;\n" + MIGRATIONS[i] + f"\nPRAGMA user_version={i + 1};\nCOMMIT;"
-            )
+            for statement in MIGRATIONS[i].split(";"):
+                if statement.strip():
+                    db.execute(statement)
+            db.execute(f"PRAGMA user_version={i + 1}")
 
 
 def event(db: sqlite3.Connection, kind: str, obj: str) -> None:

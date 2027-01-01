@@ -5,10 +5,13 @@ from hashlib import sha256
 
 from jarvis import agent_planner as planner
 from jarvis import agent_tools as tools
+from jarvis import reference
 from jarvis.agent_files import Blocked, deadline
 
 
 def arguments(name, scope):
+    if name == "reference":
+        return {"reference": scope.source, "keyword": planner.keyword(scope.goal)}
     if name == "tasks":
         return {"revisions": scope.tasks}
     if name == "recall":
@@ -26,6 +29,17 @@ def verify(scope, plan, sources, report):
     if set(sources) != {s.tool for s in plan.steps}:
         raise Blocked("missing_evidence")
     for name, stored in sources.items():
+        if name == "reference" and scope.source and not scope.source.folder:
+            # Verify the single fetched snapshot without making a second network request.
+            reference.require(scope.source)
+            if (
+                not stored.notes
+                or stored.notes[0] != scope.source.target
+                or stored.fingerprint != tools.digest(stored.notes)
+                or stored.count != len(stored.notes) - 2
+            ):
+                raise Blocked("invalid_citation")
+            continue
         if tools.invoke(name, arguments(name, scope)) != stored:
             raise Blocked(
                 "stale_project"
@@ -34,7 +48,7 @@ def verify(scope, plan, sources, report):
             )
         deadline(until)
     snapshots = {sources[k].fingerprint for k in ("inspect", "docs", "search") if k in sources}
-    if len(snapshots) != 1:
+    if len(snapshots) != int(scope.project is not None):
         raise Blocked("stale_project")
     if tools.invoke("summarize", {"scope": scope, "sources": sources}) != report:
         raise Blocked("invalid_report")

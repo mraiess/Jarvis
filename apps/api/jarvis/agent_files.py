@@ -147,7 +147,7 @@ def root(path):
 
 
 def configured(kind):
-    if kind not in ("projects", "outputs") or os.getenv("JARVIS_ROLE", "pc") != "pc":
+    if kind not in ("projects", "outputs", "imports") or os.getenv("JARVIS_ROLE", "pc") != "pc":
         return []
     return list(
         dict.fromkeys(

@@ -33,7 +33,7 @@ def credentials(db, scope):
 
 def request(scope):
     required = planner.required(scope)
-    allowed = list(dict.fromkeys([*required, "docs", "search"]))
+    allowed = planner.allowed(scope)
     tool = {"type": "string", "enum": allowed}
     action = {
         "type": "object",
@@ -56,7 +56,7 @@ def request(scope):
     }
     prompt = json.dumps(
         {
-            "instruction": "Plan a local Markdown project review. Use each required tool once, optional tools only if relevant. Order prerequisites first. After lists earlier dependencies only. Parallel reads use []. Effort is 1-4. No paths or arguments. Validation and delivery are automatic.",
+            "instruction": "Plan a scoped Markdown evidence report. Use each required tool once, optional tools only if relevant. Order prerequisites first. After lists earlier dependencies only. Parallel reads use []. Effort is 1-4. No paths or arguments. Validation and delivery are automatic.",
             "goal": scope.goal,
             "required": required,
         },

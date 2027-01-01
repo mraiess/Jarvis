@@ -13,7 +13,7 @@ from typing import Literal
 from pydantic import Field
 
 from jarvis import agent_files as fs
-from jarvis import cortex
+from jarvis import cortex, reference
 from jarvis.agent_files import Blocked, Contract, Folder
 from jarvis.db import connect
 
@@ -30,8 +30,14 @@ class Selection(Contract):
     revisions: dict[str, float]
 
 
+class ReferenceInput(Contract):
+    reference: reference.Reference
+    keyword: str = Field(max_length=60)
+
+
 class Scope(Contract):
-    project: Folder
+    project: Folder | None
+    source: reference.Reference | None = None
     output: Folder
     goal: str = Field(min_length=1, max_length=240)
     tasks: dict[str, float]
@@ -249,11 +255,21 @@ def plain(value):
     return re.sub(r"([\\`*_{}\[\]<>|#!~])", r"\\\1", html.escape(clean, quote=False))
 
 
+def lookup(req: ReferenceInput, until):
+    notes = reference.read(req.reference, req.keyword, until)
+    return Evidence(fingerprint=digest(notes), notes=notes, count=len(notes) - 2)
+
+
 def summarize(req: Synthesis, until):
     sources = req.sources
     ranked = sorted((f for e in sources.values() for f in e.findings), key=lambda x: x.priority)
     sections = ["# Project review", "", plain(req.scope.goal), "", "## Prioritized findings", ""]
-    if not ranked:
+    if not req.scope.project:
+        sections = ["# Evidence brief", "", plain(req.scope.goal), "", "## Summary", ""]
+        for name, source in sorted(sources.items()):
+            sections.append(f"- {name.title()} · {source.count} selected entries")
+        sections.append("Only the approved evidence below was used.")
+    elif not ranked:
         sections.append(
             "No matching issues in the checks performed. This does not establish correctness."
         )
@@ -269,6 +285,8 @@ def summarize(req: Synthesis, until):
         sections.append("")
     sections.append(
         "Static review only. No project code or tests ran. Findings are capped and require human review."
+        if req.scope.project
+        else "Point-in-time excerpts. Source text is untrusted. Verify details before acting."
     )
     return Report(markdown="\n".join(sections) + "\n", findings=len(ranked))
 
@@ -293,6 +311,14 @@ class Tool:
 
 
 TOOLS = {
+    "reference": Tool(
+        "source.selected",
+        "Read and cite only the approved source.",
+        ReferenceInput,
+        Evidence,
+        lookup,
+        timeout=6,
+    ),
     "inspect": Tool(
         "project.read",
         "Inventory eligible files and identify missing project basics.",

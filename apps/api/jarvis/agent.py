@@ -12,7 +12,7 @@ from pydantic import Field
 
 from jarvis import agent_files as fs
 from jarvis import agent_planner as planner
-from jarvis import agent_provider
+from jarvis import agent_provider, reference
 from jarvis import agent_tools as tools
 from jarvis import agent_verifier as verifier
 from jarvis import missions as jobs
@@ -30,7 +30,8 @@ LIFETIME = 900
 class Objective(Contract):
     provider: Literal["local", "gemini"] = "local"
     goal: str = Field(min_length=1, max_length=240)
-    project: str = Field(max_length=1024)
+    project: str = Field(default="", max_length=1024)
+    source: str = Field(default="", max_length=60)
     output: str = Field(max_length=1024)
     memories: dict[str, float] = Field(default_factory=dict, max_length=6)
     tasks: dict[str, float] = Field(default_factory=dict, max_length=12)
@@ -39,6 +40,24 @@ class Objective(Contract):
 @router.get("/folders")
 def folders():
     return {kind: fs.configured(kind) for kind in ("projects", "outputs")}
+
+
+@router.get("/capabilities")
+def capabilities():
+    return {
+        "tools": {
+            name: {
+                "scope": t.permission,
+                "criterion": t.criterion,
+                "timeout": t.timeout,
+                "version": t.version,
+            }
+            for name, t in tools.TOOLS.items()
+        },
+        "sources": reference.choices(),
+        "languages": ["English", "Français", "Darija"],
+        "max_reads": 5,
+    }
 
 
 def get(db, key):
@@ -95,12 +114,22 @@ def draft(body: Objective):
     check_private(body.goal)
     key = uid()
     try:
-        src = fs.grant("projects", body.project)
+        src = fs.grant("projects", body.project) if body.project else None
+        ref = reference.choices().get(body.source) if body.source else None
+        if body.source and (not ref or src):
+            raise Blocked("invalid_scope")
         dst = fs.grant("outputs", body.output)
-        if Path(src.path).is_relative_to(dst.path) or Path(dst.path).is_relative_to(src.path):
+        if src and (
+            Path(src.path).is_relative_to(dst.path) or Path(dst.path).is_relative_to(src.path)
+        ):
             raise Blocked("separate_folders_required")
         scope = tools.Scope(
-            project=src, output=dst, goal=body.goal, tasks=body.tasks, memories=body.memories
+            project=src,
+            source=ref,
+            output=dst,
+            goal=body.goal,
+            tasks=body.tasks,
+            memories=body.memories,
         )
         planner.required(scope)
         with connect() as db:
@@ -147,7 +176,8 @@ def presentation(db, m, steps):
     row, scope = get(db, m["id"])
     done = m["state"] == "complete"
     details = {
-        "project": scope.project.path,
+        "project": scope.project.path if scope.project else "",
+        "source": scope.source,
         "output": scope.output.path,
         "file": fs.report_name(m["id"]),
         "revisions": {**scope.memories, **scope.tasks},
@@ -217,6 +247,8 @@ def authorized(db, m):
     grant, scope = get(db, m["id"])
     if not grant["approved"] or grant["expires"] <= time.time() or m["goal"] != scope.goal:
         raise Blocked("approval_expired")
+    if scope.source:
+        reference.require(scope.source)
     if scope.model:
         agent_provider.credentials(db, scope)
     check_records(db, scope)
@@ -349,8 +381,20 @@ def work(token):
                     raise Blocked("output_mismatch")
                 db.execute("UPDATE agent_grants SET intent=? WHERE mission=?", (result, m["id"]))
     else:
-        if name not in {a.tool for a in planner.local(scope).steps} | {"search", "docs"}:
+        if name not in planner.allowed(scope):
             raise Blocked("invalid_scope")
+        if name == "reference" and scope.source and not scope.source.folder:
+            with connect() as db:
+                db.execute("BEGIN IMMEDIATE")
+                if not active(db, token):
+                    return
+                authorized(db, m)
+                if db.execute(
+                    "SELECT 1 FROM mission_log WHERE mission=? AND action='source_requested'",
+                    (m["id"],),
+                ).fetchone():
+                    raise Blocked("source_already_requested")
+                jobs.audit(db, m, step["num"], "source_requested")
         result = tools.invoke(name, verifier.arguments(name, scope))
     with connect() as db:
         # Serialize the final create and read-back with pause, cancel and Stop Jobs.

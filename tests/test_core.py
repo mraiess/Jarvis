@@ -116,5 +116,30 @@ def test_stop_and_resume(client):
 def test_fresh_migration_is_repeatable(client):
     migrate()
     with connect() as db:
-        assert db.execute("PRAGMA user_version").fetchone()[0] == 1
+        assert db.execute("PRAGMA user_version").fetchone()[0] == 2
         assert db.execute("PRAGMA foreign_keys").fetchone()[0] == 1
+
+
+def test_approval_expiry_and_replay(client):
+    sign_in(client)
+    with connect() as db:
+        db.execute(
+            "INSERT INTO approvals VALUES(?,?,?,?,?)",
+            ("a", "test", "digest", time.time() + 60, "pending"),
+        )
+        db.execute("INSERT INTO approvals VALUES(?,?,?,?,?)", ("b", "test", "digest", 0, "pending"))
+    assert client.post("/api/v1/approvals/a/deny").status_code == 200
+    assert client.post("/api/v1/approvals/a/approve").status_code == 409
+    assert client.post("/api/v1/approvals/b/approve").status_code == 409
+
+
+def test_upgrade_v1(tmp_path, monkeypatch):
+    from jarvis.db import MIGRATIONS
+
+    monkeypatch.setenv("JARVIS_DB", str(tmp_path / "upgrade.sqlite"))
+    with connect() as db:
+        db.executescript(MIGRATIONS[0] + "PRAGMA user_version=1;")
+    migrate()
+    with connect() as db:
+        assert db.execute("PRAGMA user_version").fetchone()[0] == 2
+        assert db.execute("SELECT count(*) FROM approvals").fetchone()[0] == 0

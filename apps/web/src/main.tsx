@@ -43,7 +43,7 @@ function App(){
  {page==='Activity'&&<section>{[...(data.events||[])].reverse().map(e=><article key={String(e.id)}>{e.type} · {new Date(Number(e.created)*1000).toLocaleString()}</article>)}{!data.events?.length&&<p>No activity yet.</p>}</section>}
  {page==='Settings'&&<section><h2>Local workspace</h2><p>Provider: deterministic mock. Cloud inference and external connectors are disabled.</p><p>Task times use your browser timezone, {Intl.DateTimeFormat().resolvedOptions().timeZone}.</p></section>}
  {page==='Devices'&&<section><p>No paired devices. Device pairing is unavailable in this prototype.</p></section>}
- {page==='Approvals'&&<section><p>No pending approvals. External actions are unavailable.</p></section>}
+ {page==='Approvals'&&<section>{!data.approvals?.length&&<p>No pending approvals. External actions are unavailable.</p>}{data.approvals?.map(a=><article key={String(a.id)}><strong>{a.target}</strong><span>Expires {new Date(Number(a.expires)*1000).toLocaleString()}</span>{(['approve','deny'] as const).map(d=><button key={d} onClick={()=>run(async()=>{await api('/approvals/'+a.id+'/'+d,'POST');await refresh();})}>{d}</button>)}</article>)}</section>}
  </main></div>
 }
 createRoot(document.getElementById('root')!).render(<App/>);

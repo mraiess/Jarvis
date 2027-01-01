@@ -22,7 +22,12 @@ MIGRATIONS = [
       content TEXT NOT NULL, created REAL NOT NULL);
     CREATE TABLE memories (id TEXT PRIMARY KEY, subject TEXT NOT NULL, value TEXT NOT NULL,
       source TEXT NOT NULL, created REAL NOT NULL, updated REAL NOT NULL);
+    """,
     """
+    CREATE TABLE approvals (id TEXT PRIMARY KEY, target TEXT NOT NULL, digest TEXT NOT NULL,
+      expires REAL NOT NULL, status TEXT NOT NULL);
+    ALTER TABLE memories ADD COLUMN expires REAL;
+    """,
 ]
 
 

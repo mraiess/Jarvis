@@ -53,6 +53,7 @@ class Memory(Strict):
     subject: str = Field(min_length=1, max_length=100)
     value: str = Field(min_length=1, max_length=2000)
     source: str = Field(default="owner", max_length=100)
+    expires: float | None = None
 
 
 class Message(Strict):
@@ -207,7 +208,7 @@ def events(_: Auth, after: int = 0):
 
 @app.get(prefix + "/approvals")
 def approvals(_: Auth):
-    return []
+    return rows("SELECT * FROM approvals WHERE status='pending' AND expires>unixepoch()")
 
 
 @app.get(prefix + "/devices")
@@ -217,7 +218,9 @@ def devices(_: Auth):
 
 @app.get(prefix + "/memory")
 def memories(_: Auth):
-    return rows("SELECT * FROM memories ORDER BY updated DESC LIMIT 500")
+    return rows(
+        "SELECT * FROM memories WHERE expires IS NULL OR expires > unixepoch() ORDER BY updated DESC LIMIT 500"
+    )
 
 
 def check_secret(body: Memory):
@@ -236,9 +239,10 @@ def add_memory(body: Memory, _: Auth):
     key, now = uid(), time.time()
     with connect() as db:
         db.execute(
-            "INSERT INTO memories VALUES(?,?,?,?,?,?)",
+            "INSERT INTO memories(id,subject,value,source,created,updated) VALUES(?,?,?,?,?,?)",
             (key, body.subject, body.value, body.source, now, now),
         )
+        db.execute("UPDATE memories SET expires=? WHERE id=?", (body.expires, key))
         event(db, "memory.created", key)
     return {"id": key}
 
@@ -248,8 +252,8 @@ def edit_memory(key: str, body: Memory, _: Auth):
     check_secret(body)
     with connect() as db:
         if not db.execute(
-            "UPDATE memories SET subject=?,value=?,updated=? WHERE id=?",
-            (body.subject, body.value, time.time(), key),
+            "UPDATE memories SET subject=?,value=?,updated=?,expires=? WHERE id=?",
+            (body.subject, body.value, time.time(), body.expires, key),
         ).rowcount:
             raise HTTPException(404, "Memory not found")
         event(db, "memory.updated", key)
@@ -306,6 +310,21 @@ def resume(_: Auth):
     with connect() as db:
         event(db, "system.resumed", "system")
     return {"paused": False}
+
+
+@app.post(prefix + "/approvals/{key}/{decision}")
+def resolve_approval(key: str, decision: str, _: Auth):
+    if decision not in ("approve", "deny"):
+        raise HTTPException(422, "Invalid decision")
+    with connect() as db:
+        changed = db.execute(
+            "UPDATE approvals SET status=? WHERE id=? AND status='pending' AND expires>?",
+            (decision, key, time.time()),
+        ).rowcount
+        if not changed:
+            raise HTTPException(409, "Approval expired or already resolved")
+        event(db, "approval.resolved", key)
+    return {"status": decision}
 
 
 # Serve the compiled dashboard when available. API routes take precedence.

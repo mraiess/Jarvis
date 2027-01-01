@@ -23,6 +23,7 @@ const env = {
   JARVIS_LOCAL_VOICE: "0",
   JARVIS_PASSWORD_HASH: "",
   JARVIS_DB: join(dir, "test.sqlite"),
+  JARVIS_KEY_DIR: join(dir, "vault"),
   JARVIS_SECURE_COOKIE: "false",
 };
 const executablePath =

@@ -6,6 +6,8 @@ from contextlib import contextmanager
 
 from dotenv import load_dotenv
 
+from jarvis import vault
+
 load_dotenv(".env")
 
 MIGRATIONS = [
@@ -81,6 +83,36 @@ MIGRATIONS = [
         code_hash TEXT UNIQUE, expires REAL NOT NULL, public_key TEXT UNIQUE,
         last_seen REAL, last_stamp INTEGER, cpu_count INTEGER, load_one REAL);
     """,
+    """
+    CREATE TABLE vault(ref TEXT PRIMARY KEY);
+    CREATE TABLE nodes(id TEXT PRIMARY KEY,kind TEXT NOT NULL,project TEXT,pinned INTEGER DEFAULT 0,
+        archived INTEGER DEFAULT 0,created REAL NOT NULL,updated REAL NOT NULL);
+    CREATE TABLE edges(src TEXT REFERENCES nodes ON DELETE CASCADE,dst TEXT REFERENCES nodes ON DELETE CASCADE,
+        relation TEXT,provenance TEXT,confirmed INTEGER,created REAL,PRIMARY KEY(src,dst,relation),CHECK(src!=dst));
+    CREATE INDEX edge_dst ON edges(dst);
+    CREATE TABLE threads(id TEXT PRIMARY KEY,name TEXT,project TEXT,created REAL);
+    CREATE TABLE thread_messages(message TEXT PRIMARY KEY REFERENCES messages ON DELETE CASCADE,
+        thread TEXT REFERENCES threads ON DELETE CASCADE);
+    INSERT INTO nodes SELECT id,'fact',NULL,0,0,created,updated FROM memories;
+    INSERT INTO nodes SELECT id,'task',NULL,0,0,unixepoch(),unixepoch() FROM tasks;
+    INSERT INTO nodes SELECT id,'conversation',NULL,0,0,created,created FROM messages;
+    CREATE TRIGGER memory_node AFTER INSERT ON memories BEGIN
+        INSERT INTO nodes(id,kind,created,updated) VALUES(new.id,'fact',new.created,new.updated); END;
+    CREATE TRIGGER memory_change AFTER UPDATE OF value,subject ON memories BEGIN
+        UPDATE nodes SET updated=new.updated WHERE id=new.id;
+        DELETE FROM edges WHERE confirmed=0 AND (src=new.id OR dst=new.id); END;
+    CREATE TRIGGER forget_node AFTER DELETE ON memories BEGIN DELETE FROM nodes WHERE id=old.id; END;
+    CREATE TRIGGER task_node AFTER INSERT ON tasks BEGIN
+        INSERT INTO nodes(id,kind,created,updated) VALUES(new.id,'task',unixepoch(),unixepoch()); END;
+    CREATE TRIGGER task_change AFTER UPDATE OF title,due,status ON tasks BEGIN
+        UPDATE nodes SET updated=unixepoch() WHERE id=new.id;
+        DELETE FROM edges WHERE confirmed=0 AND (src=new.id OR dst=new.id); END;
+    CREATE TRIGGER forget_task AFTER DELETE ON tasks BEGIN DELETE FROM nodes WHERE id=old.id; END;
+    CREATE TRIGGER message_node AFTER INSERT ON messages BEGIN
+        INSERT INTO nodes(id,kind,created,updated) VALUES(new.id,'conversation',new.created,new.created); END;
+    CREATE TRIGGER forget_message AFTER DELETE ON messages BEGIN DELETE FROM nodes WHERE id=old.id; END;
+    """
+    + "\n".join(vault.triggers()),
 ]
 
 
@@ -90,6 +122,9 @@ def connect(path: str | None = None) -> Iterator[sqlite3.Connection]:
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys=ON")
     try:
+        db.execute("PRAGMA secure_delete=ON")
+        db.execute("PRAGMA temp_store=MEMORY")
+        vault.bind(db)
         with db:
             yield db
     finally:
@@ -117,8 +152,8 @@ def enable_wal(db: sqlite3.Connection) -> None:
             delay = min(0.25, 2 * delay)
 
 
-def migrate() -> None:
-    with connect() as db:
+def migrate(path: str | None = None) -> None:
+    with connect(path) as db:
         enable_wal(db)
         db.execute("BEGIN IMMEDIATE")
         version = db.execute("PRAGMA user_version").fetchone()[0]
@@ -133,7 +168,12 @@ def migrate() -> None:
                     statement = ""
             if statement.strip():
                 raise RuntimeError("Incomplete database migration")
+            if i == 9:
+                vault.bind(db, create=True)
             db.execute(f"PRAGMA user_version={i + 1}")
+        if 0 < version < 10:
+            db.commit()
+            db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
 
 
 def event(db: sqlite3.Connection, kind: str, obj: str) -> None:

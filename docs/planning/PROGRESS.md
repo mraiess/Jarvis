@@ -161,3 +161,7 @@ Branch `dev/jarvis-cortex` starts at `908c420`. [Actions 53135998942](https://gi
 ### J-027 launch and opt-in startup
 
 `make desktop` now uses the prepared checkout and checks a per-instance challenge before reconnecting. The detached API and scheduler use independent per-database process locks. App menu installation and opt-in startup are separate commands. Two Linux tests exercised real supervised startup/reconnect, rejection of a different database, exclusive locking and temporary shortcut creation/removal. Ruff and mypy passed. No login item installed on the owner account.
+
+### J-029 storage prerequisite
+
+Migration 10 adds stable memory, task and conversation graph identities and encrypted content before new capture surfaces write private text. Local suite passed 131 tests. Five recovery tests then passed including v1 archive migration, absence of marker text from database and WAL, missing keys and a paused restore with a fresh key directory. Browser smoke and Python tests isolate keys. Metadata such as dates, kinds and relationship IDs remains queryable. Existing plaintext exports remain outside application control.

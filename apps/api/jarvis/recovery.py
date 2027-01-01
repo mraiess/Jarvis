@@ -16,11 +16,12 @@ from pathlib import Path
 from cryptography.fernet import Fernet, InvalidToken
 from cryptography.hazmat.primitives.kdf.argon2 import Argon2id
 
+from jarvis import vault
 from jarvis.configure import hidden
 from jarvis.core import set_paused
-from jarvis.db import MIGRATIONS, event, is_paused
+from jarvis.db import MIGRATIONS, event, is_paused, migrate
 
-HEADER = b"JARVIS-BACKUP-1\n"
+HEADER = b"JARVIS-BACKUP-2\n"
 LIMIT = 32 * 1024 * 1024
 
 
@@ -61,6 +62,7 @@ def snapshot(path: Path) -> bytes:
         dst.execute("PRAGMA temp_store=MEMORY")
         validate(dst)
         with dst:
+            dst.execute("PRAGMA foreign_keys=ON")
             set_paused(dst, True)
             dst.execute("DELETE FROM devices")
             dst.execute("DELETE FROM sessions")
@@ -74,7 +76,8 @@ def snapshot(path: Path) -> bytes:
         data = dst.serialize()
         if len(data) > LIMIT:
             raise ValueError()
-        return data
+        ref = dst.execute("SELECT ref FROM vault").fetchone()[0]
+        return vault.secret(ref) + data
 
 
 def private_write(path: Path, data: bytes) -> None:
@@ -110,27 +113,42 @@ def restore(archive: Path, destination: Path, password: str) -> None:
     fd = os.open(archive, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     with os.fdopen(fd, "rb") as stream:
         info = os.fstat(fd)
+        header = stream.read(len(HEADER))
+        legacy = header == b"JARVIS-BACKUP-1\n"
         if (
             not stat.S_ISREG(info.st_mode)
             or info.st_size > 2 * LIMIT
-            or stream.read(len(HEADER)) != HEADER
+            or (not legacy and header != HEADER)
         ):
             raise ValueError()
         salt = stream.read(16)
         data = cipher(password, salt).decrypt(stream.read(2 * LIMIT))
+    if not legacy:
+        raw, data = data[:44], data[44:]
+        Fernet(raw)
     if len(data) > LIMIT:
         raise ValueError()
     # Only authenticated content reaches SQLite. Publish after checks, never overwrite.
     with tempfile.TemporaryDirectory(dir=destination.parent) as temp:
         file = Path(temp) / "restored.sqlite"
         private_write(file, data)
+        if legacy:
+            with closing(sqlite3.connect(file)) as old:
+                if old.execute("PRAGMA user_version").fetchone()[0] != 9:
+                    raise ValueError()
+            migrate(str(file))
         with closing(sqlite3.connect(file)) as db:
             validate(db)
             db.execute("PRAGMA journal_mode=DELETE")
+            db.execute("PRAGMA foreign_keys=ON")
             if not is_paused(db):
                 raise ValueError()
             with db:
                 db.execute("DELETE FROM memories WHERE expires<=?", (time.time(),))
+                if not legacy:
+                    ref = secrets.token_hex(16)
+                    vault.secret(ref, raw)
+                    db.execute("UPDATE vault SET ref=?", (ref,))
                 event(db, "recovery.restored", "system")
             validate(db)
         os.link(file, destination)

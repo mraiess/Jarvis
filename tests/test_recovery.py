@@ -116,3 +116,42 @@ def test_incompatible_or_missing_source(files, monkeypatch):
     with pytest.raises(ValueError):
         recovery.backup(original, archive, PASS)
     assert not archive.exists()
+
+
+def test_private_text_encrypted_and_portable(files, monkeypatch, tmp_path):
+    original, archive, new = files
+    marker = "synthetic private vault phrase"
+    create_task(marker, 1234, "UTC")
+    with connect() as db:
+        db.execute("INSERT INTO memories VALUES('a',?,?,?,1,1,NULL)", (marker, marker, marker))
+        db.execute("INSERT INTO messages VALUES('b','c','user',?,1)", (marker,))
+        db.commit()
+        for file in tmp_path.glob("original.sqlite*"):
+            assert marker.encode() not in file.read_bytes()
+    recovery.backup(original, archive, PASS)
+    monkeypatch.setenv("JARVIS_KEY_DIR", str(tmp_path / "fresh-machine"))
+    with pytest.raises(FileNotFoundError), connect():
+        pass
+    recovery.restore(archive, new, PASS)
+    with connect(str(new)) as db:
+        for column, table in [("content", "messages"), ("title", "tasks"), ("value", "memories")]:
+            assert db.execute(f"SELECT {column} FROM {table}").fetchone()[0] == marker
+    assert marker.encode() not in new.read_bytes()
+
+
+def test_upgrade_original_archive(tmp_path):
+    with closing(sqlite3.connect(":memory:")) as db:
+        for migration in recovery.MIGRATIONS[:9]:
+            db.executescript(migration)
+        db.execute("PRAGMA user_version=9")
+        set_paused(db, True)
+        db.execute("INSERT INTO memories VALUES('x','title','old-private-text','owner',1,1,NULL)")
+        salt = b"0" * 16
+        data = recovery.cipher(PASS, salt).encrypt(db.serialize())
+    path = tmp_path / "old.jbackup"
+    path.write_bytes(b"JARVIS-BACKUP-1\n" + salt + data)
+    target = tmp_path / "new.sqlite"
+    recovery.restore(path, target, PASS)
+    assert b"old-private-text" not in target.read_bytes()
+    with connect(str(target)) as db:
+        assert db.execute("SELECT value FROM memories").fetchone()[0] == "old-private-text"

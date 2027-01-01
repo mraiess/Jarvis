@@ -158,20 +158,16 @@ def send(body: Approved, request: Request):
     reported = None
     try:
         answer, reported = generate(model, prompt, credential)
-        if not answer or len(answer) > 8000:
+        if not answer or len(answer) > 8000 or credential in answer:
             raise ValueError()
         check_private(answer)
-    except (
-        ProviderError,
-        ImportError,
-        HTTPException,
-        ValueError,
-        TypeError,
-        RuntimeError,
-        AttributeError,
-        OSError,
-    ) as exc:
-        reason = str(exc) if isinstance(exc, ProviderError) else "provider_unavailable"
+    except Exception as exc:  # noqa: BLE001 - SDK errors can include private HTTP headers
+        reason = (
+            str(exc)
+            if isinstance(exc, ProviderError)
+            and str(exc) in {*gemini_probe.STATUS.values(), "transport_error"}
+            else "provider_unavailable"
+        )
         quota.record(attempt, reason, round(1000 * (time.monotonic() - start)), reported)
         raise HTTPException(503, f"{reason}. Local commands remain available.") from None
     quota.record(attempt, "answered", round(1000 * (time.monotonic() - start)), reported)

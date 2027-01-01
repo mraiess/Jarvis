@@ -235,3 +235,5 @@ Mission review, two-source execution to 100%, audit display and declining a scop
 
 ### J-035 · Atlas profiling
 The first software-rendered 10,000-node profile (with another browser running) averaged 3.4 FPS. Disabled multisampling, retained smooth particle shading and bounded background wiring per quality tier. Focused and traced paths remain intact. The standalone fixture checks stable positions, stale events, duplicate suppression, expiry, confirmation, draw calls and HTTP(S) isolation. See the atlas guide for measured results.
+
+J-036 browser follow-up covered invalid credentials, successful testing and budget selection via intercepted integration endpoints, then real vault removal with an in-app confirmation. The backend filters direct credential echoes and returns allowlisted provider failures. `make lint`, `make test` (163 passed), `make test-voice` (30 passed) and `make browser` passed locally.

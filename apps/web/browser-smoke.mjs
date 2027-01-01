@@ -323,12 +323,41 @@ try {
       secret,
     )),
   );
+  // Intercept both enroll endpoints. The UI never contacts a real model.
+  const config = await (
+    await context.request.get(url + "/api/v1/integrations")
+  ).json();
+  const fake = { ...config, result: "verified", verified: [config.model] };
+  let probes = 0;
+  await page.route("**/api/v1/integrations/test", async (route) => {
+    probes++;
+    await route.fulfill({
+      json: probes === 1 ? { ...config, result: "unauthorized" } : fake,
+    });
+  });
+  await page.route("**/api/v1/integrations/finish", async (route) => {
+    assert.equal(route.request().postDataJSON().rpd, 3);
+    await route.fulfill({ json: { ...fake, state: "active" } });
+  });
+  await page.locator("dialog input[type=checkbox]").check();
+  await btn("Test connection").click();
+  await page.getByText(/Invalid API key/).waitFor();
+  await page.locator("dialog input[type=checkbox]").check();
+  await btn("Test connection").click();
+  await page.getByText(/eligibility is unverified/).waitFor();
+  await btn("Continue").click();
+  await field("Requests/day").fill("3");
+  await btn("Continue").click();
+  await btn("Enter JARVIS").click();
+  assert.equal(probes, 2);
+  await btn("Manage integrations").click();
   await page.keyboard.press("Escape");
   await btn("Manage integrations").click();
   await btn("Continue").click();
-  page.once("dialog", (d) => d.accept());
+
   await btn("Remove key").click();
-  await btn("Remove key").waitFor({ state: "hidden" });
+  await btn("Confirm removal").click();
+  await btn("Save key").waitFor();
   await btn("Cancel").click();
   await navigate("Devices");
   await text("No devices paired").waitFor();
@@ -428,7 +457,7 @@ try {
   await btn("Prepare plan").click();
   assert.equal(await page.locator(".panel li").count(), 3);
   await check("rehearsal");
-  await field("Mission goal").fill("Prepare workshop evidence");
+  await field("Mission goal").fill("Review local reminders");
   const choices = page.locator(".mission form select").last();
   await choices.selectOption({ index: 1 });
   await choices.selectOption({ index: 1 });

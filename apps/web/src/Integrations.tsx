@@ -112,6 +112,7 @@ export function Integrations({
   const first = initial.state === "first";
   const provider = c.providers.gemini;
   const Icon = icons[step];
+  const [removing, remove] = useState(false);
   const [limits, change] = useState({ rpm: c.rpm, rpd: c.rpd, tpm: c.tpm });
   useEffect(() => {
     const d = dialog.current!;
@@ -120,11 +121,13 @@ export function Integrations({
   }, []);
   useEffect(() => {
     dialog.current?.querySelector("h1")?.focus();
+    remove(false);
     error("");
     confirm(false);
   }, [step]);
   async function run(path: string, body?: unknown, method = "POST") {
     work(true);
+    remove(false);
     error("");
     try {
       const next = await api<Config>("/integrations/" + path, method, body);
@@ -240,15 +243,11 @@ export function Integrations({
                 <button
                   className="danger"
                   onClick={() => {
-                    if (
-                      window.confirm(
-                        "Remove this key and disable cloud answers?",
-                      )
-                    )
-                      void run("key", undefined, "DELETE");
+                    if (removing) void run("key", undefined, "DELETE");
+                    else remove(true);
                   }}
                 >
-                  Remove key
+                  {removing ? "Confirm removal" : "Remove key"}
                 </button>
               )}
             </div>

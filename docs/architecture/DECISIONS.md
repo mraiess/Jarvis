@@ -33,3 +33,7 @@ Date: 2026-12-31. This log distinguishes decisions from untested proposals and o
 - [Ollama Qwen3](https://ollama.com/library/qwen3).
 
 Re-check current provider docs before implementation; specs describe intended architecture, not tested behavior.
+
+## Prototype implementation
+
+- ADR-011: Use uv lockfiles, Node 24 and Vite for the local prototype. SQLite transactions atomically record mock delivery and job state. External side effects require a separate verification protocol before enabling connectors.

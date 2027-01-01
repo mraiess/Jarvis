@@ -2,6 +2,10 @@
 
 Prerequisites are Python 3.12–3.14, uv, Node 24 and npm. Docker is optional.
 
+## Desktop
+
+Follow [desktop setup for Linux or Windows](../../README.md#desktop-and-browser). The desktop host runs separately from FastAPI. Keep the server terminal open while delivery is required. Desktop compilation is unnecessary for browser-only use.
+
 ## Run
 
 For first use, run `make setup`, `make init`, then `make run` from the repository root. Open http://127.0.0.1:18743. Ctrl+C stops the API and worker. For subsequent offline starts with an existing build, use `make start`. If necessary, change the port with `JARVIS_PORT=18744 make run`.
@@ -18,7 +22,7 @@ The prototype is intended for loopback use. Do not expose it publicly. Set secur
 
 In the command box, send `Remind me in 15 seconds to review my notes`. Stop and restart the worker before it is due. The Activity screen shows a single local mock delivery. Cancel another reminder before it is due. Stop jobs pauses delivery and cancels open approvals. Resume jobs reactivates pending reminders.
 
-Other local examples include `List tasks`, `chno 3ndi lyoma?`, `Rappelle-moi demain à 09:00 de réviser` and `/remind {"title":"Check applications","due":"2030-01-01T09:00:00Z"}`. Commands use your browser timezone unless you supply an explicit offset. The Tasks screen handles fixed intervals. Daylight saving changes may shift wall-clock time. For ambiguous local times, supply an explicit offset through chat or the API.
+Other local examples include `List tasks`, `chno 3ndi lyoma?`, `Rappelle-moi demain à 09:00 de réviser` and `/remind {"title":"Check applications","due":"2030-01-01T09:00:00Z"}`. Commands use the workspace timezone unless you supply an explicit offset. A UTC clock in the footer indicates that browser and backend offset rules disagree. Enter times in UTC for that session. The Tasks screen handles fixed intervals. Daylight saving changes may shift wall-clock time. For ambiguous local times, supply an explicit offset through chat or the API.
 
 Try `Remember Course: Physics`, `Retiens Cours: Physique` or `7fed Course: Physics` in the dashboard. Review the subject, value and optional expiry before saving. Discard or navigate away to clear the draft. `Recall Course` opens a local search of the latest 500 active memories. Recognized memory commands and search text stay out of the chat transcript. The activity log records only the request type and a random identifier. Ordinary chat messages are stored locally.
 

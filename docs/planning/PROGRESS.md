@@ -1,6 +1,6 @@
 # Progress log — single source of implementation status
 
-**Current stage:** Sprint 1 verified locally. Sprint 2 in progress with synthetic transports. J-017 verified on Linux loopback. Real API inference, bot delivery, native calls and deployment remain untested.
+**Current stage** — The desktop prototype runs in Linux Tauri and Chromium on `feat/jarvis-desktop-experience`. Windows and hosted CI are pending. [Review the interface and launch instructions](../../README.md#desktop-and-browser). Sprint 1 verified locally. Sprint 2 in progress with synthetic transports. J-017 verified on Linux loopback. Real API inference, bot delivery, native calls and deployment remain untested.
 
 | Item | State | Verified evidence |
 |---|---|---|

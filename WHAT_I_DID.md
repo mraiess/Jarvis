@@ -1,6 +1,24 @@
 # What I built and reviewed
 
-The latest local branch is `feat/jarvis-local-recovery`. It includes the reviewed Sprint 1 app and the follow-up work below.
+## Desktop prototype
+
+I created `feat/jarvis-desktop-experience` from `feat/jarvis-local-recovery` at `35e10ce`. It remains separate from main. [Launch instructions](README.md#desktop-and-browser) cover Linux, PowerShell and the browser.
+
+- Chat opens first. Toggle the rail and context panel, search commands with Ctrl+K, or switch between [the orb](docs/design/screenshots/linux-orb.png) and [the conversation](docs/design/screenshots/linux-chat.png). Upcoming reminders, approvals and activity come from the authenticated API. [Mobile chat](docs/design/screenshots/chat.png) keeps input above the navigation bar.
+- The orb is static when idle. Real microphone capture, pending requests, local speech callbacks and errors drive its other states. The optional recognizer only understands three English queries. No cloud dictation, continuous listening or automatic playback was added.
+- The Tauri window uses system controls. I tested launch with the service both available and unavailable, sign-in, creating reminders, minimize and shortcut restore, second launch, tray settings, hide, show and quit. I exercised the menu through its D-Bus interface under X11. Quitting left the independent API healthy.
+- I reproduced the memory edit failure from [GitHub Actions](https://github.com/mraiess/Jarvis/actions/runs/53128307889). A late focus callback turned Course into CoursePhysics while the fact stayed Math. The editor now sets focus during mount. The original timeout remains. The regression test checks the edited field, HTTP payload, rendered entry and persisted value.
+- Tested [memory editing and export](docs/design/screenshots/linux-memory.png) in the native window. I found that WebKit could save downloads in the checkout if the user had no configured download path. Native exports now use unique filenames in Downloads/JARVIS, check the destination and report success or failure. I verified the JSON and the missing-folder error using a temporary home.
+- On Linux, the webview and Python disagreed on Casablanca time by an hour. The client now uses a labeled UTC fallback when their current offsets differ. Future timezone rules still depend on up-to-date system data.
+- The app continues to use the existing authenticated API. I added the optional bounded audio endpoint and clock comparison. No new native filesystem or execution commands are available to the web page. No remote device actions, deployment or credentials were added.
+
+### Desktop review results
+
+`make lint`, production frontend build, `make test` (129 passed), `make test-voice` (30 passed, overlapping), and `make browser` passed locally. Chromium exercised real API and worker workflows with synthetic records at 360, 390, 768 and 1440 pixels. Thirteen automated axe samples reported zero findings. Browser audio and playback events used fixtures. The decoder tests used generated English speech. `make compose-check` passed after excluding Rust output from the Docker build.
+
+Linux Rust formatting, Clippy, two release tests, `make desktop-build` and Debian packaging passed. The unsigned package includes the desktop client. It still requires FastAPI. I did not install it system-wide. Windows, hardware audio, a physical tray, Wayland shortcuts, assistive technology and the new hosted CI jobs still need verification. This branch has not been pushed or merged.
+
+## Earlier local prototype
 
 JARVIS runs on your computer. Sign in, ask for a reminder, close the browser and leave the background worker running. At the scheduled time, the worker records the delivery in SQLite. You can check it under **Activity**. The default run sends nothing to a phone or cloud provider.
 
@@ -36,7 +54,7 @@ The dashboard now pairs a local Linux client through a single-use code and finge
 
 I added [encrypted manual backup and restore](docs/operations/DEPLOYMENT.md#j-022-manual-recovery-for-the-native-local-app) for small native Linux databases. A recovered copy starts paused. It keeps task and delivery history while dropping active sessions, outstanding approvals, pending Telegram sends and device registrations. I tested the process with fictional data, including a database with an open transaction. The original stayed active.
 
-## How I checked it
+## Earlier recovery baseline checks
 
 I tested commit `5df2844` from a clean local clone on Linux with cached packages and network installation disabled. The earlier Sprint 1 and Sprint 2 checkpoints are in the [evidence log](docs/planning/PROGRESS.md).
 

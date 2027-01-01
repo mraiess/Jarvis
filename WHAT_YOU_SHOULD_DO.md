@@ -1,6 +1,6 @@
 # Your JARVIS checklist
 
-**Start with the local version.** It needs one owner password and no cloud accounts. The latest work is on `feat/jarvis-local-recovery` in this checkout. It includes the reviewed Sprint 1 app, optional Sprint 2 tools, read-only device pairing and local recovery. The implementation commits are local.
+**Start with the local version.** It needs one owner password and no cloud accounts. The latest work is on `feat/jarvis-desktop-experience` in this checkout. It includes the reviewed Sprint 1 app, optional Sprint 2 tools, read-only device pairing and local recovery. The implementation commits are local.
 
 ## 1. Start the app
 
@@ -18,14 +18,29 @@ make run
 
 For later starts use `make start`. After code changes use `make run`. Press Ctrl+C to stop both processes. If the port is occupied, use `JARVIS_PORT=18744 make run` and open the address printed in the terminal.
 
+### Open the desktop window
+
+Keep the service running. On Linux install stable Rust, WebKitGTK 4.1 and the remaining [platform prerequisites](README.md#linux). In a second terminal at the project root, run the following.
+
+```bash
+make desktop
+```
+
+Use [the PowerShell steps](README.md#windows) on Windows. If you selected another port, set the same `JARVIS_PORT` for the app and server. The server can also be used directly from your browser.
+
+1. Compare [the desktop view](docs/design/screenshots/linux-orb.png), [conversation](docs/design/screenshots/linux-chat.png) and [command palette](docs/design/screenshots/linux-commands.png) with your display. Try Ctrl+K, arrow keys, Enter and Escape. Ctrl+B collapses navigation and Ctrl+I toggles wide-screen chat context.
+2. Minimize the native app and try Ctrl+Alt+J. With a visible tray, enable Close to tray, close the window and reopen through Settings. Quit the desktop client when finished. The server stays running. Sign out before leaving a shared device.
+3. If you want microphone input, restart the server with `make run-voice` on Linux. Click the mic and say “system status”, “list tasks” or “help me”. Click again to submit or press Escape to cancel. Audio goes to the API host. Playback depends on a local English voice.
+4. Confirm Windows launch, hardware audio and desktop shortcuts on the intended computer. Review the interface and require passing hosted core and desktop checks before merging. No VPS or provider account is needed.
+
 ## 2. Try a private demo
 
 Use fictional data. Your local SQLite database and downloaded exports contain readable text.
 
-1. Check that **Worker** shows **Online** in Overview.
+1. Check that **Worker** shows **Online** in Overview. If the footer shows UTC, use UTC for reminder times during this session.
 2. Enter **Remind me in 15 seconds to review my notes** and press Enter. In Activity, expect one **Delivered locally · mock** entry. This is a local record. Your phone will stay silent.
 3. Create another reminder in Tasks. Reschedule it and then cancel it. Confirm that the cancellation survives a restart.
-4. Type `Remember Course: Physics` in Chat. Review the draft, then choose **Save memory**. Type `Recall Course` to find and edit it. Choose **Forget**, then **Deny** to keep it. Repeat and choose **Approve deletion** to remove it. Any file you exported earlier is separate.
+4. Type `Remember Course: Physics` in Chat. Review the draft, then choose **Save memory**. Type `Recall Course` to find and edit it. Choose **Forget**, then **Deny** to keep it. Repeat and choose **Approve deletion** to remove it. Any file you exported earlier is separate. In the desktop app, **Export JSON** writes to the JARVIS folder inside Downloads. It contains plaintext. On Linux, that folder must be private to your account.
 5. Use **Stop jobs** to pause delivery and cancel pending approvals and Telegram sends. **Resume jobs** reactivates pending local reminders. An already dispatched message may still arrive.
 
 See [local setup](docs/operations/LOCAL_RUN.md) for the Docker alternative, test commands and more chat examples. Keep one database per running installation. Avoid opening a newer database with the older Sprint 1 code.

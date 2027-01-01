@@ -75,6 +75,12 @@ MIGRATIONS = [
     """
     ALTER TABLE bot_status ADD COLUMN voice_queries INTEGER NOT NULL DEFAULT 0;
     """,
+    """
+    CREATE TABLE devices(
+        id TEXT PRIMARY KEY, label TEXT NOT NULL, state TEXT NOT NULL,
+        code_hash TEXT UNIQUE, expires REAL NOT NULL, public_key TEXT UNIQUE,
+        last_seen REAL, last_stamp INTEGER, cpu_count INTEGER, load_one REAL);
+    """,
 ]
 
 

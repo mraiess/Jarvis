@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from jarvis import approvals as review
+from jarvis import devices
 from jarvis.core import cancel_task, create_task, revoke_notifications, set_paused, timestamp, uid
 from jarvis.db import connect, event, migrate
 from jarvis.events import fetch_events, stream
@@ -295,8 +296,33 @@ def approvals(_: Auth):
 
 
 @app.get(prefix + "/devices")
-def devices(_: Auth):
-    return []
+def list_devices(_: Auth):
+    return devices.list_devices()
+
+
+@app.post(prefix + "/devices/pair")
+def pair(body: devices.Invite, _: Auth):
+    return devices.invite(body)
+
+
+@app.post(prefix + "/devices/{key}/confirm")
+def confirm_device(key: str, body: devices.Confirmation, _: Auth):
+    return devices.confirm(key, body)
+
+
+@app.delete(prefix + "/devices/{key}")
+def remove_device(key: str, _: Auth):
+    return devices.revoke(key)
+
+
+@app.post(prefix + "/device/claim")
+def claim_device(body: devices.Claim):
+    return devices.claim(body)
+
+
+@app.post(prefix + "/device/heartbeat")
+def heartbeat(body: devices.Heartbeat):
+    return devices.heartbeat(body)
 
 
 @app.get(prefix + "/memory")

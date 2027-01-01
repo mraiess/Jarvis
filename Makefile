@@ -46,3 +46,11 @@ configure-telegram:
 	uv run --frozen --extra telegram python -m jarvis.configure telegram
 configure-gemini:
 	uv run --frozen python -m jarvis.configure gemini
+
+.PHONY: pair-device device device-fingerprint
+pair-device:
+	uv run --frozen python -m jarvis.device_client pair
+device:
+	uv run --frozen python -m jarvis.device_client run
+device-fingerprint:
+	uv run --frozen python -m jarvis.device_client fingerprint

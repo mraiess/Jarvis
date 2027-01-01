@@ -17,6 +17,10 @@ def maintenance(now: float) -> None:
         )
         db.execute("DELETE FROM memories WHERE expires<=?", (now,))
         db.execute("DELETE FROM sessions WHERE expires<=?", (now,))
+        for record in db.execute(
+            "DELETE FROM devices WHERE state!='paired' AND expires<=? RETURNING id", (now,)
+        ).fetchall():
+            event(db, "device.expired", record["id"])
         expired = db.execute(
             """UPDATE bot_notifications SET status='expired'
             WHERE expires<=? AND status IN ('pending','review') RETURNING occurrence_id""",

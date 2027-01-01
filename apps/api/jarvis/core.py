@@ -162,6 +162,8 @@ def set_paused(db: sqlite3.Connection, value: bool) -> None:
             attempts=MAX(0,attempts-1) WHERE status='claimed'""")
         db.execute("UPDATE approvals SET status='cancelled' WHERE status='pending'")
         revoke_notifications(db)
+        for row in db.execute("DELETE FROM devices WHERE state!='paired' RETURNING id").fetchall():
+            event(db, "device.revoked", row["id"])
 
 
 def cancel_task(db: sqlite3.Connection, key: str) -> bool:

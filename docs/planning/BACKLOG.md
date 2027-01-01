@@ -20,7 +20,7 @@ Sprint 1 verified locally after review. See PROGRESS.md for scope and verificati
 | J-014 | P1 | Telegram voice notes | J-011/012 | Audio input normalized, transcription/response verified | Three local queries tested with generated speech, live owner note and broader STT/TTS pending |
 | J-015 | P1 | Native calls account & media spike | M2 | Actual outbound/inbound, two-way audio test | Planned |
 | J-016 | P1 | Live call bridge | J-015/011 | Speech, barge-in, hangup, quota fallback; resource measured | Planned |
-| J-017 | P1 | Device pairing/heartbeat | J-002/006 | Revoke/expired/replay rejected; offline shown | Planned |
+| J-017 | P1 | Device pairing/heartbeat | J-002/006 | Revoke/expired/replay rejected; offline shown | API and Linux client tested on loopback, dashboard in progress |
 | J-018 | P1 | Allowlisted PC actions | J-017 | Read status/open permitted app; unsafe path/command denied | Planned |
 | J-019 | P1 | GitHub, calendar, Gmail reads | J-006 | Scopes limited, sources verified, disconnect works | Planned |
 | J-020 | P1 | Exact-action approval UI and external write skill | J-006/009 | Token binds recipient/content, expiry/replay denied | Planned |

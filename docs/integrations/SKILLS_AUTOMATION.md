@@ -28,3 +28,12 @@ PC off: cannot run apps or models. Server remains available and clearly indicate
 
 ## Example mission
 “Find potential QR-menu clients tomorrow.” Plan limited public lookup, shortlist verified businesses with source and why fit, draft messages; owner reviews before any send. Stop when deadline/target met. This validates task execution, sources, audit and permission boundaries without unsolicited outreach.
+
+## J-017 local Linux pairing
+
+The [foreground client](../../apps/api/jarvis/device_client.py) connects only to 127.0.0.1 on the dashboard port. It reports a timestamp, Linux platform, logical CPU count and one-minute load average. It cannot receive commands, open applications or read personal files. It starts only when you run it. The API stores only the latest sample. This prototype has been tested on one computer. No network tunnel or remote listener is set up.
+
+- The signed-in owner issues a private code for a named device. The server saves its digest and lets one client claim it within five minutes. The client generates an Ed25519 key using [cryptography](https://cryptography.io/en/latest/hazmat/primitives/asymmetric/ed25519/) and proves key possession. Compare the complete fingerprint on both screens before approving. The same five-minute deadline covers both steps.
+- The client keeps its private identity in the ignored file `.jarvis-device.key` (mode 0600). Keep the file private. The API receives only the public key. Use `make device-fingerprint` to recheck the fingerprint. A lost client identity requires revoking the device and pairing again.
+- Health samples carry a signature, the device ID and a timestamp. The server rejects timestamp reuse, changes, samples more than 30 seconds away from server time and unpaired or revoked devices. Keep both clocks in sync. Heartbeats run every 10 seconds and expire after 35 seconds. A stale device loses its displayed metrics.
+- Stop jobs cancels unfinished pairing and blocks reports. An existing pairing remains registered. If the client exits, restart with `make device` after resuming jobs. Revocation removes the server registration and stops subsequent reports. To uninstall, stop the foreground process, revoke it in Devices, then remove only the corresponding local identity file. Never reuse or send that file to someone else.

@@ -1,6 +1,6 @@
 # Progress log — single source of implementation status
 
-**Current stage:** Sprint 1 verified locally. Sprint 2 in progress with synthetic transports. Real API inference, bot delivery, native calls, device pairing and deployment remain untested.
+**Current stage:** Sprint 1 verified locally. Sprint 2 in progress with synthetic transports. Local device pairing is being tested independently. Real API inference, bot delivery, native calls and deployment remain untested.
 
 | Item | State | Verified evidence |
 |---|---|---|
@@ -90,3 +90,7 @@ Avoid marking mock tests as live integration verification; record both separatel
 - J-003 startup review after `676744b` — six connections opening each of 25 new test databases reproduced 5 failures in 150 starts. Another run isolated SQLite BUSY at WAL initialization. Added a bounded retry for that specific response. Repeating 150 starts produced zero failures. `.venv/bin/pytest -q tests/test_migrations.py` passed concurrent fresh migrations, read-only failure, bounded contention and rollback of an incomplete migration (4 tests). `make lint` and `make test` passed with 109 tests.
 
 - J-010/012 after `a99d5ff` — added `make configure-gemini` and `make configure-telegram`. Restrict connector files to owner-only permissions, regular files and known fields. Refuse overwrites, symlinks and terminal fallback that echoes input. Verified in temporary pseudo-terminals with synthetic values through `python -m jarvis.configure` and each offline module entry point. No echo, mode 0600, no database created and no service contact. `.venv/bin/pytest -q tests/test_configure.py` passed eight cases. `make lint` and `make test` passed (117 tests).
+
+## Independent device work
+
+- J-017 on `feat/jarvis-m4-devices` from `4919652`. J-002 and J-006 are available locally. Live Gemini and Telegram tests still need separate authorization. Added the pairing API and a foreground Linux client. `.venv/bin/pytest -q tests/test_devices.py` passed five tests covering owner gates, concurrent claims, expiration, changed samples, signature validation, replay after migration, stale status, reconnect, revocation, permissions and core delivery while offline. `make lint` and `make test` passed with 122 tests. In a temporary directory, exercised `python -m jarvis.device_client pair`, `fingerprint` and `once` via a pseudo-terminal against a real loopback API. Verified hidden input, matching fingerprints, online status and rejection after revocation. Dashboard work follows. No remote transport, desktop control or persistent installation.

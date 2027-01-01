@@ -29,7 +29,7 @@ Gate: chat in Darija/FR/EN, real reminder delivered once, quota exhaustion safel
 Gate: actual two-way test on target account/clients and resource/latency report. If blocked, maintain bot voice and in-app live call fallback.
 
 ## M4 — Secure device and skills
-- [ ] PC pairing/read-only health, device online/offline.
+- [~] PC pairing/read-only health, device online/offline.
 - [ ] Approved low-risk actions, strict schemas and scoped paths.
 - [ ] GitHub read, Gmail/calendar read scopes then separate approval for writes.
 Gate: PC offline does not prevent server tasks; action trace correct; policy and replay tests pass.

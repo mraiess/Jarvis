@@ -5,6 +5,7 @@ import hashlib
 import logging
 import os
 import re
+import secrets
 import shutil
 import sqlite3
 import time
@@ -21,7 +22,7 @@ from jarvis.configure import load_private
 from jarvis.core import cancel_task, revoke_notifications, set_paused
 from jarvis.db import connect, event, is_paused, migrate, paused
 from jarvis.privacy import check_private
-from jarvis.telegram_review import Answer, Preview, consent, decide, schedule
+from jarvis.telegram_review import Answer, Preview, Reminder, consent, decide, digest, schedule
 
 HELP = (
     "Local mock mode. Use /tasks, /status, /pause, /resume, /cancel TASK_ID or "
@@ -307,11 +308,11 @@ def deliver_one(client: httpx2.Client, config: Config) -> bool:
         ):
             return False
         row = db.execute(
-            """SELECT b.*,o.due,t.title FROM bot_notifications b
+            """SELECT b.*,o.due,t.title,a.revision FROM bot_notifications b
             JOIN occurrences o ON o.id=b.occurrence_id JOIN tasks t ON t.id=o.task_id
-            JOIN deliveries d ON d.occurrence_id=o.id
+            JOIN deliveries d ON d.occurrence_id=o.id JOIN alerts a ON a.occurrence=o.id
             WHERE b.scope=? AND b.status='pending' AND b.expires>? AND o.due<=?
-            AND o.status='delivered' AND t.status='completed'
+            AND a.state='open' AND a.revision=0 AND o.status='delivered' AND t.status='completed'
             ORDER BY o.due LIMIT 1""",
             (config.scope, now, now),
         ).fetchone()
@@ -330,7 +331,13 @@ def deliver_one(client: httpx2.Client, config: Config) -> bool:
         event(db, "telegram.attempted", occurrence)
     # Once dispatch starts, an interrupted attempt must be checked manually.
     try:
-        message_id = send_owner(client, config, "Reminder · " + row["title"])
+        reminder = Reminder(
+            "Reminder · " + row["title"],
+            occurrence,
+            secrets.token_urlsafe(24),
+            secrets.token_urlsafe(24),
+        )
+        message_id = send_owner(client, config, reminder)
     except BotUnavailable:
         with connect() as db:
             event(db, "telegram.unknown", occurrence)
@@ -340,6 +347,17 @@ def deliver_one(client: httpx2.Client, config: Config) -> bool:
             "UPDATE bot_notifications SET status='confirmed',message_id=? WHERE occurrence_id=?",
             (message_id, occurrence),
         )
+        if not is_paused(db):
+            db.execute(
+                "INSERT INTO phone_actions VALUES(?,?,?,?,?)",
+                (
+                    occurrence,
+                    row["revision"],
+                    digest(reminder.allow),
+                    digest(reminder.deny),
+                    time.time() + 86400,
+                ),
+            )
         event(db, "telegram.confirmed", occurrence)
     return True
 

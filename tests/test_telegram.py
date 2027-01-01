@@ -136,7 +136,8 @@ def opt_in(config, monkeypatch):
     return replace(config, reminders=True, timezone="UTC"), clock
 
 
-def test_notification_quiet_hours_restart_and_replay(opt_in, config):
+@pytest.mark.parametrize("action", [0, 1, 2])
+def test_notification_quiet_hours_restart_and_replay(opt_in, config, action):
     from dataclasses import replace
 
     from jarvis.core import tick
@@ -175,6 +176,21 @@ def test_notification_quiet_hours_restart_and_replay(opt_in, config):
             "confirmed",
             60,
         )
+
+    if action == 2:
+        clock[0] += 86401
+    reply = callback(calls[0], min(action, 1), 77)
+    assert "No change" in accept(reply, bot).text
+    reply["callback_query"]["message"]["message_id"] = 60
+    reply["update_id"] = 78
+    assert ["Done", "Snoozed", "No change"][action] in accept(reply, bot).text
+    reply["update_id"] = 79
+    assert "No change" in accept(reply, bot).text
+    with connect() as db:
+        alert = db.execute("SELECT * FROM alerts").fetchone()
+        assert alert["state"] == ("done" if action == 0 else "open")
+        if action == 1:
+            assert alert["available"] == clock[0] + 1200
 
 
 @pytest.mark.parametrize("change", ["cancel", "stop", "edit", "expire", "failure"])

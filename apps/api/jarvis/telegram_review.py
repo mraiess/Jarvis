@@ -35,6 +35,19 @@ class Preview:
 
 
 @dataclass(frozen=True)
+class Reminder(Preview):
+    def keyboard(self):
+        return {
+            "inline_keyboard": [
+                [
+                    {"text": "Done", "callback_data": self.allow},
+                    {"text": "Snooze 20m on desktop", "callback_data": self.deny},
+                ]
+            ]
+        }
+
+
+@dataclass(frozen=True)
 class Answer:
     query_id: str = field(repr=False)
     text: str
@@ -120,6 +133,19 @@ def decide(db: sqlite3.Connection, query: object, config: "Config") -> Answer | 
         or not 0 < len(key) <= 128
     ):
         return None
+    from jarvis.daily import acknowledge
+
+    action = db.execute(
+        """SELECT p.*,t.title FROM phone_actions p JOIN bot_notifications b ON b.occurrence_id=p.occurrence
+        JOIN occurrences o ON p.occurrence=o.id JOIN tasks t ON t.id=o.task_id
+        WHERE b.scope=? AND b.message_id=? AND b.status='confirmed' AND p.expires>?
+        AND (p.done_hash=? OR p.snooze_hash=?)""",
+        (config.scope, mid, time.time(), digest(data), digest(data)),
+    ).fetchone()
+    if action and text == "Reminder · " + action["title"]:
+        done = digest(data) == action["done_hash"]
+        if acknowledge(db, action["occurrence"], "done" if done else "snooze", action["revision"]):
+            return Answer(key, "Done." if done else "Snoozed on desktop for 20 minutes.")
     row = db.execute(
         """SELECT r.*,b.consent,o.due,t.title FROM bot_reviews r
         JOIN bot_notifications b USING(occurrence_id)

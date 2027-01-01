@@ -177,3 +177,6 @@ Added the graph, projected 3D rotation, keyboard list, project and timeline cont
 
 ### J-030 • Sharing review and hold to talk
 Optional one-turn Gemini text behind owner opt-in, recent same-key probe, one-use session preview and existing budgets. The normal composer remains local. Added Alt+Space with microphone level, release and Escape. Ruff and mypy passed and 19 focused tests passed with synthetic responses, including altered previews, replay and exhausted quota. No live call.
+
+### J-031 • Phone acknowledgements
+Bound actions to the private owner, bot, exact message, revision, random one-use choice and expiry. Done and 20-minute desktop snooze passed mocked Telegram tests, including replay and expiry. No bot polling or actual send.

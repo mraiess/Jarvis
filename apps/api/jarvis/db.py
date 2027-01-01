@@ -147,6 +147,17 @@ MIGRATIONS = [
         verified REAL, result TEXT, ticket TEXT, rpm INTEGER DEFAULT 1,rpd INTEGER DEFAULT 5,tpm INTEGER DEFAULT 2048);
     INSERT INTO integration(id) VALUES(1);
     """,
+    """
+    CREATE TABLE missions(id TEXT PRIMARY KEY,goal BLOB NOT NULL,kind TEXT,version INTEGER,state TEXT,
+        created REAL,started REAL,ended REAL);
+    CREATE TABLE steps(mission TEXT REFERENCES missions ON DELETE CASCADE,version INTEGER,
+        num INTEGER,tool TEXT,source TEXT,revision REAL,weight INTEGER,deps TEXT,criteria TEXT,
+        state TEXT,attempts INTEGER DEFAULT 0,started REAL,ended REAL,retry REAL,token TEXT,lease REAL,
+        proof BLOB,PRIMARY KEY(mission,version,num));
+    CREATE INDEX available_steps ON steps(state, retry);
+    CREATE TABLE mission_log(mission TEXT REFERENCES missions ON DELETE CASCADE,version INTEGER,
+        num INTEGER,action TEXT,at REAL);
+    """,
 ]
 
 

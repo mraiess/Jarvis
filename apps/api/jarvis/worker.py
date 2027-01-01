@@ -1,6 +1,8 @@
 import sqlite3
 import time
+from concurrent.futures import Future, ThreadPoolExecutor
 
+from jarvis import missions
 from jarvis.core import tick
 from jarvis.db import connect, event, migrate
 
@@ -37,12 +39,24 @@ def maintenance(now: float) -> None:
 
 def main() -> None:
     migrate()
+    with ThreadPoolExecutor(max_workers=missions.CAP) as pool:
+        supervise(pool)
+
+
+def supervise(pool: ThreadPoolExecutor):
+    active: list[Future] = []
     next_check = 0.0
     while True:
         try:
             if time.monotonic() >= next_check:
                 maintenance(time.time())
                 next_check = time.monotonic() + 5
+            active = [f for f in active if not f.done()]
+            while len(active) < missions.CAP:
+                token = missions.claim()
+                if not token:
+                    break
+                active.append(pool.submit(missions.run, token))
             if not tick():
                 time.sleep(1)
         except sqlite3.OperationalError:

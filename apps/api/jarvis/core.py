@@ -158,6 +158,9 @@ def tick(now: float | None = None) -> bool:
 def set_paused(db: sqlite3.Connection, value: bool) -> None:
     event(db, "system.paused" if value else "system.resumed", "system")
     if value:
+        from jarvis.missions import stop_all
+
+        stop_all(db)
         db.execute("""UPDATE occurrences SET status='pending',lease=NULL,claim_token=NULL,
             attempts=MAX(0,attempts-1) WHERE status='claimed'""")
         db.execute("UPDATE approvals SET status='cancelled' WHERE status='pending'")

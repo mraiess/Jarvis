@@ -227,3 +227,6 @@ The authenticated setup dialog, offline skip, reloading, Settings re-entry, loca
 
 ### J-033 · Live Talking
 `make browser` passed with synthetic Chromium capture, local synthesis callbacks, interruption, a real API recall followed by mocked playback, explicitly labeled demo, WebGL context loss, and logout. The mic streams RMS to the atlas and synthesis start/boundary events drive short level changes. The three existing offline commands retain their limits. Hardware, Gemini Live and telephone calls are unverified. Particle fringes were corrected by using an opaque WebGL surface.
+
+### J-034 · Durable local execution
+Schema 16 adds versioned mission plans, dependency records and audit history. The worker leases at most two read-only steps. Extract, rank, compare and chronology tools use explicit revision-bound evidence. The validator checks encrypted proofs and reconstructs results from current sources. `uv run --frozen --extra gemini pytest -q tests/test_{missions,atlas,recovery}.py` passed 16 tests, including simultaneous workers behind a barrier, crash lease recovery, retry exhaustion, Stop Jobs, plan supersession, cancellation, rejected output and evidence deletion.

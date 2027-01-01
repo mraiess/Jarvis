@@ -20,7 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from jarvis import approvals as review
-from jarvis import bridge, cloud, cortex, daily, desktop, devices, integrations
+from jarvis import bridge, cloud, cortex, daily, desktop, devices, integrations, missions
 from jarvis.core import cancel_task, create_task, revoke_notifications, set_paused, timestamp, uid
 from jarvis.db import connect, event, migrate, paused
 from jarvis.events import fetch_events, stream
@@ -592,6 +592,7 @@ def lock(request: Request, _: Auth):
 
 
 app.include_router(bridge.router, prefix=prefix, dependencies=[Depends(owner)])
+app.include_router(missions.router, prefix=prefix, dependencies=[Depends(owner)])
 app.include_router(integrations.router, prefix=prefix, dependencies=[Depends(owner)])
 app.include_router(cloud.router, prefix=prefix, dependencies=[Depends(owner)])
 app.include_router(cortex.router, prefix=prefix, dependencies=[Depends(owner)])

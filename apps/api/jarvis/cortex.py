@@ -34,7 +34,7 @@ Relation = Literal[
 ]
 
 
-def records(db):
+def records(db, ids=None):
     # Avoid SQL concatenation and search indexes over private fields.
     items = {}
     for row in db.execute(
@@ -42,8 +42,9 @@ def records(db):
       c.content,c.role,tm.thread FROM nodes n
       LEFT JOIN memories m ON m.id=n.id LEFT JOIN tasks t ON t.id=n.id
       LEFT JOIN messages c ON c.id=n.id LEFT JOIN thread_messages tm ON tm.message=n.id
-      WHERE m.expires IS NULL OR m.expires>? ORDER BY n.updated DESC,n.rowid DESC""",
-        (time.time(),),
+      WHERE (m.expires IS NULL OR m.expires>?) AND (? IS NULL OR n.id IN (SELECT value FROM json_each(?)))
+      ORDER BY n.updated DESC,n.rowid DESC""",
+        (time.time(), None if ids is None else 1, json.dumps(ids)),
     ):
         item = dict(row)
         if row["kind"] == "task":

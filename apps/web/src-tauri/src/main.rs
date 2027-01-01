@@ -61,12 +61,14 @@ fn export_path(downloads: &Path) -> Option<PathBuf> {
         return None;
     }
     let folder = downloads.join("JARVIS");
-    let mut builder = std::fs::DirBuilder::new();
+    let builder = std::fs::DirBuilder::new();
     #[cfg(unix)]
-    {
+    let builder = {
         use std::os::unix::fs::DirBuilderExt;
+        let mut builder = builder;
         builder.mode(0o700);
-    }
+        builder
+    };
     if let Err(e) = builder.create(&folder) {
         if e.kind() != std::io::ErrorKind::AlreadyExists {
             return None;

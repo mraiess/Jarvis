@@ -33,3 +33,16 @@ Sprint 1 verified locally after review. See PROGRESS.md for scope and verificati
 
 ## First sprint
 J-001 through J-009: deliver local mock-first core, not an empty dashboard, no external API credential needed. J-010/012 can follow once owner chooses to set up accounts. Native calls are a separate technical spike before commitment to production readiness.
+
+## Desktop and Cortex review scope
+
+Numbers below refer to [FEATURE_IDEAS](../../FEATURE_IDEAS.md), separate from J-IDs. Work starts on a development branch. Windows CI verification remains open.
+
+| ID | Scope | Acceptance | Status |
+|---|---|---|---|
+| J-027 | 04, 05 | One trusted local service, explicit autostart and removal | Selected |
+| J-028 | 01–03, 06, 08, 15 | Quick capture, locked presentation, occurrence-level actions and date preview | Selected |
+| J-029 | 09–11, 13, 20, Cortex | Encrypted local records, source-backed graph, handoffs, leads, threads and recovery | Selected |
+| J-030 | 17–19 | Exact preview, gated answers and hold-to-talk | Selected |
+| J-031 | 21–24 | Single scheduling owner, acknowledgements, sourced brief and plan-only rehearsal | Selected |
+| Later | 07 Focus session, 12 Study from mistakes, 14 Estimate versus actual, 16 What fits in 20 minutes | Keep for a future review | Deferred by owner |

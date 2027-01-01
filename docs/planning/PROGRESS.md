@@ -153,3 +153,7 @@ Added an authenticated, opt-in, bounded PCM endpoint for desktop clients. `make 
 The first WebKit export in an isolated Linux home without an XDG Downloads configuration placed an empty test JSON in the checkout. Removed that test file. The host now only accepts the exact JARVIS memory export URL, chooses unique filenames in Downloads/JARVIS, requires a private directory on Unix and reports failure if there is no usable location. Added a Git exclusion as a second precaution.
 
 Rebuilt the release and Debian client. Both Rust tests passed, Clippy passed, and `make lint` and `make browser` passed again. In the native window, saved Course with Math, edited it to Physics and read back the exported JSON. Both fields matched and the earlier file was unchanged. The directory had mode 0700. Removing the temporary Downloads path for one test produced a visible failure and no file in the repository. Closing the client left the API healthy. All records and downloads in this check were synthetic.
+
+## Cortex development
+
+Branch `dev/jarvis-cortex` starts at `908c420`. [Actions 53135998942](https://github.com/mraiess/Jarvis/actions/runs/53135998942) passed core/browser and Ubuntu. Windows Clippy rejected the Unix-only mutable DirBuilder at main.rs:64. Scoped mutability to Unix. Local release Clippy with warnings denied and both Rust tests passed. Windows rerun pending.

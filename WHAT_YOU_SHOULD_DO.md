@@ -1,6 +1,6 @@
 # Your JARVIS checklist
 
-**Start with the local version.** It needs one owner password and no cloud accounts. The latest work is on `feat/jarvis-m2-gemini-telegram` in this checkout. It includes the reviewed Sprint 1 app. Nothing has been published to GitHub.
+**Start with the local version.** It needs one owner password and no cloud accounts. The latest work is on `feat/jarvis-m4-devices` in this checkout. It includes the reviewed Sprint 1 app, optional Sprint 2 tools and read-only device pairing. Nothing has been published to GitHub.
 
 ## 1. Start the app
 
@@ -30,7 +30,17 @@ Use fictional data. Your local SQLite database and downloaded exports contain re
 
 See [local setup](docs/operations/LOCAL_RUN.md) for the Docker alternative, test commands and more chat examples. Keep one database per running installation. Avoid opening a newer database with the older Sprint 1 code.
 
-## 3. Decide whether to enable anything else
+## 3. Optional Linux device check
+
+This feature runs on the same computer and requires no external account. You can skip it.
+
+1. In **Devices**, enter a label and choose **Create pairing code**. The code is private, appears once and expires within five minutes.
+2. Open another terminal in this checkout. Run `make pair-device` and paste the code at the hidden prompt. If you changed the port, set the same `JARVIS_PORT` for the device commands.
+3. Compare the whole fingerprint in the terminal with the dashboard. Choose **Fingerprints match** only if identical. Otherwise cancel the pairing.
+4. Run `make device` in that terminal. Expect an online indicator, CPU count and load average. Press Ctrl+C to disconnect. After 35 seconds and the next dashboard refresh, the status should be offline and the measurements hidden.
+5. **Revoke device** blocks future reports. Keep the private `.jarvis-device.key` file out of Git, backups shared with others and chat. See [pairing and removal](docs/integrations/SKILLS_AUTOMATION.md#j-017-local-linux-pairing).
+
+## 4. Decide whether to enable anything else
 
 You can leave everything below disabled.
 

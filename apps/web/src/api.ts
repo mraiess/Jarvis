@@ -59,6 +59,17 @@ export interface SystemStatus {
   };
   last_seen: number | null;
 }
+export interface Device {
+  id: string;
+  label: string;
+  state: "invited" | "review" | "paired";
+  expires: number | null;
+  fingerprint: string | null;
+  online: boolean;
+  last_seen: number | null;
+  cpu_count: number | null;
+  load_one: number | null;
+}
 export interface Snapshot {
   tasks: Task[];
   memory: Memory[];
@@ -66,7 +77,7 @@ export interface Snapshot {
   events: Activity[];
   conversations: Message[];
   system: SystemStatus;
-  devices: { id: string; label: string }[];
+  devices: Device[];
   jobs: { id: string; task_id: string; delivered_at: number | null }[];
 }
 export type Update = (

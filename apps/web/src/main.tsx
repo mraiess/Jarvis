@@ -41,6 +41,7 @@ import {
   type Update,
 } from "./api";
 import { Tasks, Approvals, Notebook, Chat, Feed, Composer } from "./Workspace";
+import { Devices } from "./Devices";
 import "./style.css";
 
 const pages = {
@@ -190,6 +191,7 @@ function SignIn({
 
 function Health({ data, offline }: { data: Snapshot; offline: boolean }) {
   const s = data.system;
+  const paired = data.devices.filter((d) => d.state === "paired");
   return (
     <section className="panel health">
       <h2>System status</h2>
@@ -210,7 +212,16 @@ function Health({ data, offline }: { data: Snapshot; offline: boolean }) {
       <div>
         <Laptop />
         Devices{" "}
-        <span className="muted">{data.devices.length || "Unpaired"}</span>
+        <span className="muted">
+          {offline
+            ? "Unconfirmed"
+            : paired.length
+              ? paired.filter((d) => d.online).length +
+                " / " +
+                paired.length +
+                " online"
+              : "Unpaired"}
+        </span>
       </div>
       <small>
         {s.last_seen
@@ -617,16 +628,14 @@ function App() {
             </div>
           )}
           {page === "Devices" && (
-            <div className="grid">
-              <section className="panel">
-                <h2>Paired devices</h2>
-                <div className="empty">
-                  <Laptop />
-                  No devices paired. Pairing is unavailable in this build.
-                </div>
-              </section>
-              <Health offline={offline} data={data} />
-            </div>
+            <Devices
+              devices={data.devices}
+              update={update}
+              refresh={refresh}
+              busy={shared.busy}
+              paused={paused}
+              offline={offline}
+            />
           )}
           {page === "Missions" && (
             <section className="panel">

@@ -540,6 +540,12 @@ export function Approvals({ data, update, busy }: Common) {
 }
 
 const actions: Record<string, string> = {
+  "device.invited": "Device pairing code created",
+  "device.claimed": "Device fingerprint ready for review",
+  "device.paired": "Read-only device paired",
+  "device.revoked": "Device access revoked",
+  "device.online": "Device connected",
+  "device.expired": "Device pairing expired",
   "telegram.accepted": "Owner command accepted",
   "telegram.reply_confirmed": "Telegram accepted the reply",
   "telegram.review": "Telegram reminder awaiting confirmation",

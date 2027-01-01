@@ -22,7 +22,7 @@ Other local examples include `List tasks`, `chno 3ndi lyoma?`, `Rappelle-moi dem
 
 Save, edit and export facts in Memory. Forget opens a deletion request in Approvals. Confirm within five minutes or deny to keep the entry. Entries with expiry dates are hidden at expiry and removed by worker maintenance. Local JSON exports remain your responsibility.
 
-The default startup uses only local commands and SQLite mock delivery. The [Gemini probe](../ai/API_ACCESS.md) and [Telegram poller](../integrations/TELEGRAM_VOICE.md) are separate opt-in programs with offline tests only. [Three English voice queries](../integrations/TELEGRAM_VOICE.md#j-014-optional-english-voice-queries) have a separate offline test with generated speech. Calls, cloud chat, device pairing and multi-step missions remain unavailable.
+The default startup uses only local commands and SQLite mock delivery. The [Gemini probe](../ai/API_ACCESS.md) and [Telegram poller](../integrations/TELEGRAM_VOICE.md) are separate opt-in programs with offline tests only. [Three English voice queries](../integrations/TELEGRAM_VOICE.md#j-014-optional-english-voice-queries) have a separate offline test with generated speech. The [read-only Linux client](../../WHAT_YOU_SHOULD_DO.md#3-optional-linux-device-check) runs separately on the same computer. Calls, cloud chat, remote PC control and multi-step missions remain unavailable.
 
 ## Checks
 

@@ -810,3 +810,51 @@ time {
       color 0.14s;
   }
 }
+.device {
+  padding: 20px 0 8px;
+  border-top: 1px solid var(--border);
+}
+.device .between {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.device .between span,
+.device p,
+.device summary {
+  font-size: 14px;
+}
+.device p {
+  margin: 12px 0;
+}
+.device summary {
+  color: var(--accent);
+  cursor: pointer;
+  padding: 10px 0;
+}
+.print,
+.pairCode,
+.metrics {
+  font:
+    14px/1.65 ui-monospace,
+    monospace;
+  padding: 12px;
+  display: block;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  user-select: all;
+}
+.device .actions {
+  margin-top: 12px;
+}
+.metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 28px;
+  user-select: text;
+}
+.metrics strong {
+  display: block;
+  color: var(--accent);
+  font-size: 21px;
+}

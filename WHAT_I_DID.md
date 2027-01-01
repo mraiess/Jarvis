@@ -15,7 +15,7 @@ JARVIS runs on your computer. Sign in, ask for a reminder, close the browser and
 
 ## Sprint 2 work
 
-The current local branch `feat/jarvis-m2-gemini-telegram` includes Sprint 1 and these optional components. None starts with the dashboard. I added [private setup prompts](apps/api/jarvis/configure.py) and checked both disconnected entry points using synthetic credentials.
+The Sprint 2 branch `feat/jarvis-m2-gemini-telegram` includes Sprint 1 and these optional components. None starts with the dashboard. I added [private setup prompts](apps/api/jarvis/configure.py) and checked both disconnected entry points using synthetic credentials.
 
 | Component | What works in tests | What remains unverified |
 | --- | --- | --- |
@@ -23,6 +23,12 @@ The current local branch `feat/jarvis-m2-gemini-telegram` includes Sprint 1 and 
 | [Telegram commands](docs/integrations/TELEGRAM_VOICE.md#j-012-command-adapter) | Private owner filter, duplicate suppression and command replies against a simulated Bot API | Real owner enrollment and delivery |
 | [Telegram reminders](docs/integrations/TELEGRAM_VOICE.md#j-013-optional-private-reminders) | One-use approval buttons, quiet hours, revocation and separate local and Telegram outcomes. Unconfirmed sends stay visible without automatic retries. | Receipt on a phone |
 | [Short voice notes](docs/integrations/TELEGRAM_VOICE.md#j-014-optional-english-voice-queries) | Actual local recognition of three generated English phrases with text replies through a simulated bot | Real phone audio, general dictation, other languages and spoken replies |
+
+## Device pairing
+
+The latest local branch is `feat/jarvis-m4-devices`. It includes the reviewed prototype and the Sprint 2 work. The live provider checks and native calls remain open. I continued with [J-017](docs/integrations/SKILLS_AUTOMATION.md#j-017-local-linux-pairing) because it depends only on the local login and permission system.
+
+The dashboard now pairs a local Linux client through a single-use code and fingerprint confirmation. It shows CPU count, load average and last contact. A stale connection hides the measurements. Revoking a device blocks further reports. The foreground client has no command execution or file access capability for the server.
 
 ## How I checked it
 
@@ -32,7 +38,7 @@ Seven automated accessibility scans reported no findings. I checked layouts at w
 
 ## Boundaries
 
-- Chat recognizes specific local commands. Free-form reasoning, calendar access, native calls, paired computers and multi-step missions are unavailable.
+- Chat recognizes specific local commands. Free-form reasoning, calendar access, native calls, remote device control and multi-step missions are unavailable.
 - Reminders use fixed intervals. After downtime, one delivery covers missed repetitions. A stopped computer cannot deliver a reminder.
 - Local storage and exports contain plaintext. Credential detection is heuristic. Deleting a memory does not remove independent downloads.
 - Physical devices, screen readers, hosted CI and remote hosting remain untested. All work stayed local. I did not push, merge, deploy, change accounts, buy resources or send external messages.

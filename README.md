@@ -4,7 +4,7 @@
 
 JARVIS is a private, single-owner assistant designed to understand goals, maintain context, plan work and securely coordinate a PC and VPS. In this local prototype, the worker must be running to process reminders. Hosting a persistent core on a VPS is a later milestone.
 
-> **Sprint 1 runs locally.** Sprint 2 includes optional Gemini and Telegram adapters tested with synthetic responses. Live inference, bot delivery, native calls and deployment remain unverified. See [local setup](docs/operations/LOCAL_RUN.md) and [progress](docs/planning/PROGRESS.md).
+> **Sprint 1 runs locally.** Sprint 2 includes optional Gemini and Telegram adapters tested with synthetic responses. A Linux client can report read-only health on the same computer. Live inference, bot delivery, native calls and deployment remain unverified. See [local setup](docs/operations/LOCAL_RUN.md) and [progress](docs/planning/PROGRESS.md).
 
 [What I built and reviewed](WHAT_I_DID.md) · [Your setup and test checklist](WHAT_YOU_SHOULD_DO.md)
 

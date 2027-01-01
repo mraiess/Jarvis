@@ -1,6 +1,6 @@
 # Progress log — single source of implementation status
 
-**Current stage:** Sprint 1 verified locally. Sprint 2 in progress with synthetic transports. Local device pairing is being tested independently. Real API inference, bot delivery, native calls and deployment remain untested.
+**Current stage:** Sprint 1 verified locally. Sprint 2 in progress with synthetic transports. J-017 verified on Linux loopback. Real API inference, bot delivery, native calls and deployment remain untested.
 
 | Item | State | Verified evidence |
 |---|---|---|
@@ -12,6 +12,7 @@
 | Telegram messaging | Tested with fixtures | Live owner authorization and private configuration pending |
 | Telegram native calls | Not implemented | Dedicated account and bidirectional audio spike M3 |
 | Local prototype | Verified locally | J-001–J-009, synthetic data and mock delivery |
+| Read-only devices | Local only | J-017 signed Linux reports, dashboard enrollment and revocation |
 | VPS deployment | Not started | M5; existing VPS, no paid resources |
 
 ## Active sprint
@@ -94,3 +95,5 @@ Avoid marking mock tests as live integration verification; record both separatel
 ## Independent device work
 
 - J-017 on `feat/jarvis-m4-devices` from `4919652`. J-002 and J-006 are available locally. Live Gemini and Telegram tests still need separate authorization. Added the pairing API and a foreground Linux client. `.venv/bin/pytest -q tests/test_devices.py` passed five tests covering owner gates, concurrent claims, expiration, changed samples, signature validation, replay after migration, stale status, reconnect, revocation, permissions and core delivery while offline. `make lint` and `make test` passed with 122 tests. In a temporary directory, exercised `python -m jarvis.device_client pair`, `fingerprint` and `once` via a pseudo-terminal against a real loopback API. Verified hidden input, matching fingerprints, online status and rejection after revocation. Dashboard work follows. No remote transport, desktop control or persistent installation.
+
+- J-017 dashboard after `8ee93d3` — added the Devices view, private code and fingerprint review, signed health display, revoke confirmation and activity history. `make lint`, `make browser` and `make compose-check` passed. Chromium used a temporary identity, checked a matching fingerprint, offline then online status, 360px layout, revocation cancellation and rejection of a report after confirmed revocation. Eight sampled axe scans returned no findings. The browser fixture removes its test identity. Tested only one Linux host.

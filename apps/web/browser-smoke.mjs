@@ -1,7 +1,7 @@
 // Isolate the test even when a developer has a configured checkout or a running server.
 import { chromium } from "playwright";
 import { AxeBuilder } from "@axe-core/playwright";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -209,6 +209,51 @@ try {
   await navigate("Settings");
   await page.getByText(/No diagnostic has run/).waitFor();
   await check("settings");
+  await navigate("Devices");
+  await text("No devices paired").waitFor();
+  await field("Device label").fill("Study laptop");
+  await btn("Create pairing code").click();
+  const code = await field("Single-use code").inputValue();
+  const deviceEnv = { ...env, JARVIS_PORT: new URL(url).port };
+  const claim = spawnSync(
+    python,
+    [
+      "-c",
+      "import os,sys; from jarvis.device_client import pair; print(pair(int(os.environ['JARVIS_PORT']),sys.stdin.read()))",
+    ],
+    { cwd: dir, env: deviceEnv, input: code, encoding: "utf8" },
+  );
+  assert.equal(claim.status, 0);
+  await text("Compare fingerprints").waitFor();
+  assert.equal(
+    await page.locator(".device .print").innerText(),
+    claim.stdout.trim(),
+  );
+  assert.equal(await field("Single-use code").count(), 0);
+  await btn("Fingerprints match").click();
+  await text("Offline").waitFor();
+  const report = () =>
+    spawnSync(python, ["-m", "jarvis.device_client", "once"], {
+      cwd: dir,
+      env: deviceEnv,
+    });
+  assert.equal(report().status, 0);
+  await page.locator(".device").getByText("Online", { exact: true }).waitFor();
+  await check("devices");
+  await page.setViewportSize({ width: 360, height: 810 });
+  await page.getByText("Device fingerprint", { exact: true }).click();
+  assert(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await btn("Revoke device").click();
+  await btn("Keep device").click();
+  await btn("Revoke device").click();
+  await btn("Confirm revocation").click();
+  await text("No devices paired").waitFor();
+  assert.equal(report().status, 1);
+  await page.setViewportSize({ width: 1440, height: 900 });
   await navigate("Activity");
   assert.equal(await text("Delivered locally · mock").count(), 1);
   await text("Reminder cancelled").waitFor();
@@ -221,6 +266,7 @@ try {
       "Chat",
       "Approvals",
       "Settings",
+      "Devices",
       "Overview",
     ]) {
       await navigate(view);
@@ -245,7 +291,7 @@ try {
   await field("Owner password").waitFor();
   assert.deepEqual(errors, []);
   console.log(
-    "Passed: keyboard login, stream, restart, one delivery, cancellation, memory, approvals, responsive views and logout",
+    "Passed: keyboard login, stream, restart, one delivery, cancellation, memory, approvals, device pairing and revocation, responsive views and logout",
   );
 } finally {
   await browser?.close();

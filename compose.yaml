@@ -1,0 +1,19 @@
+services:
+  api:
+    build: .
+    environment:
+      JARVIS_PASSWORD: ${JARVIS_PASSWORD:?Set JARVIS_PASSWORD in .env}
+      JARVIS_SECURE_COOKIE: "false"
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - data:/data
+  worker:
+    build: .
+    command: ["/app/.venv/bin/python","-m","jarvis.worker"]
+    volumes:
+      - data:/data
+    depends_on:
+      - api
+volumes:
+  data:

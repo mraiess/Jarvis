@@ -223,3 +223,27 @@
     max-width: 143px;
   }
 }
+.talking {
+  padding: 6px 14px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+.talking b {
+  margin-right: auto;
+  color: var(--cyan);
+}
+.talking button {
+  font-size: 11px;
+  padding: 4px 7px;
+}
+.talking svg {
+  width: 14px;
+  height: 14px;
+}
+.talking span {
+  max-height: 55px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  flex-basis: 100%;
+}

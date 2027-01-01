@@ -855,7 +855,7 @@ function App() {
             thinking={thinking}
           />
         ) : page === "Cortex" ? (
-          <Cortex data={data} />
+          <Cortex data={data} offline={offline} />
         ) : (
           <div
             className="body"

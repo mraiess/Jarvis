@@ -585,6 +585,7 @@ try {
       if (utterance.voice !== voice)
         throw new Error("Non-local speech requested");
       utterance.onstart();
+      utterance.onboundary?.({ elapsedTime: 0.3 });
     };
     synth.cancel = () => {};
     Object.defineProperty(window, "speechSynthesis", { value: synth });
@@ -616,6 +617,23 @@ try {
   await page.getByRole("img", { name: "Assistant error" }).waitFor();
   await btn("Dismiss voice").click();
   await page.getByRole("img", { name: "Assistant idle" }).waitFor();
+  await navigate("Cortex");
+  await btn("Synthetic demo").click();
+  await text("Synthetic demo · Listening").waitFor();
+  await btn("Stop voice").click();
+  await text("Interrupted").waitFor();
+  await btn("Local mic").click();
+  await text("Listening").waitFor();
+  await btn("Stop voice").click();
+  await field("Search local records").fill("facture");
+  await btn("Recall aloud").click();
+  await text("Speaking").waitFor();
+  await page.keyboard.press("Escape");
+  await text("Interrupted").waitFor();
+  await page
+    .locator("canvas[data-tier]")
+    .evaluate((el) => el.dispatchEvent(new Event("webglcontextlost")));
+  await page.getByText(/WebGL unavailable/).waitFor();
   await page.setViewportSize({ width: 360, height: 810 });
   await btn("More").click();
   await btn("Sign out").click();

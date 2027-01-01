@@ -51,7 +51,7 @@ Numbers below refer to [FEATURE_IDEAS](../../FEATURE_IDEAS.md), separate from J-
 | ID | Dependencies | Acceptance | Status |
 |---|---|---|---|
 | J-032 | J-029 | Stable volumetric atlas, confirmed path replay and accessible fallbacks | In progress |
-| J-033 | J-030, J-032 | Real speech lifecycle, explicit synthetic preview and cleanup | In progress |
+| J-033 | J-030, J-032 | Real speech lifecycle, explicit synthetic preview and cleanup | Browser fixtures passed. Hardware gated |
 | J-034 | J-021, J-032 | Durable typed local plans, verified progress, approvals, recovery and controls | In progress |
 | J-035 | J-032–034 | Synthetic scale measurements, native/browser review and release evidence | In progress |
 | J-036 | J-030 | Owner-only first launch, key lifecycle, verified model choice, quotas and offline skip | Local and mock checks passed. Live provider gated |

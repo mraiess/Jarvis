@@ -70,16 +70,36 @@ export function useVoice(enabled: boolean, paused: boolean) {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.voice = voices[0];
     utterance.lang = voices[0].lang;
+    let decay = 0;
+    const boundary = () => {
+      if (token !== version.current) return;
+      meter(0.8);
+      clearTimeout(decay);
+      decay = window.setTimeout(() => {
+        if (token === version.current) meter(0);
+      }, 165);
+    };
+    utterance.onboundary = boundary;
     utterance.onstart = () => {
-      if (version.current === token) setMode("speaking");
+      if (version.current === token) {
+        boundary();
+        setMode("speaking");
+      }
     };
     utterance.onend = () => {
-      if (version.current === token) setMode("idle");
+      if (version.current === token) {
+        clearTimeout(decay);
+        meter(0);
+        setMode("idle");
+      }
     };
     utterance.onerror = () => {
       if (version.current === token) fail("Local playback failed.");
     };
-    release.current = () => window.speechSynthesis.cancel();
+    release.current = () => {
+      clearTimeout(decay);
+      window.speechSynthesis.cancel();
+    };
     window.speechSynthesis.speak(utterance);
   }
 
@@ -103,6 +123,15 @@ export function useVoice(enabled: boolean, paused: boolean) {
         return;
       }
       release.current = stop;
+      stream.getAudioTracks().forEach((track) =>
+        track.addEventListener(
+          "ended",
+          () => {
+            if (token === version.current) fail("Microphone disconnected.");
+          },
+          { once: true },
+        ),
+      );
       const context = new AudioContext({ sampleRate: 16000 });
       let timer = window.setTimeout(() => {
         if (token === version.current) fail("Microphone setup timed out.");
@@ -150,6 +179,7 @@ export function useVoice(enabled: boolean, paused: boolean) {
         dispose();
         const controller = new AbortController();
         release.current = () => controller.abort();
+        meter(0);
         setMode("thinking");
         const timeout = window.setTimeout(() => controller.abort(), 12000);
         try {

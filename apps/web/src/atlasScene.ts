@@ -35,14 +35,14 @@ function cortexPoint(a: number, u: number, side: number, r: number) {
 export function position(n: Pick<Node, "project" | "id">) {
   const rand = seed("node/" + n.id),
     group = seed("region/" + (n.project || n.id));
-  const angle = tau * group() + (rand() - 0.5) * (n.project ? 1.65 : 0.6);
+  const angle = tau * group() + (rand() - 0.5) * (n.project ? 2.5 : 0.6);
   const side = group() > 0.5 ? 1 : -1;
-  const latitude = (group() - 0.5) * 1.32 + (rand() - 0.5) * 0.67;
+  const latitude = (group() - 0.5) * 1.32 + (rand() - 0.5) * 1.08;
   return cortexPoint(
     angle,
     T.MathUtils.clamp(latitude, -0.96, 0.96),
     side,
-    0.42 + 0.58 * Math.sqrt(rand()),
+    0.27 + 0.73 * Math.sqrt(rand()),
   ).point;
 }
 function field() {
@@ -94,7 +94,7 @@ function field() {
       k * (0.31 + 0.41 * front + 0.16 * top),
       k * (0.78 + 0.19 * (1 - front)),
     );
-    sizes.push(0.85 + 1.8 * rand());
+    sizes.push(1.1 + 2.15 * rand());
   }
   return { points, shades, sizes };
 }
@@ -115,7 +115,7 @@ function dots(
  gl_Position=projectionMatrix*p; tint=shade*${real ? "1." : "(1.+.38*voice)"};}`,
     fragmentShader: `varying vec3 tint;varying float depth;
  void main(){float d=length(gl_PointCoord-.5)*2.; if(d>1.)discard;
- ${real ? `float c=1.-smoothstep(.09,.26,d); float ring=1.-smoothstep(.015,.05,abs(d-.36)); gl_FragColor=vec4((tint*(c+.52*ring+.52*exp(-d*d*5.))+vec3(c*.45))*(.61+.39*depth),1.);` : `gl_FragColor=vec4(tint*(.14+.55*depth)*exp(-d*d*3.4),1.);`}
+ ${real ? `float c=1.-smoothstep(.09,.26,d); float ring=1.-smoothstep(.015,.05,abs(d-.36)); gl_FragColor=vec4((tint*(c+.52*ring+.52*exp(-d*d*5.))+vec3(c*.45))*(.61+.39*depth),1.);` : `gl_FragColor=vec4(tint*(.25+.68*depth)*exp(-d*d*2.45),1.);`}
  }`,
   });
 }
@@ -144,7 +144,7 @@ export type AtlasOptions = {
 export function scene(canvas: HTMLCanvasElement, options: AtlasOptions) {
   const gl = canvas.getContext("webgl2", {
     antialias: true,
-    alpha: true,
+    alpha: false,
     powerPreference: "high-performance",
   });
   if (!gl) throw Error("WebGL 2 unavailable");
@@ -152,8 +152,9 @@ export function scene(canvas: HTMLCanvasElement, options: AtlasOptions) {
     canvas,
     context: gl,
     antialias: true,
-    alpha: true,
+    alpha: false,
   });
+  renderer.setClearColor(0x09131e);
   const stage = new T.Scene(),
     camera = new T.PerspectiveCamera(36, 1, 0.08, 48),
     root = new T.Group();
@@ -261,7 +262,7 @@ export function scene(canvas: HTMLCanvasElement, options: AtlasOptions) {
       const curve = new T.QuadraticBezierCurve3(a, mid, b);
       if (hit) curves.set(id, curve);
       const span = curve.getPoints(hit ? 24 : view.edges.length > 2000 ? 3 : 9);
-      const strength = hit ? 1 : view.nodes.length > 400 ? 0.035 : 0.26;
+      const strength = hit ? 1 : view.nodes.length > 400 ? 0.021 : 0.095;
       for (let i = 1; i < span.length; i++) {
         lines.push(...span[i - 1].toArray(), ...span[i].toArray());
         for (let j = 0; j < 2; j++)

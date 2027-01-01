@@ -1,3 +1,4 @@
+import { useTalking, Talking } from "./Talking";
 import { useEffect, useState, useRef, lazy, Suspense, useMemo } from "react";
 import { Plus, Search, Pin, List, Network, ArrowRight } from "lucide-react";
 import { api, stamp, localDate, RequestError, type Snapshot } from "./api";
@@ -239,7 +240,13 @@ export function openRecall(q: string) {
   recallDraft = q;
   location.hash = "cortex";
 }
-export function Cortex({ data }: { data: Snapshot }) {
+export function Cortex({
+  data,
+  offline,
+}: {
+  data: Snapshot;
+  offline: boolean;
+}) {
   const [graph, set] = useState<Graph>({ nodes: [], edges: [] }),
     [loading, load] = useState(true),
     [revision, reload] = useState(0);
@@ -270,6 +277,11 @@ export function Cortex({ data }: { data: Snapshot }) {
     );
   const start = useRef(data.events.at(-1)?.id || 0);
   const seq = useRef(0);
+  const talking = useTalking(
+    data.system.local_voice,
+    offline || data.system.paused,
+    seq,
+  );
   const currentThread = data.threads.find((t) => t.id === data.thread);
   useEffect(() => {
     if (sourceId) {
@@ -302,7 +314,7 @@ export function Cortex({ data }: { data: Snapshot }) {
         if (!live) return;
         const batch = activitySince(data.events, cursor.current, g);
         cursor.current = batch.cursor;
-        if (batch.signals.length) signal(batch.signals);
+        signal(batch.signals);
         set(g);
         if (event && event.id > start.current) {
           start.current = event.id;
@@ -397,11 +409,13 @@ export function Cortex({ data }: { data: Snapshot }) {
   };
   const reset = () => {
     seq.current++;
+    talking.reset();
     reply(undefined);
     report("");
     focus(false);
   };
-  async function search(q = query, p = project) {
+  async function search(q = query, p = project, aloud = false) {
+    talking.begin();
     const run = ++seq.current;
     try {
       const r = await api<Recall>("/recall", "POST", {
@@ -417,9 +431,13 @@ export function Cortex({ data }: { data: Snapshot }) {
       archive(false);
       focus(false);
       select(r.direct[0] || "");
+      talking.end(aloud ? r.citations[0]?.value : undefined);
       report(r.direct.length ? "" : "No matching records.");
     } catch (e) {
-      report(error(e));
+      if (run === seq.current) {
+        talking.failed();
+        report(error(e));
+      }
     }
   }
   async function change(path: string, body?: unknown, method = "POST") {
@@ -569,6 +587,11 @@ export function Cortex({ data }: { data: Snapshot }) {
             Archived
           </label>
         </div>
+        <Talking
+          t={talking}
+          query={query}
+          read={() => search(query, project, true)}
+        />
         {message && (
           <div role="status">
             {message}{" "}
@@ -595,7 +618,7 @@ export function Cortex({ data }: { data: Snapshot }) {
               pick={pin}
               activity={signals}
               links
-              voice={0}
+              voice={talking.level}
               fallback={() => {
                 setAtlas(false);
                 report("WebGL unavailable. Switched to the 2D map.");

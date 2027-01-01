@@ -224,3 +224,6 @@ Added lazy WebGL2 rendering of seeded volumetric anatomy, real record rings, con
 Schema 15 stores only a vault slot, test state and local limits. Explicit tests use one synthetic Gemini prompt. Key changes invalidate previews and verification. Snapshots reset integrations to offline. `uv run --frozen --extra gemini pytest -q tests/test_{integrations,cloud,gemini_probe,recovery}.py` passed 25 tests including SDK transport fixtures, persistence and backup exclusion. No live provider requests.
 
 The authenticated setup dialog, offline skip, reloading, Settings re-entry, local-only key save, cancellation, removal and logout passed `make browser`. No key was present in browser storage. The connection button requires fresh owner confirmation. The free tier is never inferred from a successful reply.
+
+### J-033 · Live Talking
+`make browser` passed with synthetic Chromium capture, local synthesis callbacks, interruption, a real API recall followed by mocked playback, explicitly labeled demo, WebGL context loss, and logout. The mic streams RMS to the atlas and synthesis start/boundary events drive short level changes. The three existing offline commands retain their limits. Hardware, Gemini Live and telephone calls are unverified. Particle fringes were corrected by using an opaque WebGL surface.

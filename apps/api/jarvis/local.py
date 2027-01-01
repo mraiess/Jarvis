@@ -30,7 +30,9 @@ def main() -> None:
                 "Port unavailable. Choose another with JARVIS_PORT=18744 make run."
             ) from None
         migrate()
-        server = uvicorn.Server(uvicorn.Config("jarvis.api:app", access_log=False))
+        server = uvicorn.Server(
+            uvicorn.Config("jarvis.api:app", access_log=False, timeout_graceful_shutdown=4)
+        )
         print(f"Open http://127.0.0.1:{listener.getsockname()[1]}  (Ctrl+C to stop)", flush=True)
         with subprocess.Popen(
             [sys.executable, "-m", "jarvis.worker"], start_new_session=True
@@ -39,6 +41,8 @@ def main() -> None:
             signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
             try:
                 server.run(sockets=[listener])
+            except KeyboardInterrupt:
+                pass
             finally:
                 worker.terminate()
                 try:

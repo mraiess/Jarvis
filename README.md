@@ -2,7 +2,7 @@
 
 **A personal operating system for voice, memory and action.**
 
-JARVIS is a private, single-owner assistant designed to understand goals, maintain context, plan work and securely coordinate a PC and VPS. The core stays available when the PC is off; local compute and device actions require an online paired PC.
+JARVIS is a private, single-owner assistant designed to understand goals, maintain context, plan work and securely coordinate a PC and VPS. In this local prototype, the worker must be running to process reminders. Hosting a persistent core on a VPS is a later milestone.
 
 > **Status:** local mock-first prototype implemented. See [local setup](docs/operations/LOCAL_RUN.md) and [progress](docs/planning/PROGRESS.md). Real Gemini inference, native calls and deployment remain untested.
 
@@ -14,7 +14,7 @@ Follow [LOCAL_RUN.md](docs/operations/LOCAL_RUN.md) for setup, commands and the 
 
 ## Specification and development
 1. Open [CODING_PROMPT.md](CODING_PROMPT.md) and give it to your coding agent in the repository root.
-2. Follow [EXECUTION_PLAN.md](docs/planning/EXECUTION_PLAN.md) and implement dependency-ready items in [BACKLOG.md](docs/planning/BACKLOG.md), starting J-001.
+2. Follow [EXECUTION_PLAN.md](docs/planning/EXECUTION_PLAN.md) and implement dependency-ready items in [BACKLOG.md](docs/planning/BACKLOG.md). Check current status before choosing the next item.
 3. Record real results in [PROGRESS.md](docs/planning/PROGRESS.md). Read [AGENTS.md](AGENTS.md) for coding and security rules.
 
 ## Specification index

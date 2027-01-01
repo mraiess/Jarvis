@@ -15,7 +15,7 @@
 | VPS deployment | Not started | M5; existing VPS, no paid resources |
 
 ## Active sprint
-Sprint 1 local acceptance under review. Next: J-010 requires owner-authorized free-tier inference testing. No external services have been connected.
+Sprint 1 verified on a clean local checkout. Next: J-010 requires owner-authorized free-tier inference testing. No external services have been connected.
 
 ## Update template (append after each meaningful change)
 - Date/time:
@@ -30,7 +30,7 @@ Sprint 1 local acceptance under review. Next: J-010 requires owner-authorized fr
 
 Avoid marking mock tests as live integration verification; record both separately. When completing a milestone, write exact clean-start instructions and ensure docs/planning/BACKLOG.md and docs/planning/ROADMAP.md reflect true status. No keys, tokens, personal data or real transcripts in this file.
 
-## Sprint 1 evidence
+## First pass before review
 
 - Branch `feat/jarvis-m1-core`. Commits `04350cc` scaffold and persistence, `3f125d6` API and dashboard, `386046e` policy and tests, `949cc3e` CI/containers, `a809f67` worker environment and chat history, `cef7a4a` setup docs, `a5b0eb5` migration and approval states, `efc0df0` process restart test.
 - J-001/J-003: locked dependencies, CI, SQLite migrations; fresh and v1 upgrade tests passed.
@@ -49,6 +49,8 @@ Avoid marking mock tests as live integration verification; record both separatel
 - Added [work summary](../../WHAT_I_DID.md) and [owner checklist](../../WHAT_YOU_SHOULD_DO.md).
 - J-001/J-002 — moved off occupied port 8000 to 18743. Verified launcher startup, owner login, worker delivery and shutdown against a temporary database. Added private password initialization, session reset on API restart, origin checks and safe validation errors. `make lint` and `make test` passed (12 tests).
 - J-003–005 (after `0043a8b`) — split claim and delivery into guarded transactions. Tested a process exiting after a claim, concurrent attempts, stale workers, retry exhaustion/recovery, overdue repeats, stop, cancel and reschedule races. `make lint` and `make test` passed (18 tests). Only the local SQLite sink is enabled.
-- J-006/J-008 (after `16c8393`) — implemented exact single-use owner approval for permanent memory deletion. Expiry applies to export, list and edit. Worker purges expired records. Added credential checks across memory fields and chat. `make lint` and `make test` passed (20 tests). The dashboard still needs the new confirmation flow.
+- J-006/J-008 (after `16c8393`) — implemented exact single-use owner approval for permanent memory deletion. Expiry applies to export, list and edit. Worker purges expired records. Added credential checks across memory fields and chat. `make lint` and `make test` passed (20 tests). The dashboard confirmation flow followed in J-009.
 - J-007/J-009 (after `76caf69`) — added typed local reminder/list commands in three languages and transactional task + message persistence. Added latest-window activity and an authenticated SSE endpoint with replay. `make lint` and `make test` passed (23 tests), including unauthorized stream access, 250-event pagination, false tool results and malformed commands.
 - J-009 (after `512435b`) — rebuilt the connected dashboard with a typed API client, live activity feed, online/offline recovery, last worker contact, edit/recurrence controls and memory approvals. `make lint` and `make browser` passed in Chromium 159. Checked login by keyboard, stop/resume, restart before and after delivery, exactly one local delivery, reschedule from Overview, cancel, offline/reconnect, memory edit/export/deny/delete, chat, logout and mobile navigation at 360/390/768px. Six sampled axe scans had no findings. Physical device and screen reader testing remain open.
+
+- Clean checkout of `56ebd17` on Linux (Python 3.14.0, Node 24.1.0, Chromium 159). With local package caches and network installs disabled, `make setup`, `make lint`, `make test` (23 passed, one Starlette test client deprecation warning) and `make browser` passed. Also exercised `make init` via a terminal using an ephemeral password, checked permissions 0600, signed in and verified worker status through `make start`. GitHub-hosted CI has not been run.

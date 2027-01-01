@@ -1,6 +1,6 @@
 # Testing and release criteria
 
-Every check below is planned, not executed yet. Report observed test results only. CI should use mock providers and synthetic data; no secrets and no live external sends.
+These are target checks. See [observed results](../planning/PROGRESS.md) for tested scope. Report observed test results only. CI should use mock providers and synthetic data; no secrets and no live external sends.
 
 ## Unit
 - Parsing and validation timezone/Darija dates, recurrence, intent schema, malformed and unexpected tool fields.

@@ -264,6 +264,8 @@ def cancel(key: str, _: Auth):
 
 @app.get(prefix + "/events")
 def events(_: Auth, after: int | None = None):
+    if after is not None and not 0 <= after < 2**63:
+        raise HTTPException(422, "Invalid cursor")
     return fetch_events(after)
 
 

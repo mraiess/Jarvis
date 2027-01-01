@@ -4,9 +4,9 @@ Status legend: [ ] planned, [~] in progress, [x] verified complete. Local protot
 
 ## M0 — Specification and project hygiene
 - [x] Publish complete Markdown specification; decisions documented for implementation review.
-- [ ] Confirm demo scope and missing real-world credentials (no secret in repo).
-- [ ] Prepare repository structure, .gitignore, .env.example and CI in subsequent coding phase.
-Gate: docs-only repo contains requirements and acceptance criteria; user chooses when to begin coding.
+- [x] Local demo scope confirmed. Live credentials and authorization remain separate gates.
+- [x] Repository structure, ignore rules, environment template and CI configuration.
+The owner authorized local implementation.
 
 ## M1 — Core vertical slice (local)
 - [x] Single-owner API auth, SQLite migrations, mock provider.

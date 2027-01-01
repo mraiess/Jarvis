@@ -1,6 +1,6 @@
 # JARVIS — Product and engineering specification
 
-**Status:** pre-implementation. All documents here are requirements or proposals, not deployed capabilities.
+**Status** — The local mock prototype is available. See [progress](../planning/PROGRESS.md) for the tested subset of these requirements.
 
 Jarvis is a private personal assistant that understands goals, maintains memory, plans and executes approved tasks, speaks naturally, and works continuously even if the owner's personal computer is offline. It should eventually feel like a personal operating system rather than a chat widget.
 

@@ -1,3 +1,4 @@
+import { Integrations, summary, Usage } from "./Integrations";
 import { ServiceControls } from "./Daily";
 import { Brief, Rehearsal } from "./Planning";
 import { Cortex } from "./Cortex";
@@ -445,11 +446,13 @@ function App() {
     signOut();
     void api("/lock", "POST").catch(() => {});
   }
+  const [setup, configure] = useState(false);
   const [palette, show] = useState(false);
   const [thinking, think] = useState(false);
   const revision = useRef(0);
   const signOut = useCallback(() => {
     revision.current++;
+    configure(false);
     set(null);
     quick(false);
     setNote(undefined);
@@ -623,7 +626,8 @@ function App() {
         protect();
         return;
       }
-      if (capture) return;
+      if (capture || setup || data?.system.integration.state === "first")
+        return;
       if (
         !signed ||
         e.isComposing ||
@@ -710,6 +714,16 @@ function App() {
         "shell" + (compact ? " compact" : "") + (context ? " withContext" : "")
       }
     >
+      {(setup || data.system.integration.state === "first") && (
+        <Integrations
+          initial={data.system.integration}
+          close={() => {
+            configure(false);
+            void refresh();
+          }}
+          logout={() => void update("/auth/logout", "POST")}
+        />
+      )}
       <a
         href="#workspace"
         className="skip"
@@ -935,6 +949,12 @@ function App() {
             {page === "Settings" && (
               <div className="grid">
                 <section className="panel details">
+                  <h2>Integrations</h2>
+                  <p>{summary(data.system.integration)}</p>
+                  <Usage config={data.system.integration} />
+                  <button onClick={() => configure(true)}>
+                    Manage integrations
+                  </button>
                   <h2>Local workspace</h2>
                   <p>Workspace timezone · {zone}</p>
                   <p>Chat · Deterministic mock</p>
@@ -945,7 +965,7 @@ function App() {
                   </p>
                   <p>
                     Calls and calendar are disconnected. Cloud answers require
-                    an explicit preview. The Gemini test runs separately.
+                    an explicit preview. Run the Gemini test in Integrations.
                   </p>
                   <h3>Gemini diagnostic</h3>
                   <p>

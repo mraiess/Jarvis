@@ -143,7 +143,13 @@ try {
   );
   await page.keyboard.type(password);
   await page.keyboard.press("Enter");
+  await btn("Skip · Use offline").waitFor();
+  await check("setup");
+  await btn("Skip · Use offline").click();
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await page.reload();
   await text("Online").waitFor();
+  assert.equal(await page.getByRole("dialog").count(), 0);
   await page.getByRole("img", { name: "Assistant idle" }).waitFor();
   assert(await btn("Mic off · start with make run-voice").isDisabled());
   await check("workspace");
@@ -305,6 +311,25 @@ try {
   await navigate("Settings");
   await page.getByText(/No diagnostic has run/).waitFor();
   await check("settings");
+  await btn("Manage integrations").click();
+  await btn("Continue").click();
+  const secret = randomUUID();
+  await field("Gemini API key").fill(secret);
+  await btn("Save key").click();
+  assert(await btn("Test connection").isDisabled());
+  assert(
+    !(await page.evaluate(
+      (s) => JSON.stringify([localStorage, sessionStorage]).includes(s),
+      secret,
+    )),
+  );
+  await page.keyboard.press("Escape");
+  await btn("Manage integrations").click();
+  await btn("Continue").click();
+  page.once("dialog", (d) => d.accept());
+  await btn("Remove key").click();
+  await btn("Remove key").waitFor({ state: "hidden" });
+  await btn("Cancel").click();
   await navigate("Devices");
   await text("No devices paired").waitFor();
   await field("Device label").fill("Study laptop");

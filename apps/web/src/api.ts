@@ -50,6 +50,7 @@ export interface Message {
   created: number;
 }
 export interface SystemStatus {
+  integration: import("./Integrations").Config;
   startup: boolean | null;
   supervised: boolean;
   scheduler: string | null;

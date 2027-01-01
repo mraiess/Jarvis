@@ -1,0 +1,44 @@
+import os
+import sqlite3
+from contextlib import contextmanager
+from collections.abc import Iterator
+
+MIGRATIONS = [
+    """
+    CREATE TABLE sessions (token TEXT PRIMARY KEY, expires REAL NOT NULL);
+    CREATE TABLE tasks (id TEXT PRIMARY KEY, title TEXT NOT NULL, due REAL NOT NULL,
+      timezone TEXT NOT NULL, status TEXT NOT NULL, interval_seconds INTEGER);
+    CREATE TABLE occurrences (id TEXT PRIMARY KEY, task_id TEXT NOT NULL REFERENCES tasks(id),
+      due REAL NOT NULL, status TEXT NOT NULL, lease REAL, attempts INTEGER NOT NULL DEFAULT 0,
+      UNIQUE(task_id,due));
+    CREATE TABLE deliveries (occurrence_id TEXT PRIMARY KEY REFERENCES occurrences(id), created REAL NOT NULL);
+    CREATE TABLE events (id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL,
+      object_id TEXT NOT NULL, created REAL NOT NULL);
+    CREATE TABLE messages (id TEXT PRIMARY KEY, conversation TEXT NOT NULL, role TEXT NOT NULL,
+      content TEXT NOT NULL, created REAL NOT NULL);
+    CREATE TABLE memories (id TEXT PRIMARY KEY, subject TEXT NOT NULL, value TEXT NOT NULL,
+      source TEXT NOT NULL, created REAL NOT NULL, updated REAL NOT NULL);
+    """
+]
+
+@contextmanager
+def connect(path: str | None = None) -> Iterator[sqlite3.Connection]:
+    db = sqlite3.connect(path or os.getenv("JARVIS_DB", "./jarvis.sqlite"), timeout=10)
+    db.row_factory = sqlite3.Row
+    db.execute("PRAGMA foreign_keys=ON")
+    try:
+        with db:
+            yield db
+    finally:
+        db.close()
+
+def migrate() -> None:
+    with connect() as db:
+        db.execute("PRAGMA journal_mode=WAL")
+        version = db.execute("PRAGMA user_version").fetchone()[0]
+        for i in range(version, len(MIGRATIONS)):
+            db.executescript("BEGIN IMMEDIATE;\n" + MIGRATIONS[i] + f"\nPRAGMA user_version={i+1};\nCOMMIT;")
+
+def event(db: sqlite3.Connection, kind: str, obj: str) -> None:
+    import time
+    db.execute("INSERT INTO events(type,object_id,created) VALUES(?,?,?)", (kind,obj,time.time()))

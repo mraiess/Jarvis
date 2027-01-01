@@ -329,3 +329,65 @@ def test_transient_failure_recovers(client, monkeypatch):
     assert not tick(101)
     assert tick(102)
     assert not tick(103)
+
+
+def test_exact_memory_approval(client):
+    sign_in(client)
+    memories = "/api/v1/memory"
+    approvals = "/api/v1/approvals"
+    key = client.post(memories, json={"subject": "mock", "value": "one"}).json()["id"]
+    path = memories + "/" + key
+
+    def proposal():
+        assert client.delete(path).json()["status"] == "pending"
+        p = client.get(approvals).json()[0]
+        assert p["target"] == key and p["action"] == "memory.delete"
+        return approvals + "/" + p["id"], {"digest": p["digest"]}
+
+    url, proof = proposal()
+    assert client.post(url + "/approve", json={"digest": "0" * 64}).status_code == 409
+    assert client.post(url + "/deny").is_success
+    assert client.post(url + "/approve", json=proof).status_code == 409
+    url, proof = proposal()
+    assert client.patch(path, json={"subject": "mock", "value": "two"}).is_success
+    assert client.post(url + "/approve", json=proof).status_code == 409
+    url, proof = proposal()
+    assert client.post("/api/v1/stop").is_success
+    assert client.post("/api/v1/resume").is_success
+    assert client.post(url + "/approve", json=proof).status_code == 409
+    assert client.get(memories).json()[0]["value"] == "two"
+    url, proof = proposal()
+    assert client.post(url + "/approve", json=proof).is_success
+    assert client.post(url + "/approve", json=proof).status_code == 409
+    assert client.get(memories + "/export").json() == []
+
+
+def test_retention_and_credential_filter(client):
+    from jarvis.worker import maintenance
+
+    sign_in(client)
+    url = "/api/v1/memory"
+    for field in ["subject", "value", "source"]:
+        data = {"subject": "mock", "value": "test", field: "access_token=private"}
+        assert client.post(url, json=data).status_code == 422
+    assert (
+        client.post("/api/v1/conversations", json={"content": "password: private"}).status_code
+        == 422
+    )
+    assert client.get("/api/v1/conversations").json() == []
+    expires = time.time() + 120
+    key = client.post(url, json={"subject": "mock", "value": "test", "expires": expires}).json()[
+        "id"
+    ]
+    assert client.patch(url + "/" + key, json={"subject": "mock", "value": "changed"}).is_success
+    assert client.get(url + "/export").json()[0]["expires"] == expires
+    with connect() as db:
+        db.execute("UPDATE memories SET expires=1")
+    assert client.get(url + "/export").json() == client.get(url).json() == []
+    assert (
+        client.patch(url + "/" + key, json={"subject": "mock", "value": "changed"}).status_code
+        == 404
+    )
+    maintenance(time.time())
+    with connect() as db:
+        assert not db.execute("SELECT 1 FROM memories").fetchone()

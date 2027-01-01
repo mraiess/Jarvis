@@ -15,8 +15,10 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
+from jarvis import approvals as review
 from jarvis.core import create_task, timestamp, uid
 from jarvis.db import connect, event, migrate
+from jarvis.privacy import check_private
 
 hasher = PasswordHasher()
 _hash = os.getenv("JARVIS_PASSWORD_HASH") or (
@@ -80,7 +82,11 @@ class Memory(Strict):
     subject: str = Field(min_length=1, max_length=100)
     value: str = Field(min_length=1, max_length=2000)
     source: str = Field(default="owner", max_length=100)
-    expires: float | None = None
+    expires: float | None = Field(default=None, allow_inf_nan=False, gt=0, le=253402300799)
+
+
+class Approval(Strict):
+    digest: str = Field(min_length=64, max_length=64)
 
 
 class Message(Strict):
@@ -190,6 +196,7 @@ def parse_due(due: str, zone: str) -> float:
 
 @app.post(prefix + "/tasks")
 def add_task(body: Task, _: Auth):
+    check_private(body.title)
     key = create_task(
         body.title, parse_due(body.due, body.timezone), body.timezone, body.interval_seconds
     )
@@ -224,6 +231,7 @@ def reschedule(key: str, body: Reschedule, _: Auth):
         ).fetchone():
             raise HTTPException(409, "Choose a time later than the last delivery.")
         if body.title is not None:
+            check_private(body.title)
             db.execute("UPDATE tasks SET title=? WHERE id=?", (body.title, key))
         if "interval_seconds" in body.model_fields_set:
             db.execute(
@@ -259,7 +267,7 @@ def events(_: Auth, after: int = 0):
 
 @app.get(prefix + "/approvals")
 def approvals(_: Auth):
-    return rows("SELECT * FROM approvals WHERE status='pending' AND expires>unixepoch()")
+    return review.pending()
 
 
 @app.get(prefix + "/devices")
@@ -270,60 +278,66 @@ def devices(_: Auth):
 @app.get(prefix + "/memory")
 def memories(_: Auth):
     return rows(
-        "SELECT * FROM memories WHERE expires IS NULL OR expires > unixepoch() ORDER BY updated DESC LIMIT 500"
+        "SELECT * FROM memories WHERE expires IS NULL OR expires>? ORDER BY updated DESC LIMIT 500",
+        (time.time(),),
     )
 
 
-def check_secret(body: Memory):
-    import re
-
-    if re.search(
-        r"(?i)(password\s*[:=]|api[_ -]?key\s*[:=]|bearer\s+\S+|-----BEGIN .*PRIVATE KEY|sk-[a-z0-9]{16})",
-        body.subject + " " + body.value,
-    ):
-        raise HTTPException(422, "Sensitive credentials cannot be stored")
+def validate_memory(body: Memory) -> None:
+    check_private(body.subject, body.value, body.source)
+    if body.expires is not None and body.expires <= time.time():
+        raise HTTPException(422, "Choose a future expiry time.")
 
 
 @app.post(prefix + "/memory")
 def add_memory(body: Memory, _: Auth):
-    check_secret(body)
+    validate_memory(body)
     key, now = uid(), time.time()
     with connect() as db:
         db.execute(
-            "INSERT INTO memories(id,subject,value,source,created,updated) VALUES(?,?,?,?,?,?)",
-            (key, body.subject, body.value, body.source, now, now),
+            "INSERT INTO memories(id,subject,value,source,created,updated,expires) VALUES(?,?,?,?,?,?,?)",
+            (key, body.subject, body.value, body.source, now, now, body.expires),
         )
-        db.execute("UPDATE memories SET expires=? WHERE id=?", (body.expires, key))
         event(db, "memory.created", key)
     return {"id": key}
 
 
 @app.patch(prefix + "/memory/{key}")
 def edit_memory(key: str, body: Memory, _: Auth):
-    check_secret(body)
+    validate_memory(body)
     with connect() as db:
         if not db.execute(
-            "UPDATE memories SET subject=?,value=?,updated=?,expires=? WHERE id=?",
-            (body.subject, body.value, time.time(), body.expires, key),
+            """UPDATE memories SET subject=?,value=?,updated=?,expires=CASE WHEN ? THEN ? ELSE expires END
+               WHERE id=? AND (expires IS NULL OR expires>?)""",
+            (
+                body.subject,
+                body.value,
+                time.time(),
+                "expires" in body.model_fields_set,
+                body.expires,
+                key,
+                time.time(),
+            ),
         ).rowcount:
             raise HTTPException(404, "Memory not found")
+        db.execute(
+            "UPDATE approvals SET status='changed' WHERE target=? AND status='pending'", (key,)
+        )
         event(db, "memory.updated", key)
     return {"ok": True}
 
 
 @app.delete(prefix + "/memory/{key}")
-def delete_memory(key: str, _: Auth):
-    with connect() as db:
-        if not db.execute("DELETE FROM memories WHERE id=?", (key,)).rowcount:
-            raise HTTPException(404, "Memory not found")
-        event(db, "memory.deleted", key)
-    return {"ok": True}
+def request_forget(key: str, _: Auth):
+    """Propose deletion. The memory remains until an exact approval is submitted."""
+    return review.propose_forget(key)
 
 
 @app.post(prefix + "/conversations")
 def chat(body: Message, _: Auth):
     from jarvis.brain import converse
 
+    check_private(body.content)
     return converse(body.content)
 
 
@@ -339,8 +353,12 @@ def jobs(_: Auth):
 
 
 @app.get(prefix + "/memory/export")
-def export_memory(_: Auth):
-    return rows("SELECT * FROM memories ORDER BY updated DESC")
+def export_memory(response: Response, _: Auth):
+    response.headers["Content-Disposition"] = 'attachment; filename="jarvis-memory.json"'
+    return rows(
+        "SELECT * FROM memories WHERE expires IS NULL OR expires>? ORDER BY updated DESC",
+        (time.time(),),
+    )
 
 
 @app.get(prefix + "/system")
@@ -375,18 +393,8 @@ def resume(_: Auth):
 
 
 @app.post(prefix + "/approvals/{key}/{decision}")
-def resolve_approval(key: str, decision: str, _: Auth):
-    if decision not in ("approve", "deny"):
-        raise HTTPException(422, "Invalid decision")
-    with connect() as db:
-        changed = db.execute(
-            "UPDATE approvals SET status=? WHERE id=? AND status='pending' AND expires>?",
-            (decision, key, time.time()),
-        ).rowcount
-        if not changed:
-            raise HTTPException(409, "Approval expired or already resolved")
-        event(db, "approval.resolved", key)
-    return {"status": decision}
+def resolve_approval(key: str, decision: str, _: Auth, body: Approval | None = None):
+    return review.decide(key, decision, body.digest if body else None)
 
 
 # Serve the compiled dashboard when available. API routes take precedence.

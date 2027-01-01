@@ -2,12 +2,19 @@ import sqlite3
 import time
 
 from jarvis.core import tick
-from jarvis.db import connect, migrate
+from jarvis.db import connect, event, migrate
 
 
 def maintenance(now: float) -> None:
     with connect() as db:
         db.execute("INSERT OR REPLACE INTO worker_status VALUES(1,?)", (now,))
+        for row in db.execute(
+            "SELECT id FROM approvals WHERE expires<=? AND status='pending'", (now,)
+        ).fetchall():
+            event(db, "approval.expired", row["id"])
+        db.execute(
+            "UPDATE approvals SET status='expired' WHERE expires<=? AND status='pending'", (now,)
+        )
         db.execute("DELETE FROM memories WHERE expires<=?", (now,))
         db.execute("DELETE FROM sessions WHERE expires<=?", (now,))
 

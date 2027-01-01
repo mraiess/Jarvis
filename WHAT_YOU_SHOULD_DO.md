@@ -1,10 +1,10 @@
 # Your JARVIS checklist
 
-**Start with the local version.** It needs one owner password and no cloud accounts. The latest work is on `feat/jarvis-local-recovery` in this checkout. It includes the reviewed Sprint 1 app, optional Sprint 2 tools with read-only device pairing and local recovery. Nothing has been published to GitHub.
+**Start with the local version.** It needs one owner password and no cloud accounts. The latest work is on `feat/jarvis-local-recovery` in this checkout. It includes the reviewed Sprint 1 app, optional Sprint 2 tools, read-only device pairing and local recovery. The implementation commits are local.
 
 ## 1. Start the app
 
-Use the repository root with Python 3.12–3.14, uv, Node 24, npm and Make.
+On Linux, open a terminal in the repository root. You need Python 3.12–3.14, uv, Node 24, npm and Make. I verified the steps below with a temporary owner account.
 
 ```bash
 make setup

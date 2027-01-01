@@ -1,5 +1,7 @@
 # What I built and reviewed
 
+The latest local branch is `feat/jarvis-local-recovery`. It includes the reviewed Sprint 1 app and the follow-up work below.
+
 JARVIS runs on your computer. Sign in, ask for a reminder, close the browser and leave the background worker running. At the scheduled time, the worker records the delivery in SQLite. You can check it under **Activity**. The default run sends nothing to a phone or cloud provider.
 
 ## What changed in the review
@@ -7,7 +9,7 @@ JARVIS runs on your computer. Sign in, ask for a reminder, close the browser and
 | Area | What I found | What I changed |
 | --- | --- | --- |
 | Setup | Another application already used port 8000. The old setup required three terminals. | Added [private password setup](apps/api/jarvis/setup.py) and [one launcher](apps/api/jarvis/local.py) on 127.0.0.1 port 18743. Existing configuration is preserved. |
-| Access | Restarting with a different password could leave older sessions valid. | Clear sessions on API restart, protect validation responses and check login origin. |
+| Access | Restarting with a different password could leave older sessions valid. | I now invalidate sessions when the API restarts, hide private fields in errors and check the login origin. |
 | Scheduling | A claim and delivery were in the same transaction. Tests could not prove recovery between them. | [The worker](apps/api/jarvis/core.py) now commits a 30-second lease, checks ownership before delivery and retries temporary failures up to three times. |
 | Chat | Creating a reminder required JSON. | Added [local commands](apps/api/jarvis/brain.py) in English, French and Darija. Chat now opens memory drafts for review and can report local health. Recognized memory commands stay out of chat history. |
 | Privacy | Expired memories remained exportable. Forget deleted immediately. | Expired facts disappear from exports and the worker purges them. [Deletion requests](apps/api/jarvis/approvals.py) require approval of the exact entry within five minutes. |
@@ -26,7 +28,7 @@ The Sprint 2 branch `feat/jarvis-m2-gemini-telegram` includes Sprint 1 and these
 
 ## Device pairing
 
-The latest local branch is `feat/jarvis-local-recovery`. It includes the reviewed prototype and the Sprint 2 work. The live provider checks and native calls remain open. I continued with [J-017](docs/integrations/SKILLS_AUTOMATION.md#j-017-local-linux-pairing) because it depends only on the local login and permission system.
+The live provider checks and native calls remain open. I continued with [J-017](docs/integrations/SKILLS_AUTOMATION.md#j-017-local-linux-pairing) because it depends only on the local login and permission system.
 
 The dashboard now pairs a local Linux client through a single-use code and fingerprint confirmation. It shows CPU count, load average and last contact. A stale connection hides the measurements. Revoking a device blocks further reports. The foreground client has no command execution or file access capability for the server.
 
@@ -36,9 +38,16 @@ I added [encrypted manual backup and restore](docs/operations/DEPLOYMENT.md#j-02
 
 ## How I checked it
 
-The reviewed Sprint 1 branch `feat/jarvis-m1-core` passed 23 Python tests. On the Sprint 2 branch at `97ba9c3`, I repeated setup from a clean clone with offline package caches. Lint, type checks, 63 Python tests and the production web build passed. The [Chromium test](apps/web/browser-smoke.mjs) verified keyboard login, one local delivery across worker restarts, cancellation, deletion approval and denial, offline recovery and sign-out.
+I tested commit `5df2844` from a clean local clone on Linux with cached packages and network installation disabled. The earlier Sprint 1 and Sprint 2 checkpoints are in the [evidence log](docs/planning/PROGRESS.md).
 
-Seven automated accessibility scans reported no findings. I checked layouts at widths of 360, 390, 768 and 1440 pixels. A separate [Docker Compose check](scripts/compose_check.py) verified login, timezone conversion, worker restarts and a single delivery in a disposable project. See the [evidence log](docs/planning/PROGRESS.md) for commands, commits and subsequent checks.
+| Check | Observed result |
+| --- | --- |
+| `make setup` and `make lint` | Passed installation, Python lint and type checks, TypeScript and formatting |
+| `make test` | 127 tests passed |
+| `make test-voice` | 29 passed, including 24 already counted above and five extra speech cases. **132 distinct Python tests passed in total.** |
+| [Chromium and production build](apps/web/browser-smoke.mjs) | Login, worker restart, one local delivery, cancellation, offline recovery, draft, recall, deletion decisions, device pairing, revocation and logout passed. Eight sampled axe accessibility scans reported no findings. I checked widths of 360, 390, 768 and 1440 pixels. |
+| [Docker Compose](scripts/compose_check.py) | The disposable project served the dashboard, accepted login, handled Casablanca time and delivered one reminder across worker restarts. |
+| Native recovery | I ran `make init`, `make run`, `make backup`, `make restore` and `make start` with an isolated database. The restored dashboard API showed exactly one prior delivery and paused jobs. |
 
 ## Boundaries
 

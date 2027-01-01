@@ -13,7 +13,12 @@
 | Telegram native calls | Not implemented | Dedicated account and bidirectional audio spike M3 |
 | Local prototype | Verified locally | J-001–J-009, synthetic data and mock delivery |
 | Read-only devices | Local only | J-017 signed Linux reports, dashboard enrollment and revocation |
+| Native recovery | Local only | J-022 encrypted snapshot and paused restore with synthetic data |
 | VPS deployment | Not started | M5; existing VPS, no paid resources |
+
+## Current checkout
+
+The current branch `feat/jarvis-local-recovery` contains the work from all previous feature branches. See [what changed](../../WHAT_I_DID.md) and [how to run it](../../WHAT_YOU_SHOULD_DO.md). The verified code checkpoint is `5df2844`.
 
 ## Active sprint
 Sprint 1 verified on a clean local checkout. Sprint 2 offline testing is in progress. J-010 requires owner-authorized free-tier inference testing. No external services have been connected.
@@ -104,3 +109,22 @@ Avoid marking mock tests as live integration verification; record both separatel
 ## Local recovery rehearsal
 
 - J-022, independent backup and restore checks on `feat/jarvis-local-recovery` from `5f8ad31`. Hosted deployment still depends on M2 and owner authorization. Added a [manual recovery guide](../operations/DEPLOYMENT.md#j-022-manual-recovery-for-the-native-local-app). A fixture with an interrupted claim and pending send initially exposed a row-format error in the in-memory copy. Corrected it and passed `.venv/bin/pytest -q tests/test_recovery.py` (3 cases), `make lint`, `make test` (127 tests) and `make test-voice` (29, 5 additional). Exercised both CLI entry points in a private temporary directory via hidden prompts. Verified committed WAL data, passphrase and tamper rejection, no overwrite, cancelled grants, no active device identities, one resumed local delivery and an unchanged active source. No real database accessed. Limits include 32 MiB, current schema, manual retention and no remote or container backup.
+
+## Verification checkpoint on 2027-01-01
+
+- Latest code on `feat/jarvis-local-recovery` at `5df2844`. The full native check ran in a separate `git clone --no-hardlinks` using `UV_OFFLINE=1 UV_LINK_MODE=copy npm_config_offline=true`. `make setup`, `make lint`, `make test` (127 passed), `make test-voice` (29 passed, 24 repeated and five additional) and `make browser` passed. Chromium exercised the connected app and eight sampled axe scans had no findings. Total distinct Python tests passed was 132. The Compose project also passed `make compose-check` and removed its temporary resources.
+- In the fresh clone, used a private pseudo-terminal for `make init` and verified file mode 0600. Ran `make run`, signed in, created a synthetic reminder and observed a single local delivery. Stopped the app, ran `make backup` and `make restore`, then selected the new database with `JARVIS_DB` and ran `make start`. Signed in again, checked the worker, paused state and one delivery. No external services were enabled.
+- `git diff --check main..HEAD` passed. Checked relative links and heading anchors in 24 Markdown files. Scanned the 76 tracked files and local commit changes for prohibited filenames and common credential patterns. No matches. These are heuristic checks.
+- No hosted CI, live Gemini quota verification, real owner Telegram delivery, bidirectional calls, physical device or screen reader trials, cross-host pairing, AWS work or production deployment. J-010 and J-012 need owner authorization before live tests. Other backlog milestones retain their own gates.
+
+| Follow-up | Commit |
+| --- | --- |
+| Deferred Telegram cancellation | `b6d9c27` |
+| Owner confirmation buttons | `959d104` |
+| Local English voice queries | `676744b` |
+| Concurrent SQLite startup | `a99d5ff` |
+| Private configuration | `4919652` |
+| Linux enrollment and signed health | `8ee93d3` |
+| Device dashboard | `9c267c7` |
+| Memory drafts, recall and health queries | `5f8ad31` |
+| Encrypted backup and paused restore | `5df2844` |

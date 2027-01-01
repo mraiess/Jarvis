@@ -109,9 +109,13 @@ def extract(update: dict, owner: int, now: float) -> str | voice.Note | None:
 
 def command(db: sqlite3.Connection, text: str, config: Config) -> str | Preview:
     if text in ("/help", "/start"):
-        info = HELP
+        info = (
+            "Scheduler commands · /tasks, /status, /pause, /resume, /cancel TASK_ID. PC memory unavailable."
+            if os.getenv("JARVIS_ROLE") == "coordinator"
+            else HELP
+        )
         if config.reminders:
-            info += " For one Telegram reminder, use /notify YYYY-MM-DDTHH:MM Title."
+            info += " For one Telegram reminder, use /notify YYYY-MM-DDTHH:MM Title or /deliver TASK_ID. Request a single count with /brief 08-10."
         if config.voice_queries:
             info += " " + voice.GUIDE
         return info
@@ -172,6 +176,8 @@ def command(db: sqlite3.Connection, text: str, config: Config) -> str | Preview:
             label = "Telegram pending · " if task["status"] != "pending" else ""
             lines.append(f"{label}{task['title']}\n{task['id']}")
         return "\n".join(lines) or "No pending reminders."
+    if os.getenv("JARVIS_ROLE") == "coordinator":
+        return "PC memory is unavailable here. Use /notify, /tasks or /status on this scheduler."
     return respond(db, text, config.timezone)["content"]
 
 

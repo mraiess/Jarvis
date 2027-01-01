@@ -459,3 +459,12 @@ def test_brief_once_and_existing_task(opt_in):
         assert deliver_brief(client, bot)
         assert not deliver_brief(client, bot)
         assert len(calls) == 1 and "Synthetic" not in calls[0]
+
+
+def test_coordinator_has_no_transcript(opt_in, monkeypatch):
+    bot, _ = opt_in
+    monkeypatch.setenv("JARVIS_ROLE", "coordinator")
+    assert "unavailable" in accept(message(1, "Recall city"), bot)
+    assert "unavailable" in accept(message(2, "/status"), bot)
+    with connect() as db:
+        assert not db.execute("SELECT * FROM messages").fetchall()

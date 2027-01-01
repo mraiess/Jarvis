@@ -145,7 +145,14 @@ def decide(key: str, body: Decision):
 @router.get("/trace/{key}")
 def trace(key: str):
     with connect() as db:
+        task = db.execute("SELECT timezone FROM tasks WHERE id=?", (key,)).fetchone()
+        if not task:
+            raise HTTPException(404)
+        worker = db.execute("SELECT last_seen FROM worker_status").fetchone()
         return {
+            "zone": task["timezone"],
+            "last_seen": worker[0] if worker else None,
+            "paused": is_paused(db),
             "history": [
                 dict(r)
                 for r in db.execute(

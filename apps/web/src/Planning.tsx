@@ -18,7 +18,20 @@ export function Delivery({
   update: Update;
 }) {
   const [preview, show] = useState<"assign" | "cancel">();
+  const [poll, watch] = useState(false);
+  const [syncError, fail] = useState(false);
   const destination = data.system.scheduler;
+  useEffect(() => {
+    if (!poll || !destination || destination !== t.host || data.system.paused)
+      return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible")
+        api("/scheduler/" + t.id, "POST", { operation: "inspect", destination })
+          .then(() => fail(false))
+          .catch(() => fail(true));
+    }, 60000);
+    return () => clearInterval(timer);
+  }, [poll, t.host, t.id, destination, data.system.paused]);
   const remote = t.status === "delegated";
   const action = async (operation: string) => {
     const { title, due, timezone, interval_seconds } = t;
@@ -50,6 +63,12 @@ export function Delivery({
           ) : (
             <div className="bar">
               <button onClick={() => action("inspect")}>Sync status</button>
+              <button aria-pressed={poll} onClick={() => watch(!poll)}>
+                Check each minute while viewing · {poll ? "On" : "Off"}
+              </button>
+              {syncError && (
+                <small>Server unavailable. Last known state shown.</small>
+              )}
               {!t.synced && (
                 <button onClick={() => show("assign")}>Review retry</button>
               )}

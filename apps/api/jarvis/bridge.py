@@ -1,6 +1,7 @@
 """Owner-selected tasks only. A lost receipt never gives delivery back to the PC."""
 
 import hashlib
+import importlib.util
 import json
 import os
 import secrets
@@ -27,6 +28,8 @@ def box():
 
 def host():
     try:
+        if not importlib.util.find_spec("httpx2"):
+            return None
         url = urlsplit(os.environ["JARVIS_COORDINATOR"])
         box()
         if (
@@ -111,7 +114,7 @@ async def startup(app):
     migrate()
     with connect() as db:
         if db.execute(
-            "SELECT 1 FROM memories UNION ALL SELECT 1 FROM delegated LIMIT 1"
+            "SELECT 1 FROM memories UNION ALL SELECT 1 FROM delegated UNION ALL SELECT 1 FROM messages LIMIT 1"
         ).fetchone():
             raise RuntimeError("Refusing PC database.")
     yield

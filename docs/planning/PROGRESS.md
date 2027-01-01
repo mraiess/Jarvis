@@ -192,3 +192,6 @@ Provider answers expose the exact supplied sources through owner-selected links.
 
 ### J-029 • Scoped handoffs and recovery
 Thread drafts inherit their project. Recall previews exclude archived records. Expiry publishes deletion events. New tests cover linked tasks, subsequent project moves, deletion on expiry and restoring projects, pins and edges alongside the original text.
+
+### J-031 • Isolation and synchronization
+The optional coordinator refuses a database containing PC memories, messages or delegated tasks. Its phone interface declines chat and memory lookups. Status checks can repeat every minute while Tasks is visible after explicit selection. Delivery history now includes the time zone, job pause and worker heartbeat. Focused tests and the complete Chromium smoke passed.

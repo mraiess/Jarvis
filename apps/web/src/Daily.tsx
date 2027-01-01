@@ -297,6 +297,9 @@ export function InboxView({ data, busy, update }: Common) {
   );
 }
 type History = {
+  zone: string;
+  last_seen: number | null;
+  paused: boolean;
   history: { type: string; created: number }[];
   runs: {
     status: string;
@@ -326,7 +329,19 @@ export function Trace({ id }: { id: string }) {
         "History unavailable"
       ) : trace ? (
         <>
-          <p>Times in {zone} · Desktop receipt unknown</p>
+          <p>
+            Scheduled in {trace.zone} · Times shown in {zone}
+            <br />
+            Worker{" "}
+            {trace.last_seen
+              ? Date.now() / 1000 - trace.last_seen < 15
+                ? "online"
+                : "unconfirmed"
+              : "unknown"}{" "}
+            · Jobs {trace.paused ? "paused" : "enabled"}
+            <br />
+            Desktop receipt unknown
+          </p>
           {trace.runs.map((o, i) => (
             <p key={i}>
               {stamp(o.due)} · {o.status} · {o.attempts} attempts ·{" "}

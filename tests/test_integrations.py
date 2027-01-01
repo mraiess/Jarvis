@@ -137,3 +137,33 @@ def test_redacted_provider_failure(owner, monkeypatch, caplog, mode):
     response = owner.post("cloud/send", json={"text": "hello", "nonce": nonce})
     assert response.status_code == 503 and KEY not in response.text + caplog.text
     assert KEY not in owner.get("events").text + owner.get("conversations").text
+
+
+def test_proxy_receipt_and_incomplete_answer(owner, monkeypatch):
+    pytest.importorskip("google.genai")
+    import httpx2
+
+    monkeypatch.setenv("ALL_PROXY", "socks5://127.0.0.1:9")
+    monkeypatch.setenv("HTTPS_PROXY", "socks5://127.0.0.1:9")
+
+    def transport(self, request):
+        return httpx2.Response(
+            200,
+            json={
+                "candidates": [
+                    {
+                        "content": {"role": "model", "parts": [{"text": "JARVIS_OK"}]},
+                        "finishReason": "MAX_TOKENS",
+                    }
+                ]
+            },
+            request=request,
+        )
+
+    monkeypatch.setattr(httpx2.HTTPTransport, "handle_request", transport)
+    save(owner)
+    data = owner.post("integrations/test", json=VERIFY).json()
+    assert data["result"] == "unexpected_reply" and not data["verified"]
+    assert data["receipt"]["http"] == 200 and data["receipt"]["latency"] >= 0
+    assert data["billing"] == "unverified"
+    assert not save(owner, KEY + "2").json()["receipt"]

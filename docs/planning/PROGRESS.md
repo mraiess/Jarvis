@@ -285,3 +285,9 @@ Branch `feat/jarvis-autonomous-agent` starts at `2b27082`. [Baseline CI](https:/
 No interactive Windows session, physical accessibility review, owner project, live Gemini test, billing, remote delivery or deployment. The local planner covers a limited class of static project reviews. Verification covers the supported checks and delivery. Broader objectives remain outside the contract. Interface review remains pending. No merge.
 
 J-037 Windows CI follow-up. The [first hosted demo](https://github.com/mraiess/Jarvis/actions/runs/53193283010) passed on Ubuntu but Windows blocked at the first scan with `unsafe_path`. Windows directory-entry metadata can return a zero hard-link count. The Windows scan now uses `os.lstat` before the existing handle-pinned recheck. Single-link, no-reparse and read-back requirements remain in effect. Ruff, mypy and all 29 focused tests passed locally. Check the branch CI link above for the rerun.
+
+## Live intelligence
+
+Baseline `2d51f51` passed [all five hosted jobs](https://github.com/mraiess/Jarvis/actions/runs/53193433208). The owner requested offline provider tests and synthetic audio only. No live inference, account inspection, physical microphone or speaker use.
+
+J-010/J-011/J-039. Reproduced 10 failures out of 26 mocked cases with a synthetic SOCKS proxy. Added the supported HTTPX SOCKS extra, retained proxy policy for Gemini requests and tested the exact response marker plus STOP finish reason. Schema 18 stores receipt time, latency and HTTP status separately from account eligibility. Changing credentials invalidates the receipt. Revocation during planning prevents the returned plan from running. All 46 probe, integration, planner, migration and recovery tests passed under the synthetic SOCKS setting. No credential or prompt in the receipt.

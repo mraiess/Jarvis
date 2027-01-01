@@ -24,6 +24,7 @@ export type AgentInfo = {
   approval: string | null;
   reason: string | null;
   tools: string[];
+  dispatched: number | null;
   delivered: number | null;
   receipt?: { name: string; digest: string; size: number };
   report?: { markdown: string; findings: number };
@@ -322,9 +323,13 @@ export function AgentRun({
       {a.model ? (
         <>
           <p>
-            Allow one Gemini request · {a.model}. Only the objective and
-            planning instructions go to the provider. This consumes your
-            configured budget.
+            {review
+              ? "Allow one Gemini request"
+              : a.dispatched
+                ? "Planning request reserved " + stamp(a.dispatched)
+                : "One request available"}{" "}
+            · {a.model}. Only the objective and planning instructions go to the
+            provider. This consumes your configured budget.
           </p>
           <pre tabIndex={0}>{a.prompt}</pre>
         </>

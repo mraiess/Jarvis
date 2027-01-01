@@ -165,6 +165,11 @@ MIGRATIONS = [
     CREATE TABLE agent_results(mission TEXT REFERENCES missions ON DELETE CASCADE,version INTEGER,
         tool TEXT,artifact BLOB NOT NULL,PRIMARY KEY(mission,version,tool));
     """,
+    """
+    ALTER TABLE integration ADD COLUMN probe_http INTEGER;
+    ALTER TABLE integration ADD COLUMN probe_latency INTEGER;
+    ALTER TABLE integration ADD COLUMN checked REAL;
+    """,
 ]
 
 

@@ -26,6 +26,11 @@ export type Config = {
   verified: string[];
   model: string;
   tested: number | null;
+  receipt: {
+    checked: number;
+    latency: number | null;
+    http: number | null;
+  } | null;
   result: string | null;
   rpm: number;
   rpd: number;
@@ -265,6 +270,25 @@ export function Integrations({
               Send “Reply only with JARVIS_OK” once. No memories or files. A
               re-test suspends cloud answers until setup is complete.
             </p>
+            <p>
+              Check the exact project in{" "}
+              <a
+                href="https://aistudio.google.com/rate-limit"
+                target="_blank"
+                rel="noreferrer"
+              >
+                AI Studio limits
+              </a>{" "}
+              and review{" "}
+              <a
+                href="https://ai.google.dev/gemini-api/docs/billing"
+                target="_blank"
+                rel="noreferrer"
+              >
+                billing
+              </a>
+              . Connectivity cannot verify your tier.
+            </p>
             <label className="consent">
               <input
                 type="checkbox"
@@ -274,7 +298,7 @@ export function Integrations({
               I checked free access for this key and model. Billing is disabled.
             </label>
             <button
-              disabled={!confirmed}
+              disabled={!confirmed || busy}
               onClick={() => run("test", { ...choice, free_confirmed: true })}
             >
               Test connection
@@ -286,6 +310,17 @@ export function Integrations({
                   (reasons[c.result] ||
                     "Test incomplete · " + c.result.replaceAll("_", " "))}
             </p>
+            {c.receipt && c.result !== "testing" && (
+              <p>
+                Last test ·{" "}
+                {new Date(c.receipt.checked * 1000).toLocaleString()}{" "}
+                {c.receipt.http !== null ? " · HTTP " + c.receipt.http : ""}
+                {c.receipt.latency !== null
+                  ? " · " + c.receipt.latency + " ms"
+                  : ""}
+                {verified ? " · JARVIS_OK · valid for 24 hours" : ""}
+              </p>
+            )}
             <Usage config={c} />
           </>
         )}

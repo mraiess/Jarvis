@@ -11,7 +11,7 @@ from pydantic import Field, SecretStr
 
 from jarvis import cortex, quota, vault
 from jarvis import gemini_probe as probe
-from jarvis.db import connect, event
+from jarvis.db import connect, event, is_paused
 
 router = APIRouter(prefix="/integrations")
 
@@ -126,6 +126,14 @@ def status():
             "identifier": ("•••• " + item["ref"][-6:]) if item["ref"] else None,
             "verified": [model] if current(item) else [],
             "tested": item["verified"],
+            "receipt": {
+                "http": item["probe_http"],
+                "latency": item["probe_latency"],
+                "checked": item["checked"],
+            }
+            if item["checked"]
+            else None,
+            "billing": "unverified",
             "result": item["result"],
             "model": model,
             "rpm": item["rpm"],
@@ -139,7 +147,7 @@ def invalidate(db, kind):
     db.execute("DELETE FROM previews")
     db.execute("DELETE FROM free_probe")
     db.execute(
-        "UPDATE integration SET verified=NULL,result=NULL,ticket=NULL,state=CASE WHEN state='first' THEN 'first' ELSE 'offline' END"
+        "UPDATE integration SET verified=NULL,result=NULL,ticket=NULL,probe_http=NULL,probe_latency=NULL,checked=NULL,state=CASE WHEN state='first' THEN 'first' ELSE 'offline' END"
     )
     event(db, "integration." + kind, "gemini")
 
@@ -191,6 +199,10 @@ def test(body: Check):
     with connect() as db:
         db.execute("BEGIN IMMEDIATE")
         item = row(db)
+        if is_paused(db) or os.getenv("JARVIS_ROLE", "pc") != "pc":
+            raise HTTPException(409, "Testing requires an active local PC.")
+        if item["ticket"] and item["checked"] and item["checked"] > time.time() - 30:
+            raise HTTPException(409, "A connection test is already running.")
         if not item["ref"] or body.model not in PROVIDERS[body.provider]["models"]:
             raise HTTPException(409, "Save a key and select a reviewed model first.")
         try:
@@ -199,7 +211,10 @@ def test(body: Check):
             raise HTTPException(503, "Credential vault unavailable.") from None
         invalidate(db, "testing")
         ticket = secrets.token_hex(16)
-        db.execute("UPDATE integration SET model=?,result='testing',ticket=?", (body.model, ticket))
+        db.execute(
+            "UPDATE integration SET model=?,result='testing',ticket=?,checked=?",
+            (body.model, ticket, time.time()),
+        )
     try:
         result = probe.probe(
             free_confirmed=body.free_confirmed,
@@ -207,13 +222,21 @@ def test(body: Check):
             model=body.model,
             credential=key,
             limits=limits(item),
-        ).status
+        )
     except Exception:  # noqa: BLE001 - vault and SDK diagnostics may contain secrets
-        result = "provider_unavailable"
+        result = probe.Result("provider_unavailable")
     with connect() as db:
         if not db.execute(
-            "UPDATE integration SET verified=?,result=?,ticket=NULL WHERE ticket=? AND ref=?",
-            (time.time() if result == "verified" else None, result, ticket, item["ref"]),
+            "UPDATE integration SET verified=?,result=?,ticket=NULL,probe_http=?,probe_latency=?,checked=? WHERE ticket=? AND ref=?",
+            (
+                time.time() if result.status == "verified" else None,
+                result.status,
+                result.http_status,
+                result.latency_ms,
+                time.time(),
+                ticket,
+                item["ref"],
+            ),
         ).rowcount:
             raise HTTPException(409, "Test superseded by a newer choice.")
     return status()

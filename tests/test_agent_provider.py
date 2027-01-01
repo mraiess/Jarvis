@@ -120,3 +120,17 @@ def test_cancel_during_request(owner, monkeypatch, enrolled):
     advance()
     r = status(owner, m)
     assert r["state"] == "cancelled" and len(r["steps"]) == 1
+
+
+def test_revoke_during_request(owner, monkeypatch, enrolled):
+    m = start(owner, enrolled)
+
+    def revoke(*args, **kwargs):
+        owner.post("integrations/offline").raise_for_status()
+        return json.dumps(PLAN), 25
+
+    monkeypatch.setattr(cloud, "generate", revoke)
+    advance()
+    result = status(owner, m)
+    assert result["state"] == "blocked" and result["agent"]["dispatched"]
+    assert len(result["steps"]) == 1

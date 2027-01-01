@@ -154,6 +154,7 @@ def presentation(db, m, steps):
         "memories": list(scope.memories),
         "tasks": list(scope.tasks),
         "model": scope.model,
+        "dispatched": row["dispatched"],
         "prompt": agent_provider.request(scope)[0] if scope.model else None,
         "expires": row["expires"],
         "approval": row["approval"] if m["state"] == "review" else None,
@@ -216,6 +217,8 @@ def authorized(db, m):
     grant, scope = get(db, m["id"])
     if not grant["approved"] or grant["expires"] <= time.time() or m["goal"] != scope.goal:
         raise Blocked("approval_expired")
+    if scope.model:
+        agent_provider.credentials(db, scope)
     check_records(db, scope)
     return grant, scope
 

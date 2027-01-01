@@ -116,7 +116,7 @@ def generate(model, prompt, credential, *, schema=None, max_tokens=256):
         base_url="https://generativelanguage.googleapis.com",
         timeout=8500,
         retry_options=types.HttpRetryOptions(attempts=1),
-        client_args={"trust_env": False, "follow_redirects": False},
+        client_args={"trust_env": True, "follow_redirects": False},
     )
     try:
         with genai.Client(api_key=credential, enterprise=False, http_options=options) as client:

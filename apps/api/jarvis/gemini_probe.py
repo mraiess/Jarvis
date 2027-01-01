@@ -89,7 +89,7 @@ def probe(
             timeout=8500,
             retry_options=types.HttpRetryOptions(attempts=1),
             client_args={
-                "trust_env": False,
+                "trust_env": True,
                 "follow_redirects": False,
                 "event_hooks": {"response": [capture]},
             },
@@ -107,7 +107,11 @@ def probe(
             reported = reply.usage_metadata.total_token_count if reply.usage_metadata else None
             status = (
                 "verified"
-                if code == 200 and (reply.text or "").strip() == "JARVIS_OK"
+                if code == 200
+                and reply.candidates
+                and len(reply.candidates) == 1
+                and reply.candidates[0].finish_reason == "STOP"
+                and (reply.text or "").strip() == "JARVIS_OK"
                 else "unexpected_reply"
             )
     except errors.APIError as exc:

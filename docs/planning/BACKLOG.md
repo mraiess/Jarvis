@@ -65,3 +65,9 @@ Numbers below refer to [FEATURE_IDEAS](../../FEATURE_IDEAS.md), separate from J-
 | J-040 | J-038, J-039 | Desktop composer, execution timeline, local deliverable, reproducible demonstration | Linux and browser passed, Windows UI pending |
 
 Acceptance evidence for J-037 through J-040 is in [project agent verification](PROGRESS.md#project-agent-verification). Before any merge, check the pushed commit in CI and review the interface. Follow-up work includes interactive Windows verification, optional owner-authorized Gemini validation and separate scope reviews for additional tool families.
+
+## Live intelligence acceptance
+
+- J-010/J-011/J-039 · Proxy regression, response receipt, quota handling and in-flight revocation tested offline. Owner-only free-tier and synthetic mission checks pending.
+- J-025 · Implement bounded conversational audio. Require genuine media events and separate physical acceptance.
+- J-041 · Extend J-038 with multilingual objectives, capability discovery and typed read-only sources. Verify citations, missing permissions and replay behavior.

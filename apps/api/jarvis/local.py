@@ -40,9 +40,10 @@ def main() -> None:
         ) as out:
             out.write(secret.encode())
         os.environ["JARVIS_INSTANCE"] = secret
-        server = uvicorn.Server(
-            uvicorn.Config("jarvis.api:app", access_log=False, timeout_graceful_shutdown=4)
-        )
+        from jarvis.api import app
+
+        server = uvicorn.Server(uvicorn.Config(app, access_log=False, timeout_graceful_shutdown=4))
+        app.state.local_server = server
         print(f"Open http://127.0.0.1:{listener.getsockname()[1]}  (Ctrl+C to stop)", flush=True)
         with subprocess.Popen(
             [sys.executable, "-m", "jarvis.worker"], start_new_session=True

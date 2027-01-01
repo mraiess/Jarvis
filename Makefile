@@ -67,7 +67,7 @@ run-voice: build
 
 .PHONY: desktop desktop-build
 desktop:
-	uv run --frozen python -m jarvis.desktop
+	.venv/bin/python -m jarvis.desktop
 .PHONY: install-desktop
 install-desktop: desktop-build
 	uv run --frozen python -m jarvis.desktop install

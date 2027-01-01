@@ -1,3 +1,4 @@
+import { ServiceControls } from "./Daily";
 import { Brief, Rehearsal } from "./Planning";
 import { Cortex } from "./Cortex";
 import { Brain } from "lucide-react";
@@ -1009,11 +1010,13 @@ function App() {
                   <Health offline={offline} data={data} />
                   <section className="panel details">
                     <h2>Desktop</h2>
+                    <ServiceControls {...shared} />
                     <p>
                       Ctrl + K opens commands. Ctrl + Alt + J shows the native
                       window where supported. Closing it quits the app unless
                       you enable Close to tray. The API and worker run
-                      separately.
+                      separately. Ctrl + Alt + Space opens Quick Capture. Ctrl +
+                      Shift + L locks this workspace.
                     </p>
                     <button
                       className="outline"

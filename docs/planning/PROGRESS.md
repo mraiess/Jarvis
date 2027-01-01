@@ -183,3 +183,6 @@ Bound actions to the private owner, bot, exact message, revision, random one-use
 
 ### J-031 • Scheduler and daily planning
 A dedicated coordinator accepts encrypted individual tasks. The PC commits the transfer hold before contacting it. Status is pulled explicitly. Two isolated SQLite databases and TestClient verified lost receipt handling, retries, owner isolation and one delivery. Added a sourced brief, an opt-in one-shot phone count, and editable demo rehearsal. Linux checks passed for 143 Python tests, 30 voice tests, lint, production build, and Compose including worker restart. Synthetic Linux X11 launch verified capture, Escape, the grouped popup, the inbox and presentation lock. Native testing exposed dropped keyboard focus during time preview, so the field now stays read-only during that request.
+
+### J-027 • Review follow-up
+Added explicit supervised-service shutdown and an owner login-start switch. The API only exposes them to the supervised loopback app. Unauthenticated shutdown and missing request headers were rejected in isolated process tests. The supervised server exited cleanly after the owner request. The Linux source launcher now uses the prepared environment directly.

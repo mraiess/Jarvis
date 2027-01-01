@@ -108,8 +108,10 @@ def shortcut(action: str) -> Path:
         if any(c in str(ROOT) for c in '"%$\n`\\'):
             raise SystemExit("Unsupported character in checkout path")
         content = f'[Desktop Entry]\nType=Application\nName=JARVIS\nTerminal=false\nPath={ROOT}\nIcon={ROOT}/apps/web/src-tauri/icons/icon.png\nExec=/usr/bin/env PYTHONPATH=apps/api "{ROOT}/.venv/bin/python" -m jarvis.desktop\n'
-    if path.exists() and path.read_text() != content:
+    if path.is_symlink() or (path.exists() and (not path.is_file() or path.read_text() != content)):
         raise SystemExit("An unrelated shortcut exists. Kept unchanged.")
+    if action == "status":
+        return path
     if action == "disable":
         path.unlink(missing_ok=True)
     elif not path.exists():

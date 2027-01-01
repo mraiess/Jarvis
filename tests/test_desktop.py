@@ -60,8 +60,29 @@ def test_trusted_reconnect_and_foreign_instance(tmp_path, monkeypatch):
                     pass
                 desktop.time.sleep(0.1)
             desktop.ensure(port)
+            import httpx2
+
+            with httpx2.Client(
+                base_url=f"http://127.0.0.1:{port}/api/v1/", trust_env=False
+            ) as client:
+                assert client.post("desktop/shutdown").status_code == 401
+                client.post(
+                    "auth/login", json={"password": env["JARVIS_PASSWORD"]}
+                ).raise_for_status()
+                assert client.post("desktop/shutdown").status_code == 403
+                client.headers["X-Jarvis-Request"] = "1"
+                assert client.post("desktop/unknown").status_code == 409
+
             monkeypatch.setenv("JARVIS_DB", str(tmp_path / "other.sqlite"))
             with pytest.raises(SystemExit, match="unverified"):
                 desktop.connected(port)
+            with httpx2.Client(
+                base_url=f"http://127.0.0.1:{port}/api/v1/", trust_env=False
+            ) as client:
+                client.post(
+                    "auth/login", json={"password": env["JARVIS_PASSWORD"]}
+                ).raise_for_status()
+                assert client.post("desktop/shutdown", headers={"X-Jarvis-Request": "1"}).is_success
+            assert process.wait(10) == 0
         finally:
             process.terminate()

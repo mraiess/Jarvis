@@ -379,3 +379,59 @@ export function Mini({
     </main>
   );
 }
+
+export function ServiceControls({ data, update, busy }: Common) {
+  const [confirm, ask] = useState(false);
+  const [message, report] = useState("");
+  if (!data.system.supervised) return null;
+  return (
+    <>
+      {data.system.startup != null && (
+        <button
+          className="outline"
+          disabled={busy}
+          aria-pressed={data.system.startup}
+          onClick={() =>
+            update(
+              data.system.startup ? "/desktop/disable" : "/desktop/enable",
+              "POST",
+            )
+          }
+        >
+          Start at login · {data.system.startup ? "On" : "Off"}
+        </button>
+      )}
+      {confirm ? (
+        <div>
+          <p>
+            Local reminders will wait until the next launch. All clients will
+            disconnect. Server work continues independently.
+          </p>
+          <button
+            className="danger"
+            disabled={busy}
+            onClick={async () => {
+              try {
+                await api("/desktop/shutdown", "POST");
+                report(
+                  "Shutdown requested. Close the window and relaunch to reconnect.",
+                );
+              } catch {
+                report("Shutdown unconfirmed.");
+              }
+              ask(false);
+            }}
+          >
+            Confirm shutdown
+          </button>
+          <button onClick={() => ask(false)}>Keep running</button>
+        </div>
+      ) : (
+        <button className="outline" onClick={() => ask(true)}>
+          Shut down local API and worker
+        </button>
+      )}
+      {message && <p role="status">{message}</p>}
+    </>
+  );
+}

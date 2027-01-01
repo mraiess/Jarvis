@@ -20,7 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from jarvis import approvals as review
-from jarvis import bridge, cloud, cortex, daily, devices
+from jarvis import bridge, cloud, cortex, daily, desktop, devices
 from jarvis.core import cancel_task, create_task, revoke_notifications, set_paused, timestamp, uid
 from jarvis.db import connect, event, migrate, paused
 from jarvis.events import fetch_events, stream
@@ -136,6 +136,32 @@ def owner(request: Request) -> None:
 
 Auth = Annotated[None, Depends(owner)]
 prefix = "/api/v1"
+
+
+def startup_enabled():
+    if not hasattr(app.state, "local_server") or Path.cwd() != desktop.ROOT:
+        return None
+    try:
+        return desktop.shortcut("status").exists()
+    except (OSError, SystemExit, UnicodeError):
+        return None
+
+
+@app.post(prefix + "/desktop/{action}")
+def desktop_action(action: str, request: Request, _: Auth):
+    server = getattr(app.state, "local_server", None)
+    if not server or not request.client or request.client.host != "127.0.0.1":
+        raise HTTPException(403, "Only the supervised local API supports this action.")
+    if action == "shutdown":
+        server.should_exit = True
+    elif action in ("enable", "disable") and startup_enabled() is not None:
+        try:
+            desktop.shortcut(action)
+        except (OSError, SystemExit, UnicodeError):
+            raise HTTPException(409, "Could not change the login shortcut.") from None
+    else:
+        raise HTTPException(409, "This checkout cannot manage that shortcut.")
+    return {"ok": True}
 
 
 @app.get("/health/instance")
@@ -468,6 +494,8 @@ def system(_: Auth, timezone: str = "UTC"):
         "paused": paused(),
         "probe": usage(),
         "scheduler": bridge.host(),
+        "startup": startup_enabled(),
+        "supervised": hasattr(app.state, "local_server"),
         "utc_offset_minutes": offset.total_seconds() / 60 if offset is not None else None,
         "bot_last_poll": bot[0]["last_poll"] if bot else None,
         "bot_recent": recent,

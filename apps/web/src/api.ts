@@ -46,6 +46,8 @@ export interface Message {
   created: number;
 }
 export interface SystemStatus {
+  startup: boolean | null;
+  supervised: boolean;
   scheduler: string | null;
   paused: boolean;
   provider: string;

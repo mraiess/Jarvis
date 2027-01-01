@@ -64,3 +64,11 @@ def test_publish(roots):
     dst.mkdir()
     with pytest.raises(fs.Blocked):
         fs.publish(out, uid(), "two")
+
+
+def test_recover_never_recreates(roots):
+    _, dst = roots
+    folder = fs.grant("outputs", str(dst))
+    with pytest.raises(fs.Blocked, match="output_mismatch"):
+        fs.publish(folder, uid(), "report", recover=True)
+    assert not list(dst.iterdir())

@@ -76,10 +76,18 @@ def expand(db, m, blueprint):
     add(db, m, i + 2, "publish", 1, [i + 1])
 
 
-def check_records(scope):
-    for name, selected in (("recall", scope.memories), ("tasks", scope.tasks)):
-        if selected:
-            tools.invoke(name, {"revisions": selected})
+def check_records(db, scope):
+    # Drafts and approvals check metadata only. The authorized tool reads the text.
+    for task, selected in ((False, scope.memories), (True, scope.tasks)):
+        for key, updated in selected.items():
+            valid = db.execute(
+                """SELECT 1 FROM nodes n LEFT JOIN memories m ON m.id=n.id
+                WHERE n.id=? AND n.updated=? AND n.archived=0 AND (n.kind='task')=?
+                AND (m.expires IS NULL OR m.expires>?)""",
+                (key, updated, task, time.time()),
+            ).fetchone()
+            if not valid:
+                raise Blocked("selected_record_changed")
 
 
 @router.post("")
@@ -95,7 +103,8 @@ def draft(body: Objective):
             project=src, output=dst, goal=body.goal, tasks=body.tasks, memories=body.memories
         )
         planner.required(scope)
-        check_records(scope)
+        with connect() as db:
+            check_records(db, scope)
     except Blocked as exc:
         raise HTTPException(422, str(exc)) from None
     except OSError:
@@ -141,6 +150,7 @@ def presentation(db, m, steps):
         "project": scope.project.path,
         "output": scope.output.path,
         "file": fs.report_name(m["id"]),
+        "revisions": {**scope.memories, **scope.tasks},
         "memories": list(scope.memories),
         "tasks": list(scope.tasks),
         "model": scope.model,
@@ -166,6 +176,10 @@ def permit(db, m, body):
         raise HTTPException(409, "Approval expired. Review a new mission.")
     if m["goal"] != scope.goal:
         raise HTTPException(409, "Objective changed.")
+    try:
+        check_records(db, scope)
+    except Blocked:
+        raise HTTPException(409, "Selected evidence changed. Review a new mission.") from None
     if scope.model and not row["dispatched"]:
         try:
             agent_provider.credentials(db, scope)
@@ -202,6 +216,7 @@ def authorized(db, m):
     grant, scope = get(db, m["id"])
     if not grant["approved"] or grant["expires"] <= time.time() or m["goal"] != scope.goal:
         raise Blocked("approval_expired")
+    check_records(db, scope)
     return grant, scope
 
 

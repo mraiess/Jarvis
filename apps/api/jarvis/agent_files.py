@@ -254,6 +254,14 @@ def publish(folder, key, body, *, recover=False):
     if not data or len(data) > MAX_FILE:
         raise Blocked("report_size")
     with authorized("outputs", folder) as handle:
+        if recover:
+            # A missing report may have been removed by its owner. Do not recreate it.
+            try:
+                if read(handle, name) == data:
+                    return sha256(data).hexdigest()
+            except FileNotFoundError:
+                pass
+            raise Blocked("output_mismatch")
         flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY
         try:
             if os.name == "nt":
@@ -261,8 +269,7 @@ def publish(folder, key, body, *, recover=False):
             else:
                 fd = os.open(name, flags | os.O_NOFOLLOW, 0o600, dir_fd=handle)
         except FileExistsError:
-            if not recover:
-                raise Blocked("target_exists") from None
+            raise Blocked("target_exists") from None
         else:
             with os.fdopen(fd, "wb") as stream:
                 stream.write(data)

@@ -211,3 +211,18 @@ def test_selected_sources(owner, project):
     ]
     assert {ref["src"] for ref in traces} == {task, *ids[:2]}
     assert [ref["dst"] for ref in traces if ref["dst"]] == [ids[1]]
+
+
+def test_scope_revisions(owner, project, monkeypatch):
+    record = owner.post("cortex", json={"subject": "Notes", "value": "Private"}).json()
+    node = next(n for n in owner.get("cortex").json()["nodes"] if n["id"] == record["id"])
+
+    def no_tools(*args):
+        pytest.fail("Unapproved tool invocation")
+
+    monkeypatch.setattr(agent_tools, "invoke", no_tools)
+    m = draft(owner, {**project, "memories": {node["id"]: node["updated"]}})
+    with connect() as db:
+        db.execute("UPDATE nodes SET archived=1 WHERE id=?", (node["id"],))
+    assert decide(owner, m).status_code == 409
+    assert not missions.claim()

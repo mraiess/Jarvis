@@ -15,7 +15,7 @@ JARVIS runs on your computer. Sign in, ask for a reminder, close the browser and
 
 ## Sprint 2 work
 
-The current local branch `feat/jarvis-m2-gemini-telegram` includes Sprint 1 and these optional components. None starts with the dashboard.
+The current local branch `feat/jarvis-m2-gemini-telegram` includes Sprint 1 and these optional components. None starts with the dashboard. I added [private setup prompts](apps/api/jarvis/configure.py) and checked both disconnected entry points using synthetic credentials.
 
 | Component | What works in tests | What remains unverified |
 | --- | --- | --- |

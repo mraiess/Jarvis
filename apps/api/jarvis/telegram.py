@@ -13,11 +13,11 @@ from datetime import datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import httpx2
-from dotenv import load_dotenv
 from fastapi import HTTPException
 
 from jarvis import voice
 from jarvis.brain import respond
+from jarvis.configure import load_private
 from jarvis.core import cancel_task, revoke_notifications, set_paused
 from jarvis.db import connect, event, is_paused, migrate, paused
 from jarvis.privacy import check_private
@@ -363,7 +363,7 @@ def main() -> None:
     )
     args = parser.parse_args()
     logging.disable(logging.CRITICAL)
-    load_dotenv(".env.telegram", interpolate=False)
+    load_private("telegram")
     try:
         config = Config(
             int(os.getenv("TELEGRAM_OWNER_ID", "")),

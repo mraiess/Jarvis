@@ -30,7 +30,7 @@ The [probe](../../apps/api/jarvis/gemini_probe.py) is separate from the API and 
 
 1. Keep the prototype offline with `make test-gemini` to run synthetic tests. No provider key is needed.
 2. For an optional live check, first confirm the current model ID, project, quota and free status in AI Studio. If uncertain, stop here. The CLI cannot inspect your billing settings.
-3. Use an OS secret store or a private, ignored `.env.gemini` file (mode 0600) containing `GEMINI_API_KEY`, `GEMINI_MODEL` and `ALLOW_PAID_MODELS=false`. Avoid entering the key directly in shell commands. Keep these separate from the dashboard's `.env`. Existing environment variables take precedence.
+3. For local setup, `make configure-gemini` prompts privately and creates the ignored configuration without sending a request. It refuses to overwrite existing settings. Alternatively, use an OS secret store or a private, ignored `.env.gemini` file (mode 0600) containing `GEMINI_API_KEY`, `GEMINI_MODEL` and `ALLOW_PAID_MODELS=false`. Avoid entering the key directly in shell commands. Keep these separate from the dashboard's `.env`. Existing environment variables take precedence.
 4. From the repository root, run `PYTHONPATH=apps/api uv run --frozen --extra gemini python -m jarvis.gemini_probe` to check configuration without invoking the model. The optional SDK may need to be downloaded.
 5. Only after the owner explicitly authorizes one request and checks free access, add `--confirm-free-tier --send-once` to that command. This sends only the fixed synthetic prompt. A verified result requires HTTP 200 and exactly `JARVIS_OK` after trimming whitespace.
 

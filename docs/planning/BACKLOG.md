@@ -13,9 +13,9 @@ Sprint 1 verified locally after review. See PROGRESS.md for scope and verificati
 | J-007 | P0 | Conversation API & mock provider | J-006 | Typed intent validated, fixture chat produces real local task | Local grammar and policy tested |
 | J-008 | P0 | Memory CRUD/retention | J-003/007 | Source, edit, delete/export; secret redaction verified | Local policy and retention tests passed |
 | J-009 | P0 | React dashboard and events | J-002/004/007 | Auth/chat/task/approval/memory screens reflect actual state | API and browser flows passed |
-| J-010 | P0 | Free Gemini adapter spike | J-007 | Owner-authorized free test, no billing, error mapping | SDK tested offline, live request pending |
+| J-010 | P0 | Free Gemini adapter spike | J-007 | Owner-authorized free test, no billing, error mapping | Private setup and SDK tested offline, live request pending |
 | J-011 | P0 | Model router/quota limits | J-010 | 429/no-key/no-model handled, no paid fallback | Diagnostic limits tested offline, full cloud routing pending J-010 |
-| J-012 | P0 | Telegram bot owner allowlist | J-002/006 | Unauthorized chat denied, deduplicated update | Owner filter, one-use callback buttons and dedup tested offline, live test pending |
+| J-012 | P0 | Telegram bot owner allowlist | J-002/006 | Unauthorized chat denied, deduplicated update | Private setup, owner filter, one-use callbacks and dedup tested offline, live test pending |
 | J-013 | P0 | Reminder notifications via Telegram | J-005/012 | Owner receives one opted-in reminder after restart | Synthetic restart, quiet-hours cancellation and consent checks passed, real receipt pending |
 | J-014 | P1 | Telegram voice notes | J-011/012 | Audio input normalized, transcription/response verified | Three local queries tested with generated speech, live owner note and broader STT/TTS pending |
 | J-015 | P1 | Native calls account & media spike | M2 | Actual outbound/inbound, two-way audio test | Planned |

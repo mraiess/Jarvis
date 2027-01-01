@@ -8,7 +8,7 @@ import time
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 
-from dotenv import load_dotenv
+from jarvis.configure import load_private
 
 # Only the reviewed routine text model is eligible for this one-purpose probe.
 REVIEWED_MODELS = {"gemini-3.5-flash-lite"}
@@ -127,7 +127,7 @@ def main() -> None:
     args = parser.parse_args()
     os.umask(0o077)
     logging.disable(logging.CRITICAL)
-    load_dotenv(".env.gemini", interpolate=False)
+    load_private("gemini")
     if not args.send_once:
         print("Offline configuration check:", check_config())
         return

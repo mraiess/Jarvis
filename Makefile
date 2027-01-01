@@ -40,3 +40,9 @@ compose-check:
 .PHONY: test-voice
 test-voice:
 	uv run --frozen --extra telegram --extra voice --group voice-test pytest -q tests/test_voice.py tests/optional/voice_smoke.py
+
+.PHONY: configure-telegram configure-gemini
+configure-telegram:
+	uv run --frozen --extra telegram python -m jarvis.configure telegram
+configure-gemini:
+	uv run --frozen python -m jarvis.configure gemini

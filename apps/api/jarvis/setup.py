@@ -1,10 +1,12 @@
 """Interactive bootstrap. Only a salted password hash is written to disk."""
 
 import os
-from getpass import getpass
+from getpass import GetPassWarning
 from pathlib import Path
 
 from argon2 import PasswordHasher
+
+from jarvis.configure import hidden
 
 
 def initialize(path: Path, password: str, confirmation: str) -> None:
@@ -23,7 +25,9 @@ def main() -> None:
     if path.exists():
         raise SystemExit("Keeping your existing .env. See docs/operations/LOCAL_RUN.md.")
     try:
-        initialize(path, getpass("New owner password: "), getpass("Confirm password: "))
+        initialize(path, hidden("New owner password: "), hidden("Confirm password: "))
+    except (GetPassWarning, EOFError, KeyboardInterrupt):
+        raise SystemExit("Password setup needs an interactive terminal.") from None
     except (OSError, ValueError) as exc:
         raise SystemExit(str(exc)) from None
     print("Saved the password hash to .env. Start JARVIS with make run.")

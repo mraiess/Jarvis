@@ -145,6 +145,10 @@ export function scene(canvas: HTMLCanvasElement, options: AtlasOptions) {
   const gl = canvas.getContext("webgl2", {
     antialias: false,
     alpha: false,
+    // WebKit can discard the last static frame when a native window resizes.
+    preserveDrawingBuffer:
+      /AppleWebKit/.test(navigator.userAgent) &&
+      !/Chrom(e|ium)/.test(navigator.userAgent),
     powerPreference: "high-performance",
   });
   if (!gl) throw Error("WebGL 2 unavailable");
@@ -452,7 +456,12 @@ export function scene(canvas: HTMLCanvasElement, options: AtlasOptions) {
     e.preventDefault();
     changeZoom(Math.exp(-e.deltaY * 0.001));
   };
-  const resize = new ResizeObserver(size);
+  let settled = 0;
+  const resize = new ResizeObserver(() => {
+    size();
+    window.clearTimeout(settled);
+    settled = window.setTimeout(request, 180);
+  });
   resize.observe(canvas);
   const visibility = () => {
     last = 0;
@@ -479,7 +488,18 @@ export function scene(canvas: HTMLCanvasElement, options: AtlasOptions) {
       if (view.nodes !== v.nodes) {
         const next = new Map(v.nodes.map((n) => [n.id, n.updated]));
         const previous = new Map(view.nodes.map((n) => [n.id, n.updated]));
+        const priorLinks = new Map(
+          view.edges.map((e) => [edgeId(e), e.created]),
+        );
+        const keptLinks = new Set(
+          v.edges
+            .filter(
+              (e) => e.confirmed && priorLinks.get(edgeId(e)) === e.created,
+            )
+            .map(edgeId),
+        );
         const valid = (s: Signal) =>
+          s.paths.every((id) => keptLinks.has(id)) &&
           s.nodes.every((k) => next.has(k) && next.get(k) === previous.get(k));
         queue = queue.filter(valid);
         if (animation && !valid(animation)) {
@@ -527,6 +547,7 @@ export function scene(canvas: HTMLCanvasElement, options: AtlasOptions) {
       dead = true;
       cancelAnimationFrame(raf);
       resize.disconnect();
+      clearTimeout(settled);
       observe.disconnect();
       document.removeEventListener("visibilitychange", visibility);
       motion.removeEventListener("change", visibility);

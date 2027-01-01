@@ -50,8 +50,9 @@
   font: 600 10.5px monospace;
 }
 .atlasNote {
-  bottom: 64px;
-  justify-content: center;
+  top: 34px;
+  justify-content: flex-start;
+  font-size: 10.5px;
 }
 .atlasNote b {
   padding: 4px 9px;
@@ -104,7 +105,29 @@
   .atlasNote {
     font-size: 10px;
   }
-  .brainPane {
-    height: max(760px, 95vh);
+  .brainPane:has(.atlas) {
+    height: auto;
+  }
+  .brainPane .atlas {
+    flex: none;
+    height: clamp(300px, 42svh, 415px);
+  }
+  .cortex .bar.find {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .cortex .talking {
+    padding: 5px 8px;
+    gap: 3px;
+  }
+  .cortex .talking button {
+    padding: 4px;
+    font-size: 11px;
+  }
+  .cortex .talking svg {
+    display: none;
+  }
+  .cortex .layers {
+    padding-top: 2px;
   }
 }

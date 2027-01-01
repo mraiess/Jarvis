@@ -1235,6 +1235,9 @@ summary {
     height: 18px;
   }
   .more {
+    z-index: 3;
+    max-height: calc(100dvh - 118px);
+    overflow-y: auto;
     position: absolute;
     bottom: calc(100% + 4px);
     right: 7px;

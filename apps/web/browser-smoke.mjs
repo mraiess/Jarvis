@@ -145,6 +145,13 @@ try {
   await page.keyboard.press("Enter");
   await btn("Skip · Use offline").waitFor();
   await check("setup");
+  await page.setViewportSize({ width: 360, height: 810 });
+  assert(
+    await page
+      .locator("dialog")
+      .evaluate((d) => d.scrollWidth <= d.clientWidth),
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
   await btn("Skip · Use offline").click();
   await page.getByRole("dialog").waitFor({ state: "hidden" });
   await page.reload();
@@ -414,6 +421,7 @@ try {
       "Tasks",
       "Memory",
       "Cortex",
+      "Missions",
       "Chat",
       "Approvals",
       "Settings",
@@ -421,6 +429,12 @@ try {
       "Overview",
     ]) {
       await navigate(view);
+      if (width === 390 && view === "Cortex") {
+        await page.locator("canvas[data-tier]").waitFor();
+        await check("atlas-mobile");
+        const tools = await page.locator(".atlasTools").boundingBox();
+        assert(tools && tools.y + tools.height < 740);
+      }
       assert(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
@@ -543,12 +557,14 @@ try {
   const atlas = page.locator("canvas[data-tier]");
   await atlas.waitFor();
   await atlas.focus();
+  assert(await btn("Orbit").isDisabled());
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("Home");
   await btn("Pause motion").click();
   await btn("Resume motion").click();
   await check("atlas");
   await btn("Zoom in").click();
+  await btn("Reset view").click();
   await btn("List").click();
   await page.locator(".recordList button").first().focus();
   await page.keyboard.press("Enter");

@@ -37,6 +37,7 @@ export function activitySince(
     cursor = e.id;
     const ids = new Set<string>(),
       paths: string[] = [];
+    const changed = nodes.get(e.object_id);
     if (
       [
         "memory.created",
@@ -44,7 +45,9 @@ export function activitySince(
         "cortex.updated",
         "task.created",
       ].includes(e.type) &&
-      nodes.has(e.object_id)
+      changed &&
+      changed.updated <= e.created &&
+      valid(changed, changed.updated)
     )
       ids.add(e.object_id);
     for (const ref of e.trace || []) {

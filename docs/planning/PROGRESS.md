@@ -180,3 +180,6 @@ Optional one-turn Gemini text behind owner opt-in, recent same-key probe, one-us
 
 ### J-031 • Phone acknowledgements
 Bound actions to the private owner, bot, exact message, revision, random one-use choice and expiry. Done and 20-minute desktop snooze passed mocked Telegram tests, including replay and expiry. No bot polling or actual send.
+
+### J-031 • Scheduler and daily planning
+A dedicated coordinator accepts encrypted individual tasks. The PC commits the transfer hold before contacting it. Status is pulled explicitly. Two isolated SQLite databases and TestClient verified lost receipt handling, retries, owner isolation and one delivery. Added a sourced brief, an opt-in one-shot phone count, and editable demo rehearsal. Linux checks passed for 143 Python tests, 30 voice tests, lint, production build, and Compose including worker restart. Synthetic Linux X11 launch verified capture, Escape, the grouped popup, the inbox and presentation lock. Native testing exposed dropped keyboard focus during time preview, so the field now stays read-only during that request.

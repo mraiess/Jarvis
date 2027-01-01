@@ -164,6 +164,7 @@ def set_paused(db: sqlite3.Connection, value: bool) -> None:
         revoke_notifications(db)
         db.execute("DELETE FROM phone_actions")
         db.execute("DELETE FROM previews")
+        db.execute("DELETE FROM briefs WHERE state='pending'")
         for row in db.execute("DELETE FROM devices WHERE state!='paired' RETURNING id").fetchall():
             event(db, "device.revoked", row["id"])
 

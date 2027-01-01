@@ -144,7 +144,7 @@ def test_upgrade_original_archive(tmp_path):
         for migration in recovery.MIGRATIONS[:9]:
             db.executescript(migration)
         db.execute("PRAGMA user_version=9")
-        set_paused(db, True)
+        recovery.event(db, "system.paused", "system")
         db.execute("INSERT INTO memories VALUES('x','title','old-private-text','owner',1,1,NULL)")
         salt = b"0" * 16
         data = recovery.cipher(PASS, salt).encrypt(db.serialize())

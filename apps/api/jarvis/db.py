@@ -128,6 +128,11 @@ MIGRATIONS = [
     CREATE TABLE free_probe(model TEXT PRIMARY KEY, binding TEXT, verified REAL);
     CREATE TABLE previews(nonce TEXT PRIMARY KEY,digest TEXT,expires REAL);
     """,
+    """
+    CREATE TABLE delegated(task TEXT PRIMARY KEY REFERENCES tasks,host TEXT,authority TEXT,synced REAL,state TEXT,available REAL,remote_id TEXT);
+    CREATE TABLE received(origin TEXT PRIMARY KEY,task TEXT UNIQUE REFERENCES tasks);
+    CREATE TABLE briefs(scope TEXT PRIMARY KEY,zone TEXT,start INTEGER,end INTEGER,expires REAL,state TEXT);
+    """,
 ]
 
 

@@ -20,7 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from jarvis import approvals as review
-from jarvis import cloud, cortex, daily, devices
+from jarvis import bridge, cloud, cortex, daily, devices
 from jarvis.core import cancel_task, create_task, revoke_notifications, set_paused, timestamp, uid
 from jarvis.db import connect, event, migrate, paused
 from jarvis.events import fetch_events, stream
@@ -38,6 +38,8 @@ attempts: dict[str, list[float]] = {}
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if os.getenv("JARVIS_ROLE", "pc") != "pc":
+        raise RuntimeError("Use the scheduler-only entry point.")
     if os.getenv("JARVIS_CLOUD_CHAT") == "1" and os.name == "posix":
         from jarvis.configure import load_private
 
@@ -242,7 +244,7 @@ def rows(sql: str, args: tuple = ()):
 @app.get(prefix + "/tasks")
 def tasks(_: Auth):
     return rows(
-        "SELECT t.*,o.status AS occurrence_status,o.attempts,o.retry_at,b.status AS notification FROM tasks t LEFT JOIN occurrences o ON o.task_id=t.id AND o.due=t.due LEFT JOIN bot_notifications b ON b.occurrence_id=o.id ORDER BY t.status='pending' DESC, CASE WHEN t.status='pending' THEN t.due ELSE -t.due END LIMIT 500"
+        "SELECT t.*,o.status AS occurrence_status,o.attempts,o.retry_at,b.status AS notification,d.host,d.synced,d.state AS remote_state,d.available,d.remote_id FROM tasks t LEFT JOIN delegated d ON d.task=t.id LEFT JOIN occurrences o ON o.task_id=t.id AND o.due=t.due LEFT JOIN bot_notifications b ON b.occurrence_id=o.id ORDER BY t.status='pending' DESC, CASE WHEN t.status='pending' THEN t.due ELSE -t.due END LIMIT 500"
     )
 
 
@@ -465,6 +467,7 @@ def system(_: Auth, timezone: str = "UTC"):
     return {
         "paused": paused(),
         "probe": usage(),
+        "scheduler": bridge.host(),
         "utc_offset_minutes": offset.total_seconds() / 60 if offset is not None else None,
         "bot_last_poll": bot[0]["last_poll"] if bot else None,
         "bot_recent": recent,
@@ -552,6 +555,7 @@ def lock(request: Request, _: Auth):
     return {"locked": True}
 
 
+app.include_router(bridge.router, prefix=prefix, dependencies=[Depends(owner)])
 app.include_router(cloud.router, prefix=prefix, dependencies=[Depends(owner)])
 app.include_router(cortex.router, prefix=prefix, dependencies=[Depends(owner)])
 app.include_router(daily.router, prefix=prefix, dependencies=[Depends(owner)])

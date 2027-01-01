@@ -433,3 +433,29 @@ def test_upgrade_keeps_reminder_but_requires_new_dispatch_consent(tmp_path, monk
             db.execute("SELECT count(*) FROM events WHERE type='telegram.revoked'").fetchone()[0]
             == 1
         )
+
+
+def test_brief_once_and_existing_task(opt_in):
+    from jarvis.core import create_task
+    from jarvis.telegram import deliver_brief
+    from jarvis.telegram_review import Preview
+
+    bot, clock = opt_in
+    key = create_task("Synthetic", clock[0] + 500, "UTC")
+    assert isinstance(accept(message(1, "/deliver " + key), bot), Preview)
+    assert "One task" in accept(message(2, "/brief 08-10"), bot)
+    calls = []
+
+    def send(request):
+        calls.append(json.loads(request.content)["text"])
+        return httpx2.Response(
+            200,
+            json={"ok": True, "result": {"message_id": 44, "chat": {"id": 101, "type": "private"}}},
+        )
+
+    with httpx2.Client(transport=httpx2.MockTransport(send)) as client:
+        assert not deliver_brief(client, bot)
+        clock[0] += 12 * 3600
+        assert deliver_brief(client, bot)
+        assert not deliver_brief(client, bot)
+        assert len(calls) == 1 and "Synthetic" not in calls[0]

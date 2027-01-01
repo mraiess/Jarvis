@@ -22,7 +22,16 @@ from jarvis.configure import load_private
 from jarvis.core import cancel_task, revoke_notifications, set_paused
 from jarvis.db import connect, event, is_paused, migrate, paused
 from jarvis.privacy import check_private
-from jarvis.telegram_review import Answer, Preview, Reminder, consent, decide, digest, schedule
+from jarvis.telegram_review import (
+    Answer,
+    Preview,
+    Reminder,
+    consent,
+    decide,
+    digest,
+    offer,
+    schedule,
+)
 
 HELP = (
     "Local mock mode. Use /tasks, /status, /pause, /resume, /cancel TASK_ID or "
@@ -106,6 +115,10 @@ def command(db: sqlite3.Connection, text: str, config: Config) -> str | Preview:
         if config.voice_queries:
             info += " " + voice.GUIDE
         return info
+    if text == "/status" and os.getenv("JARVIS_ROLE") == "coordinator":
+        return (
+            "Jobs paused." if is_paused(db) else "Scheduler jobs enabled."
+        ) + " PC memory unavailable on this server."
     if text == "/status":
         return "Jobs paused." if is_paused(db) else "Local mock mode. Jobs enabled."
     if text in {"/pause", "/resume"}:
@@ -113,6 +126,29 @@ def command(db: sqlite3.Connection, text: str, config: Config) -> str | Preview:
         return "Jobs paused. Pending approvals cancelled." if text == "/pause" else "Jobs resumed."
     if is_paused(db):
         return "Jobs paused. Use /resume before requesting actions."
+    if text.startswith("/deliver ") and config.reminders:
+        item = db.execute(
+            """SELECT * FROM tasks WHERE id=? AND status='pending' AND due>? AND timezone=? AND interval_seconds IS NULL""",
+            (text[9:].strip(), time.time(), config.timezone),
+        ).fetchone()
+        if not item:
+            return "Select a future one-time task in the bot time zone."
+        date = datetime.fromtimestamp(item["due"], ZoneInfo(config.timezone)).isoformat()
+        return offer(db, config, item["id"], item["title"], item["due"], date)
+    if text.startswith("/brief ") and config.reminders:
+        if text == "/brief cancel":
+            db.execute("DELETE FROM briefs WHERE scope=? AND state='pending'", (config.scope,))
+            return "Pending brief cancelled."
+        if not re.fullmatch(r"/brief [0-9]{2}-[0-9]{2}", text):
+            return "Use /brief 08-10."
+        start, end = map(int, text[7:].split("-"))
+        if not 0 <= start < end <= 24:
+            return "Choose a daytime window."
+        db.execute(
+            "INSERT OR REPLACE INTO briefs VALUES(?,?,?,?,?,'pending')",
+            (config.scope, config.timezone, start, end, time.time() + 86400),
+        )
+        return f"One task count summary requested between {start} and {end} ({config.timezone}) within 24h. Quiet hours apply. /brief cancel"
     if text.startswith("/notify "):
         return schedule(db, config, text)
     if text.startswith("/cancel "):
@@ -263,6 +299,7 @@ def poll_once(client: httpx2.Client, config: Config) -> None:
         )
     if config.reminders:
         deliver_one(client, config)
+        deliver_brief(client, config)
 
 
 def send_owner(client: httpx2.Client, config: Config, content: str | Preview) -> int:
@@ -359,6 +396,43 @@ def deliver_one(client: httpx2.Client, config: Config) -> bool:
                 ),
             )
         event(db, "telegram.confirmed", occurrence)
+    return True
+
+
+def deliver_brief(client, config):
+    if not config.reminders:
+        return False
+    with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        now = time.time()
+        local = datetime.fromtimestamp(now, ZoneInfo(config.timezone))
+        hour = local.hour
+        if (
+            is_paused(db)
+            or (hour - config.quiet_start) % 24 < (config.quiet_end - config.quiet_start) % 24
+        ):
+            return False
+        if not db.execute(
+            """UPDATE briefs SET state='unknown' WHERE scope=? AND zone=? AND state='pending' AND
+            expires>? AND start<=? AND end>?""",
+            (config.scope, config.timezone, now, hour, hour),
+        ).rowcount:
+            return False
+        count = db.execute(
+            "SELECT count(*) FROM tasks WHERE status='pending' AND due<=?",
+            (local.replace(hour=23, minute=59, second=59, microsecond=999999).timestamp(),),
+        ).fetchone()[0]
+        event(db, "brief.unknown", "system")
+    send_owner(
+        client,
+        config,
+        f"Tasks on this scheduler · {count} pending through today ({config.timezone}). PC memory excluded. Calendar and repository disconnected.",
+    )
+    with connect() as db:
+        db.execute(
+            "UPDATE briefs SET state='confirmed' WHERE scope=? AND state='unknown'", (config.scope,)
+        )
+        event(db, "brief.confirmed", "system")
     return True
 
 

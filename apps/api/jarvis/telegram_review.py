@@ -80,7 +80,18 @@ def schedule(db: sqlite3.Connection, config: "Config", text: str) -> str | Previ
     except ValueError:
         return "Use /notify YYYY-MM-DDTHH:MM Title with a future, unambiguous local time."
     key = insert_task(db, title, due, config.timezone)
-    occurrence = db.execute("SELECT id FROM occurrences WHERE task_id=?", (key,)).fetchone()[0]
+    return offer(db, config, key, title, due, date)
+
+
+def offer(db, config, key, title, due, date):
+    now = time.time()
+    occurrence = db.execute(
+        "SELECT id FROM occurrences WHERE task_id=? AND due=?", (key, due)
+    ).fetchone()[0]
+    if db.execute(
+        "SELECT 1 FROM bot_notifications WHERE occurrence_id=?", (occurrence,)
+    ).fetchone():
+        return "Already reviewed or requested."
     preview = Preview(
         f"Local reminder scheduled for {date} ({config.timezone}).\n"
         f"Also send this once to this private chat?\nReminder · {title}\n"

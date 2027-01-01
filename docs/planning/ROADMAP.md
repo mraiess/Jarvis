@@ -17,8 +17,8 @@ Gate: deterministic reminder survives restart, confirms actual result and respec
 
 ## M2 — Gemini and Telegram
 - [ ] Verify Google AI Studio free-tier eligibility without paid billing, configure secret securely.
-- [ ] Implement configurable Gemini router, quota/timeout/failure handling, redact context.
-- [ ] Register owner-authorized bot, chat + voice notes, task notifications and callback approvals.
+- [~] Implement configurable Gemini router, quota/timeout/failure handling, redact context.
+- [~] Register owner-authorized bot, chat + voice notes, task notifications and callback approvals.
 - [ ] Run demo with real owner account after authorization; no external sends.
 Gate: chat in Darija/FR/EN, real reminder delivered once, quota exhaustion safely handled.
 

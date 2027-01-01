@@ -1,6 +1,6 @@
 # Progress log — single source of implementation status
 
-**Current stage:** Sprint 1 local mock-first prototype implemented and locally tested. Real API inference, bot delivery, native calls, device pairing and deployment remain untested.
+**Current stage:** Sprint 1 verified locally. Sprint 2 in progress with synthetic transports. Real API inference, bot delivery, native calls, device pairing and deployment remain untested.
 
 | Item | State | Verified evidence |
 |---|---|---|
@@ -62,3 +62,21 @@ Avoid marking mock tests as live integration verification; record both separatel
 - J-013 after `c4b6494` — added an opt-in one-time private notification path, separate from local delivery. Verified with synthetic owner messages and a mocked Bot API. Tests cover restart, deduplication, quiet hours, wrong owner, modified content, timeout, cancellation, edit, expiry, stop and explicit revocation. `make lint`, `make test` (60 passed including optional SDK tests) and `make browser` passed. No live receipt verified. A real test requires permission and a dedicated bot.
 - J-001 Docker follow-up on `b6e08a5` — resolved the earlier incomplete build and verified `make compose-check` with Docker 29.10.2 and Compose 5.8.1. A private disposable Compose project passed UI serving, login with the generated hash, Africa/Casablanca time conversion, worker stop/start/restart, fresh heartbeat and one local delivery. The test removed its own containers, network and volume. No VPS deployment.
 - J-011 partial after `344098f` — guarded the standalone J-010 diagnostic with SQLite reservations across restarts, a rolling minute/token budget, Pacific-time day boundary and a cooldown after 429. Settings displays local attempts and provider-reported usage. Tested simultaneous access, quota errors, configuration rejection, expiry, stop and no automatic retries with a synthetic SDK transport. `make lint`, `make test` (63 passed), `make browser` (seven sampled axe checks, zero findings) passed. The general cloud router remains pending J-010 live verification. Normal dashboard chat is local.
+
+## Recheck on 2027-01-01
+
+- On `feat/jarvis-m2-gemini-telegram` at `97ba9c3`, cloned locally with `git clone --no-hardlinks` and used cached packages with `UV_OFFLINE=1 UV_LINK_MODE=copy npm_config_offline=true`. Passed `make setup`, `make lint`, `make test` (63 passed) and `make browser` (seven axe scans with no findings). Also passed `make compose-check` on the same revision. No live credentials, real messages or remote environments used.
+- Commit guide for the review and subsequent work
+
+| Area | Local commit |
+| --- | --- |
+| J-001/002 private bootstrap | `0043a8b` |
+| J-003–005 worker recovery | `16c8393` |
+| J-006/008 exact approval and retention | `76caf69` |
+| J-007/009 commands and event stream | `512435b` |
+| J-009 responsive dashboard | `56ebd17` |
+| J-010 diagnostic | `552802e` |
+| J-012 private bot commands | `c4b6494` |
+| J-013 optional reminder sends | `b6e08a5` |
+| J-001 disposable Compose verification | `344098f` |
+| J-011 diagnostic quota control | `97ba9c3` |

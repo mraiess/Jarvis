@@ -1,10 +1,10 @@
 # Your JARVIS checklist
 
-The local prototype needs one private login. You can try it without any cloud accounts.
+**Start with the local version.** It needs one owner password and no cloud accounts. The latest work is on `feat/jarvis-m2-gemini-telegram` in this checkout. It includes the reviewed Sprint 1 app. Nothing has been published to GitHub.
 
-## Try the local app
+## 1. Start the app
 
-From the repository root on `feat/jarvis-m1-core`, use Python 3.12–3.14, uv, Node 24, npm and Make.
+Use the repository root with Python 3.12–3.14, uv, Node 24, npm and Make.
 
 ```bash
 make setup
@@ -12,16 +12,35 @@ make init
 make run
 ```
 
-1. At `make init`, enter a unique password twice. Only its salted hash goes in the private `.env` file. If you already configured this checkout, skip `make init`.
-2. Open [JARVIS](http://127.0.0.1:18743) and sign in. The launcher runs both the API and worker. Use fictional data until you are satisfied with the local checks.
-3. Type **Remind me in 15 seconds to review my notes** in Overview and press Enter. Open Activity. Look for one **Delivered locally · mock** entry after it is due.
-4. Create a second reminder and cancel it. Verify it stays cancelled after a restart.
-5. Save a fictional fact in Memory and edit it. Choose **Forget** and then **Deny** to keep it. Repeat and choose **Approve deletion** to remove it. Sign out when finished. Press Ctrl+C in the terminal to stop both services. Start them again with `make start`, or `make run` to rebuild after changes. See [local setup](docs/operations/LOCAL_RUN.md) for alternatives.
+- **Setup** installs the locked dependencies. The first installation may need internet access.
+- **Init** asks for your password twice. Choose a unique password of at least 12 characters. Only a salted hash is written to the private `.env` file. Skip this step if your checkout already has working login settings.
+- **Run** builds the dashboard and starts the API and worker. Open [JARVIS on this computer](http://127.0.0.1:18743) and sign in. Keep the terminal open while using reminders.
 
-## When you want live services
+For later starts use `make start`. After code changes use `make run`. Press Ctrl+C to stop both processes. If the port is occupied, use `JARVIS_PORT=18744 make run` and open the address printed in the terminal.
 
-- **Gemini** — confirm the intended project is still on the free tier with billing disabled. You can run `make test-gemini` offline. Review [the smoke test](docs/ai/API_ACCESS.md) before authorizing a single synthetic request.
-- **Telegram** — review the [private bot setup](docs/integrations/TELEGRAM_VOICE.md#j-012-command-adapter) and decide whether to enable an owner-only bot and authorize a test message to yourself. Calls require a separate account and a later media test.
-- **Publishing** — decide separately whether to push this branch or deploy anything.
+## 2. Try a private demo
 
-Keep passwords, API keys, bot tokens and login codes out of chat and Git. Nothing in this checklist requires buying a service or enabling billing.
+Use fictional data. Your local SQLite database and downloaded exports contain readable text.
+
+1. Check that **Worker** shows **Online** in Overview.
+2. Enter **Remind me in 15 seconds to review my notes** and press Enter. In Activity, expect one **Delivered locally · mock** entry. This is a local record. Your phone will stay silent.
+3. Create another reminder in Tasks. Reschedule it and then cancel it. Confirm that the cancellation survives a restart.
+4. In Memory, save a fact and edit it. Choose **Forget**, then **Deny** to keep it. Repeat and choose **Approve deletion** to remove it. Any file you exported earlier is separate.
+5. Use **Stop jobs** to pause delivery and cancel pending approvals and Telegram sends. **Resume jobs** reactivates pending local reminders. An already dispatched message may still arrive.
+
+See [local setup](docs/operations/LOCAL_RUN.md) for the Docker alternative, test commands and more chat examples. Keep one database per running installation. Avoid opening a newer database with the older Sprint 1 code.
+
+## 3. Decide whether to enable anything else
+
+You can leave everything below disabled.
+
+| Service | Your decision |
+| --- | --- |
+| Gemini | Verify the intended project, key, model, current free quota and disabled billing privately in AI Studio. Then decide whether to authorize **one synthetic text request**. Read [the diagnostic instructions](docs/ai/API_ACCESS.md#j-010-local-probe). |
+| Telegram | Choose a dedicated bot and verify your own numeric account ID. Decide whether to authorize private command replies. Scheduled messages require a separate opt-in and an explicit request for each reminder. Read [the bot setup](docs/integrations/TELEGRAM_VOICE.md#j-012-command-adapter). |
+| Native calls | No action yet. Native calls require a later test with a separate account. Keep your personal session private. |
+| Publishing | Decide separately if you want the branch pushed, merged or deployed. |
+
+Keep passwords, API keys, bot tokens and login codes out of chat and Git. If you need help, share the error category and the step you were on. Leave out credentials, raw logs and private messages.
+
+[See what I built and tested](WHAT_I_DID.md)

@@ -1,6 +1,6 @@
 # What I built and reviewed
 
-JARVIS runs on your computer. Sign in, ask for a reminder, close the browser and leave the background worker running. At the scheduled time, the worker records the delivery in SQLite. You can check it under **Activity**. Nothing goes to a phone or cloud provider.
+JARVIS runs on your computer. Sign in, ask for a reminder, close the browser and leave the background worker running. At the scheduled time, the worker records the delivery in SQLite. You can check it under **Activity**. The default run sends nothing to a phone or cloud provider.
 
 ## What changed in the review
 
@@ -13,23 +13,27 @@ JARVIS runs on your computer. Sign in, ask for a reminder, close the browser and
 | Privacy | Expired memories remained exportable. Forget deleted immediately. | Expired facts disappear from exports and the worker purges them. [Deletion requests](apps/api/jarvis/approvals.py) require approval of the exact entry within five minutes. |
 | Dashboard | Activity stopped advancing after 200 events. Rescheduling from Overview did not open an editor. | Added [live activity](apps/api/jarvis/events.py), worker status, offline recovery, working rescheduling, repeat controls, memory export and mobile navigation. |
 
+## Sprint 2 work
+
+The current local branch `feat/jarvis-m2-gemini-telegram` includes Sprint 1 and these optional components. None starts with the dashboard.
+
+| Component | What works in tests | What remains unverified |
+| --- | --- | --- |
+| [Gemini diagnostic](docs/ai/API_ACCESS.md#j-010-local-probe) | One fixed prompt through the SDK with a simulated HTTP response. Local request budgets survive restarts and quota errors trigger a cooldown. | Current account eligibility, actual inference and cloud chat |
+| [Telegram commands](docs/integrations/TELEGRAM_VOICE.md#j-012-command-adapter) | Private owner filter, duplicate suppression and command replies against a simulated Bot API | Real owner enrollment and delivery |
+| [Telegram reminders](docs/integrations/TELEGRAM_VOICE.md#j-013-optional-private-reminders) | Per-reminder consent, quiet hours, user revocation and separate local and Telegram outcomes. Unconfirmed sends stay visible without automatic retries. | Receipt on a phone |
+
 ## How I checked it
 
-The revised Sprint 1 branch is `feat/jarvis-m1-core`. A fresh local clone passed setup, lint, type checks, 23 Python tests and the production web build. The [Chromium test](apps/web/browser-smoke.mjs) starts its own API and worker using synthetic data. It verified one local delivery across worker restarts, cancellation, deletion approval and denial, offline recovery and sign-out.
+The reviewed Sprint 1 branch `feat/jarvis-m1-core` passed 23 Python tests. On the Sprint 2 branch at `97ba9c3`, I repeated setup from a clean clone with offline package caches. Lint, type checks, 63 Python tests and the production web build passed. The [Chromium test](apps/web/browser-smoke.mjs) verified keyboard login, one local delivery across worker restarts, cancellation, deletion approval and denial, offline recovery and sign-out.
 
-Automated accessibility checks reported no findings on six sampled views. I checked layouts at widths of 360, 390, 768 and 1440 pixels. Physical devices, screen readers and remote hosting remain untested. The Python test client emitted a deprecation warning. See the [evidence log](docs/planning/PROGRESS.md) for commands, commit references and later checks.
+Seven automated accessibility scans reported no findings. I checked layouts at widths of 360, 390, 768 and 1440 pixels. A separate [Docker Compose check](scripts/compose_check.py) verified login, timezone conversion, worker restarts and a single delivery in a disposable project. See the [evidence log](docs/planning/PROGRESS.md) for commands, commits and subsequent checks.
 
 ## Boundaries
 
 - Chat recognizes specific local commands. Free-form reasoning, calendar access, voice, paired computers and multi-step missions are unavailable.
 - Reminders use fixed intervals. After downtime, one delivery covers missed repetitions. A stopped computer cannot deliver a reminder.
 - Local storage and exports contain plaintext. Credential detection is heuristic. Deleting a memory does not remove independent downloads.
-- I kept the work local. No push, merge, deployment, account change, paid resource or external message.
+- Physical devices, screen readers, hosted CI and remote hosting remain untested. All work stayed local. I did not push, merge, deploy, change accounts, buy resources or send external messages.
 
-[Open your setup and test checklist](WHAT_YOU_SHOULD_DO.md).
-
-## Sprint 2 preparation
-
-On `feat/jarvis-m2-gemini-telegram`, I added an [optional Gemini diagnostic](docs/ai/API_ACCESS.md). Ten offline tests exercise configuration, consent, the synthetic request, error handling and reply verification. The updated test dependencies also resolved the earlier deprecation warning. Real inference remains untested and the app still uses the local provider.
-
-The [Telegram command adapter](docs/integrations/TELEGRAM_VOICE.md) is separate from normal startup. Synthetic tests covered rejecting other senders, repeated updates, delivery uncertainty and owner commands. No bot token was used and no real message was sent.
+[Open your setup and test checklist](WHAT_YOU_SHOULD_DO.md)

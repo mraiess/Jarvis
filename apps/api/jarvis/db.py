@@ -5,7 +5,7 @@ from contextlib import contextmanager
 
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(".env")
 
 MIGRATIONS = [
     """
@@ -48,6 +48,8 @@ def migrate() -> None:
         db.execute("PRAGMA journal_mode=WAL")
         db.execute("BEGIN IMMEDIATE")
         version = db.execute("PRAGMA user_version").fetchone()[0]
+        if version > len(MIGRATIONS):
+            raise RuntimeError("Database schema is newer than this build.")
         for i in range(version, len(MIGRATIONS)):
             for statement in MIGRATIONS[i].split(";"):
                 if statement.strip():

@@ -4,8 +4,8 @@ Sprint 1 local prototype under review. See PROGRESS.md for scope and verificatio
 
 | ID | Priority | Item | Depends | Acceptance criterion | Status |
 |---|---|---|---|---|---|
-| J-001 | P0 | Repo scaffold, .gitignore, env placeholders, CI | M0 | Clean clone bootstraps; no secret files; lint/test jobs | Local tests passed, under review |
-| J-002 | P0 | API auth, owner profile, health | J-001 | Unauthenticated API denied; protected session works | Local tests passed, under review |
+| J-001 | P0 | Repo scaffold, .gitignore, env placeholders, CI | M0 | Clean clone bootstraps; no secret files; lint/test jobs | Local launcher and auth tested |
+| J-002 | P0 | API auth, owner profile, health | J-001 | Unauthenticated API denied; protected session works | Local launcher and auth tested |
 | J-003 | P0 | SQLite migrations and typed entities | J-001 | Fresh DB and upgrade fixture pass | Local tests passed, under review |
 | J-004 | P0 | Task CRUD & timezone handling | J-002/003 | Create, reschedule, cancel, list; ambiguous time resolved | Local tests passed, under review |
 | J-005 | P0 | Persistent scheduler | J-004 | Restart, lease, retry, dedup, cancel tested | Local tests passed, under review |

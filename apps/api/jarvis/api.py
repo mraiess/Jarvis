@@ -3,30 +3,55 @@ import os
 import secrets
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
+from threading import Lock
 from typing import Annotated
 
 from argon2 import PasswordHasher
-from argon2.exceptions import VerificationError
-from dotenv import load_dotenv
+from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from jarvis.core import create_task, timestamp, uid
 from jarvis.db import connect, event, migrate
 
-load_dotenv()
 hasher = PasswordHasher()
-_hash = hasher.hash(os.environ["JARVIS_PASSWORD"]) if os.getenv("JARVIS_PASSWORD") else None
+_hash = os.getenv("JARVIS_PASSWORD_HASH") or (
+    hasher.hash(os.environ["JARVIS_PASSWORD"]) if os.getenv("JARVIS_PASSWORD") else None
+)
+_login_lock = Lock()
+_session_key = secrets.token_bytes(32)
 attempts: dict[str, list[float]] = {}
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     migrate()
+    with connect() as db:
+        db.execute("DELETE FROM sessions")
     yield
 
 
 app = FastAPI(title="Jarvis", lifespan=lifespan)
+
+
+@app.exception_handler(RequestValidationError)
+async def safe_validation(request: Request, exc: RequestValidationError):
+    # Pydantic errors can contain submitted passwords and private messages.
+    return JSONResponse({"detail": "Invalid request fields."}, status_code=422)
+
+
+@app.middleware("http")
+async def protect_data(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    return response
 
 
 class Strict(BaseModel):
@@ -61,7 +86,7 @@ class Message(Strict):
 
 
 def digest(token: str) -> str:
-    return hashlib.sha256(token.encode()).hexdigest()
+    return hashlib.blake2b(token.encode(), key=_session_key).hexdigest()
 
 
 def owner(request: Request) -> None:
@@ -70,7 +95,7 @@ def owner(request: Request) -> None:
         valid = db.execute(
             "SELECT 1 FROM sessions WHERE token=? AND expires>?", (digest(token), time.time())
         ).fetchone()
-    if not valid:
+    if not valid or not _hash:
         raise HTTPException(401, "Login required")
     if request.method not in ("GET", "HEAD", "OPTIONS"):
         origin = request.headers.get("origin")
@@ -100,6 +125,15 @@ def ready():
 def login(body: Login, request: Request, response: Response):
     if not _hash:
         raise HTTPException(503, "Owner password is not configured")
+    origin = request.headers.get("origin")
+    if origin and origin.rstrip("/") != str(request.base_url).rstrip("/"):
+        raise HTTPException(403, "Invalid origin")
+    with _login_lock:
+        return issue_session(body, request, response)
+
+
+def issue_session(body: Login, request: Request, response: Response):
+    assert _hash
     ip = request.client.host if request.client else "local"
     now = time.time()
     recent = [t for t in attempts.get(ip, []) if t > now - 60]
@@ -107,6 +141,8 @@ def login(body: Login, request: Request, response: Response):
         raise HTTPException(429, "Try again later")
     try:
         hasher.verify(_hash, body.password)
+    except InvalidHashError:
+        raise HTTPException(503, "Invalid owner configuration") from None
     except VerificationError:
         attempts[ip] = recent + [now]
         raise HTTPException(401, "Invalid credentials") from None
@@ -328,10 +364,6 @@ def resolve_approval(key: str, decision: str, _: Auth):
 
 
 # Serve the compiled dashboard when available. API routes take precedence.
-from pathlib import Path
-
-from fastapi.staticfiles import StaticFiles
-
 web_dist = Path(__file__).resolve().parents[2] / "web" / "dist"
 if web_dist.is_dir():
     app.mount("/", StaticFiles(directory=web_dist, html=True), name="dashboard")

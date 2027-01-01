@@ -1,17 +1,28 @@
-.PHONY: setup test lint api web worker
+.PHONY: setup init build run start test lint api web worker browser
+export PYTHONPATH := apps/api
+JARVIS_PORT ?= 18743
+export JARVIS_PORT
 setup:
 	uv sync --frozen
-	cd apps/web && npm ci
+	npm --prefix apps/web ci --no-fund --no-audit
+init:
+	uv run --frozen python -m jarvis.setup
+build:
+	npm --prefix apps/web run build
+run: build
+	$(MAKE) start
+start:
+	uv run --frozen python -m jarvis.local
 test:
-	uv run pytest -q
+	uv run --frozen pytest -q
 lint:
-	uv run ruff check apps/api tests
-	uv run ruff format --check apps/api tests
-	uv run mypy apps/api
-	cd apps/web && npm run lint
+	uv run --frozen ruff check apps/api tests
+	uv run --frozen ruff format --check apps/api tests
+	uv run --frozen mypy apps/api
+	npm --prefix apps/web run lint
 api:
-	PYTHONPATH=apps/api uv run uvicorn jarvis.api:app --host 127.0.0.1 --port 8000
+	umask 077 && uv run --frozen uvicorn jarvis.api:app --host 127.0.0.1 --port $(JARVIS_PORT) --no-access-log
 web:
-	cd apps/web && npm run dev
+	npm --prefix apps/web run dev
 worker:
-	PYTHONPATH=apps/api uv run python -m jarvis.worker
+	umask 077 && uv run --frozen python -m jarvis.worker

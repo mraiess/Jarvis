@@ -185,3 +185,40 @@ def test_worker_process_restart(client):
     finally:
         worker.terminate()
         worker.wait(timeout=5)
+
+
+def test_hash_setup_and_rotation(tmp_path, client, monkeypatch):
+    from dotenv import dotenv_values
+    from jarvis.setup import initialize
+
+    file = tmp_path / ".env"
+    with pytest.raises(ValueError):
+        initialize(file, "short", "short")
+    word = "synthetic-login-test"
+    initialize(file, word, word)
+    assert file.stat().st_mode & 0o777 == 0o600
+    assert word not in file.read_text()
+    with pytest.raises(FileExistsError):
+        initialize(file, word, word)
+    monkeypatch.setattr(api, "_hash", dotenv_values(file)["JARVIS_PASSWORD_HASH"])
+    assert client.post("/api/v1/auth/login", json={"password": word}).is_success
+    assert client.get("/api/v1/me").headers["cache-control"] == "no-store"
+    monkeypatch.setattr(api, "_hash", None)
+    assert client.get("/api/v1/me").status_code == 401
+    assert client.post("/api/v1/auth/login", json={"password": word}).status_code == 503
+
+
+def test_validation_privacy_and_limits(client):
+    url = "/api/v1/auth/login"
+    bad = "private-untrusted-text" * 20
+    result = client.post(url, json={"password": bad})
+    assert result.status_code == 422 and bad not in result.text
+    assert (
+        client.post(
+            url, json={"password": "wrong"}, headers={"Origin": "https://invalid.example"}
+        ).status_code
+        == 403
+    )
+    for _ in range(5):
+        assert client.post(url, json={"password": "wrong"}).status_code == 401
+    assert client.post(url, json={"password": "wrong"}).status_code == 429

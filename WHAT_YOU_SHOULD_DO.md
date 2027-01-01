@@ -4,11 +4,19 @@ The local prototype needs one private login. You can try it without any cloud ac
 
 ## Try the local app
 
-1. Follow [local setup](docs/operations/LOCAL_RUN.md) on the feature branch. Choose a unique password and keep your local configuration out of Git.
-2. Start the API and worker, then sign in. Use fictional data until you are satisfied with the local checks.
+From the repository root on `feat/jarvis-m1-core`, use Python 3.12–3.14, uv, Node 24, npm and Make.
+
+```bash
+make setup
+make init
+make run
+```
+
+1. At `make init`, enter a unique password twice. Only its salted hash goes in the private `.env` file. If you already configured this checkout, skip `make init`.
+2. Open [JARVIS](http://127.0.0.1:18743) and sign in. The launcher runs both the API and worker. Use fictional data until you are satisfied with the local checks.
 3. Create a reminder a minute ahead in Tasks. Check the displayed time and open Activity after it is due. Expect a single local delivery.
 4. Create a second reminder and cancel it. Verify it stays cancelled after a restart.
-5. Save a fictional fact in Memory, edit it and forget it. Sign out when finished.
+5. Save a fictional fact in Memory, edit it and forget it. Sign out when finished. Press Ctrl+C in the terminal to stop both services. Start them again with `make start`, or `make run` to rebuild after changes. See [local setup](docs/operations/LOCAL_RUN.md) for alternatives.
 
 ## When you want live services
 

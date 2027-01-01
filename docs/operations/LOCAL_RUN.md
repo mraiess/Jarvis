@@ -4,12 +4,13 @@ Prerequisites are Python 3.12–3.14, uv, Node 24 and npm. Docker is optional.
 
 ## Run
 
-1. Run `make setup`.
-2. Copy `.env.example` to `.env` and set a long unique `JARVIS_PASSWORD` locally. Keep the file private.
-3. Run `make api`, `make worker` and `make web` in separate terminals from the repository root.
-4. Open the Vite URL printed by `make web`. Sign in with the configured password.
+For first use, run `make setup`, `make init`, then `make run` from the repository root. Open http://127.0.0.1:18743. Ctrl+C stops the API and worker. For subsequent offline starts with an existing build, use `make start`. If necessary, change the port with `JARVIS_PORT=18744 make run`.
 
-Alternatively, run `cd apps/web && npm run build` followed by `make api` and `make worker` to serve the built dashboard at http://127.0.0.1:8000. With Docker, set the same local .env password and run `docker compose up --build`, then open that address. Stop with `docker compose down`. The named volume retains the database.
+`make init` creates a private `.env` containing a salted Argon2 hash. It refuses to overwrite an existing file. A legacy `JARVIS_PASSWORD` works if no hash is set. The API uses one process. Restarting it signs out all sessions. Keep .env, SQLite files, memory exports and any backups private. SQLite contents are local plaintext.
+
+For development, run `make api`, `make worker` and `make web` in separate terminals from the repository root. Open the Vite URL. Use the same JARVIS_PORT in each shell.
+
+Optional Docker path under review — after initializing the password, use `docker compose up --build` and stop with `docker compose down`. Compose stores a separate database in its named volume.
 
 The prototype is intended for loopback use. Do not expose it publicly. Set secure cookies and configure HTTPS at a trusted ingress before any remote use. No credentials are provided by default.
 

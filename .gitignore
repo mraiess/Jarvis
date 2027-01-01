@@ -15,3 +15,14 @@ dist/
 playwright-report/
 test-results/
 *.tsbuildinfo
+*.log
+*.session*
+*.pem
+*.key
+*.wav
+*.ogg
+*.webm
+*.m4a
+*.mp3
+*.bak
+backups/

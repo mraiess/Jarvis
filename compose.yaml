@@ -2,10 +2,11 @@ services:
   api:
     build: .
     environment:
-      JARVIS_PASSWORD: ${JARVIS_PASSWORD:?Set JARVIS_PASSWORD in .env}
+      JARVIS_PASSWORD_HASH: ${JARVIS_PASSWORD_HASH:-}
+      JARVIS_PASSWORD: ${JARVIS_PASSWORD:-}
       JARVIS_SECURE_COOKIE: "false"
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${JARVIS_PORT:-18743}:8000"
     volumes:
       - data:/data
   worker:

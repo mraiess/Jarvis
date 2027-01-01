@@ -69,6 +69,7 @@ def snapshot(path: Path) -> bytes:
             dst.execute("DELETE FROM worker_status")
             dst.execute("DELETE FROM bot_status")
             dst.execute("DELETE FROM bot_reviews")
+            dst.execute("DELETE FROM phone_actions")
             dst.execute("DELETE FROM memories WHERE expires<=?", (time.time(),))
             event(dst, "recovery.snapshot", "system")
         # Remove free pages and prior versions of records from this archive.

@@ -20,7 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from jarvis import approvals as review
-from jarvis import daily, devices
+from jarvis import cortex, daily, devices
 from jarvis.core import cancel_task, create_task, revoke_notifications, set_paused, timestamp, uid
 from jarvis.db import connect, event, migrate, paused
 from jarvis.events import fetch_events, stream
@@ -97,6 +97,7 @@ class Approval(Strict):
 
 
 class Message(Strict):
+    thread: str | None = None
     timezone: str = Field(default="UTC", min_length=1, max_length=80)
     content: str = Field(min_length=1, max_length=4000)
 
@@ -405,11 +406,14 @@ def request_forget(key: str, _: Auth):
 
 @app.post(prefix + "/conversations")
 def chat(body: Message, _: Auth):
-    from jarvis.brain import converse
+    from jarvis.brain import respond
 
     check_private(body.content)
     parse_due("2000-01-01T00:00Z", body.timezone)
-    result = converse(body.content, body.timezone)
+    with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        result = respond(db, body.content, body.timezone)
+        cortex.attach(db, body.thread, result["id"])
     if result.get("invalid_memory"):
         raise HTTPException(
             422,
@@ -419,8 +423,12 @@ def chat(body: Message, _: Auth):
 
 
 @app.get(prefix + "/conversations")
-def conversations(_: Auth):
-    return rows("SELECT * FROM messages ORDER BY created DESC,rowid DESC LIMIT 200")
+def conversations(_: Auth, thread: str | None = None):
+    return rows(
+        """SELECT m.* FROM messages m LEFT JOIN thread_messages tm ON tm.message=m.id
+        WHERE tm.thread IS ? ORDER BY m.created DESC,m.rowid DESC LIMIT 200""",
+        (thread,),
+    )
 
 
 @app.get(prefix + "/jobs")
@@ -540,6 +548,7 @@ def lock(request: Request, _: Auth):
     return {"locked": True}
 
 
+app.include_router(cortex.router, prefix=prefix, dependencies=[Depends(owner)])
 app.include_router(daily.router, prefix=prefix, dependencies=[Depends(owner)])
 
 # Serve the compiled dashboard when available. API routes take precedence.

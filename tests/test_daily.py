@@ -1,21 +1,8 @@
 import time
 
 import pytest
-from fastapi.testclient import TestClient
-from jarvis import api
 from jarvis.core import create_task, tick
 from jarvis.db import connect, migrate
-
-
-@pytest.fixture
-def owner(tmp_path, monkeypatch):
-    monkeypatch.setenv("JARVIS_DB", str(tmp_path / "demo.sqlite"))
-    monkeypatch.setattr(api, "_hash", api.hasher.hash("synthetic"))
-    with TestClient(api.app, base_url="http://testserver/api/v1/") as client:
-        assert client.get("inbox").status_code == 401
-        client.headers["X-Jarvis-Request"] = "1"
-        assert client.post("auth/login", json={"password": "synthetic"}).is_success
-        yield client
 
 
 def test_capture_lock(owner):

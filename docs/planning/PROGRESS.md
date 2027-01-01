@@ -168,3 +168,6 @@ Migration 10 adds stable memory, task and conversation graph identities and encr
 
 ### J-028 • Capture and delivery
 Added owner-only capture, mixed date preview, presentation lock, grouped desktop alerts, occurrence acknowledgements and delivery trace. Focused pytest, Linux Rust build and Chromium smoke passed using fixtures. Native shortcut and popup behavior still needs review.
+
+### J-029 • Graph contract
+Stable nodes project the existing records. Confirmed edges alone expand local retrieval. Focused pytest passed for restart, approval deletion and cascading links, stale writes, multilingual retrieval, non-destructive proposals and digest-bound thread deletion. The semantic matcher uses a limited concept lexicon.

@@ -55,19 +55,25 @@ function layout(nodes: Node[]) {
       a.id.localeCompare(b.id),
   );
   // Equal-area spiral patches on the two hemispheres. No synthetic points.
-  return ordered.map((n, i) => {
+  const positions = ordered.map((_, i) => {
     const j = Math.floor(i / 2),
       side = i % 2 ? 1 : -1,
       count = Math.ceil((nodes.length - (i % 2)) / 2);
     const r = Math.sqrt((j + 0.35) / count),
       a = j * 2.39996 + side * 0.33;
     return {
-      n,
       x: side * (151 + 128 * r * Math.cos(a)),
       y: 233 * r * Math.sin(a),
       z: Math.sin(3 * a) * 92 * Math.sqrt(1 - r * r),
     };
   });
+  // Order points around each lobe so records in one project form adjacent clusters.
+  const angle = (x: number, y: number) => Math.atan2(y, Math.abs(x) - 151);
+  positions.sort(
+    (a, b) =>
+      Math.sign(a.x) - Math.sign(b.x) || angle(a.x, a.y) - angle(b.x, b.y),
+  );
+  return positions.map((point, i) => ({ ...point, n: ordered[i] }));
 }
 export function NeuralMap({
   nodes,

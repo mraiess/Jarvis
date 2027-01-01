@@ -328,7 +328,11 @@ export function Cortex({ data }: { data: Snapshot }) {
     return () => clearTimeout(t);
   }, [flash]);
   const projects = Array.from(
-    new Set(graph.nodes.flatMap((n) => (n.project ? [n.project] : []))),
+    new Set(
+      [...graph.nodes, ...data.threads].flatMap((n) =>
+        n.project ? [n.project] : [],
+      ),
+    ),
   );
   const inScope = graph.nodes.filter(
     (n) =>
@@ -349,11 +353,12 @@ export function Cortex({ data }: { data: Snapshot }) {
       (!focused || nearby.has(n.id)) &&
       (!kind || kind === n.kind) &&
       (!since || localDate(n.created).slice(0, 10) >= since) &&
-      (!list || !query || answer
-        ? !list || !answer || cited.has(n.id)
-        : (n.subject + " " + n.value)
-            .toLowerCase()
-            .includes(query.toLowerCase())),
+      (!list ||
+        (answer
+          ? cited.has(n.id)
+          : (n.subject + " " + n.value)
+              .toLowerCase()
+              .includes(query.toLowerCase()))),
   );
   const visible =
     filtered.length <= limit || list

@@ -189,3 +189,6 @@ Added explicit supervised-service shutdown and an owner login-start switch. The 
 
 ### J-029 / J-030 • Source review
 Provider answers expose the exact supplied sources through owner-selected links. The server writes no additional source text into the transcript and refuses client-created provider links. Changed sources are labelled and unavailable sources are omitted. Focused tests passed, including scope, disclosure replay and archived records. The browser rerun passed after correcting the two brief link labels.
+
+### J-029 • Scoped handoffs and recovery
+Thread drafts inherit their project. Recall previews exclude archived records. Expiry publishes deletion events. New tests cover linked tasks, subsequent project moves, deletion on expiry and restoring projects, pins and edges alongside the original text.

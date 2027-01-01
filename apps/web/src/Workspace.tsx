@@ -1,3 +1,4 @@
+import { openRecall } from "./Cortex";
 import { Delivery } from "./Planning";
 import { Trace } from "./Daily";
 import { useEffect, useState } from "react";
@@ -343,11 +344,16 @@ export function Notebook({
   const [query, search] = useState(
     initial?.skill === "memory.find" ? initial.query : "",
   );
-  const matches = data.memory.filter((m) =>
-    (m.subject + " " + m.value)
-      .toLocaleLowerCase()
-      .includes(query.toLocaleLowerCase()),
-  );
+  const project = data.threads.find((t) => t.id === data.thread)?.project;
+  const matches = data.memory
+    .filter(
+      (m) => !m.archived && (!initial || !m.project || m.project === project),
+    )
+    .filter((m) =>
+      (m.subject + " " + m.value)
+        .toLocaleLowerCase()
+        .includes(query.toLocaleLowerCase()),
+    );
   return (
     <div className="split">
       <section className="panel">
@@ -370,6 +376,16 @@ export function Notebook({
           value={query}
           onChange={(e) => search(e.target.value)}
         />
+        {initial && (
+          <small>
+            Chat context · {project ? project + " and global" : "Global only"}
+          </small>
+        )}
+        {query && (
+          <button onClick={() => openRecall(query)}>
+            Recall with Cortex links
+          </button>
+        )}
         {!matches.length && (
           <div className="empty">
             <LockKeyhole />
@@ -383,7 +399,7 @@ export function Notebook({
             <strong dir="auto">{m.subject}</strong>
             <p dir="auto">{m.value}</p>
             <small>
-              {m.source} · Updated {stamp(m.updated)}
+              {m.project || "Global"} · {m.source} · Updated {stamp(m.updated)}
               {m.expires ? " · Expires " + stamp(m.expires) : ""}
             </small>
             <div className="actions">
@@ -436,6 +452,7 @@ export function Notebook({
                 editing ? "/memory/" + editing.id : "/memory",
                 editing ? "PATCH" : "POST",
                 {
+                  thread: draft && data.thread ? data.thread : undefined,
                   subject: f.get("subject"),
                   source: editing?.source ?? (draft ? "owner chat" : "owner"),
                   value: f.get("value"),

@@ -18,6 +18,8 @@ export type MemoryRequest =
   | { skill: "memory.propose"; subject: string; value: string }
   | { skill: "memory.find"; query: string };
 export interface Memory {
+  project: string | null;
+  archived: number;
   id: string;
   subject: string;
   value: string;

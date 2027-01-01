@@ -15,7 +15,12 @@ def maintenance(now: float) -> None:
         db.execute(
             "UPDATE approvals SET status='expired' WHERE expires<=? AND status='pending'", (now,)
         )
-        db.execute("DELETE FROM memories WHERE expires<=?", (now,))
+        for row in db.execute(
+            "DELETE FROM memories WHERE expires<=? RETURNING id", (now,)
+        ).fetchall():
+            event(db, "memory.deleted", row["id"])
+        db.execute("DELETE FROM previews WHERE expires<=?", (now,))
+        db.execute("DELETE FROM phone_actions WHERE expires<=?", (now,))
         db.execute("DELETE FROM sessions WHERE expires<=?", (now,))
         for record in db.execute(
             "DELETE FROM devices WHERE state!='paired' AND expires<=? RETURNING id", (now,)

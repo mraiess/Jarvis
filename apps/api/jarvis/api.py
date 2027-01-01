@@ -92,6 +92,7 @@ class Reschedule(Strict):
 
 
 class Memory(Strict):
+    thread: str | None = None
     subject: str = Field(min_length=1, max_length=100)
     value: str = Field(min_length=1, max_length=2000)
     source: str = Field(default="owner", max_length=100)
@@ -381,7 +382,7 @@ def heartbeat(body: devices.Heartbeat):
 @app.get(prefix + "/memory")
 def memories(_: Auth):
     return rows(
-        "SELECT * FROM memories WHERE expires IS NULL OR expires>? ORDER BY updated DESC LIMIT 500",
+        "SELECT m.*,n.kind,n.project,n.pinned,n.archived FROM memories m JOIN nodes n ON m.id=n.id WHERE m.expires IS NULL OR m.expires>? ORDER BY m.updated DESC LIMIT 500",
         (time.time(),),
     )
 
@@ -401,6 +402,11 @@ def add_memory(body: Memory, _: Auth):
             "INSERT INTO memories(id,subject,value,source,created,updated,expires) VALUES(?,?,?,?,?,?,?)",
             (key, body.subject, body.value, body.source, now, now, body.expires),
         )
+        if body.thread:
+            row = db.execute("SELECT project FROM threads WHERE id=?", (body.thread,)).fetchone()
+            if not row:
+                raise HTTPException(409, "Unknown thread")
+            db.execute("UPDATE nodes SET project=? WHERE id=?", (row[0], key))
         event(db, "memory.created", key)
     return {"id": key}
 
@@ -474,7 +480,7 @@ def jobs(_: Auth):
 def export_memory(response: Response, _: Auth):
     response.headers["Content-Disposition"] = 'attachment; filename="jarvis-memory.json"'
     return rows(
-        "SELECT * FROM memories WHERE expires IS NULL OR expires>? ORDER BY updated DESC",
+        "SELECT m.*,n.kind,n.project,n.pinned,n.archived FROM memories m JOIN nodes n ON m.id=n.id WHERE m.expires IS NULL OR m.expires>? ORDER BY m.updated DESC",
         (time.time(),),
     )
 

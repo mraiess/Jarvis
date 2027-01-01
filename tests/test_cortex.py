@@ -60,3 +60,45 @@ def test_thread(owner):
             owner.request("DELETE", "threads/" + key, json={"digest": digest}).status_code == status
         )
     assert not owner.get("cortex").json()["nodes"]
+
+
+def test_handoff_scope_and_task_links(owner):
+    thread = owner.post("threads", json={"name": "Studio", "project": "Atelier"}).json()["id"]
+    owner.post(
+        "memory", json={"subject": "Location", "value": "Workshop", "thread": thread}
+    ).raise_for_status()
+    assert owner.get("memory").json()[0]["project"] == "Atelier"
+    task = owner.post(
+        "capture", json={"title": "Workshop", "due": 2000000000, "request_id": "a" * 32}
+    ).json()["id"]
+    record = {
+        "kind": "handoff",
+        "project": "Atelier",
+        "subject": "Session",
+        "value": "Ready",
+        "tasks": [task],
+    }
+    handoff = owner.post("cortex", json=record).json()["id"]
+    query = {"query": "Where was I?", "project": "Atelier"}
+    result = owner.post("recall", json=query).json()
+    assert result["direct"] == [handoff] and result["edges"][0]["dst"] == task
+    review = owner.post("cortex", json={**record, "value": "New"}).json()
+    assert review["affected"] == ["Workshop"]
+    owner.patch("cortex/" + task, json={"project": "Separate"}).raise_for_status()
+    assert not owner.post("recall", json=query).json()["edges"]
+
+
+def test_expiry_publishes_deletion(owner):
+    import time
+
+    from jarvis.worker import maintenance
+
+    now = time.time()
+    key = owner.post(
+        "memory", json={"subject": "Session", "value": "Short", "expires": now + 20}
+    ).json()["id"]
+    maintenance(now + 21)
+    assert not owner.get("cortex").json()["nodes"]
+    assert any(
+        e["type"] == "memory.deleted" and e["object_id"] == key for e in owner.get("events").json()
+    )

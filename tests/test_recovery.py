@@ -125,6 +125,8 @@ def test_private_text_encrypted_and_portable(files, monkeypatch, tmp_path):
     with connect() as db:
         db.execute("INSERT INTO memories VALUES('a',?,?,?,1,1,NULL)", (marker, marker, marker))
         db.execute("INSERT INTO messages VALUES('b','c','user',?,1)", (marker,))
+        db.execute("UPDATE nodes SET pinned=1,project=? WHERE id='a'", (marker,))
+        db.execute("INSERT INTO edges VALUES('a','b','about','owner',1,1)")
         db.commit()
         for file in tmp_path.glob("original.sqlite*"):
             assert marker.encode() not in file.read_bytes()
@@ -136,6 +138,15 @@ def test_private_text_encrypted_and_portable(files, monkeypatch, tmp_path):
     with connect(str(new)) as db:
         for column, table in [("content", "messages"), ("title", "tasks"), ("value", "memories")]:
             assert db.execute(f"SELECT {column} FROM {table}").fetchone()[0] == marker
+        assert tuple(db.execute("SELECT project,pinned FROM nodes WHERE id='a'").fetchone()) == (
+            marker,
+            1,
+        )
+        assert tuple(db.execute("SELECT src,dst,relation FROM edges").fetchone()) == (
+            "a",
+            "b",
+            "about",
+        )
     assert marker.encode() not in new.read_bytes()
 
 

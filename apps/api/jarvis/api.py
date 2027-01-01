@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from jarvis import approvals as review
-from jarvis.core import create_task, timestamp, uid
+from jarvis.core import cancel_task, create_task, set_paused, timestamp, uid
 from jarvis.db import connect, event, migrate
 from jarvis.events import fetch_events, stream
 from jarvis.privacy import check_private
@@ -250,15 +250,8 @@ def reschedule(key: str, body: Reschedule, _: Auth):
 @app.delete(prefix + "/tasks/{key}")
 def cancel(key: str, _: Auth):
     with connect() as db:
-        if not db.execute(
-            "UPDATE tasks SET status='cancelled' WHERE id=? AND status='pending'", (key,)
-        ).rowcount:
+        if not cancel_task(db, key):
             raise HTTPException(409, "Task is not pending")
-        db.execute(
-            "UPDATE occurrences SET status='cancelled',lease=NULL,claim_token=NULL,retry_at=NULL WHERE task_id=? AND status IN ('pending','claimed')",
-            (key,),
-        )
-        event(db, "task.cancelled", key)
     return {"ok": True}
 
 
@@ -398,17 +391,14 @@ def system(_: Auth):
 @app.post(prefix + "/stop")
 def stop(_: Auth):
     with connect() as db:
-        event(db, "system.paused", "system")
-        db.execute("""UPDATE occurrences SET status='pending',lease=NULL,claim_token=NULL,
-            attempts=MAX(0,attempts-1) WHERE status='claimed'""")
-        db.execute("UPDATE approvals SET status='cancelled' WHERE status='pending'")
+        set_paused(db, True)
     return {"paused": True}
 
 
 @app.post(prefix + "/resume")
 def resume(_: Auth):
     with connect() as db:
-        event(db, "system.resumed", "system")
+        set_paused(db, False)
     return {"paused": False}
 
 

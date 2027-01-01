@@ -33,3 +33,13 @@ Idle → ringing inbound/outbound → accepted → connecting → connected → 
 
 ## Bot commands
 /start (owner enrollment), /help, /status, /tasks, /remind, /cancel, /call (when enabled), /pause, /resume. Natural language also supported; confirmation for external actions and call settings. Keep HTML/Markdown escaped and file limits enforced.
+
+## J-012 command adapter
+
+The [local adapter](../../apps/api/jarvis/telegram.py) uses the [Bot API update contract](https://core.telegram.org/bots/api#update), [long polling](https://core.telegram.org/bots/api#getupdates) and [sendMessage](https://core.telegram.org/bots/api#sendmessage). The local app starts no bot. `make test` uses a synthetic HTTP transport. No account or real send has been verified.
+
+- An optional private `.env.telegram` file (0600) supplies `TELEGRAM_OWNER_ID` (your numeric account ID), `TELEGRAM_BOT_TOKEN` and optional `TELEGRAM_TIMEZONE` (defaults to Africa/Casablanca). Keep these values out of Git and chat. Use a dedicated bot without another consumer or webhook.
+- `PYTHONPATH=apps/api uv run --frozen python -m jarvis.telegram` checks local syntax only. This cannot establish ownership or verify a token.
+- Only after authorizing live polling and owner replies, add `--poll-and-reply`. This consumes updates and may reply to recent messages. Ctrl+C stops the poller. Commands can read your tasks, add or cancel a reminder, pause or resume jobs. Do the first test on a synthetic database. Commands do not authorize arbitrary destinations.
+- The adapter accepts fresh private owner text with matching chat and sender IDs, and ignores groups, forwards, bot messages and callbacks. It commits the update ID and local changes before attempting one reply. An uncertain response is left unconfirmed to prevent duplicate sends. A connection error stops the poller. Confirm the result privately before restarting.
+- The web dashboard and bot use the same local SQLite path when launched from the same checkout. Compose has separate storage. Only the local mock worker is part of the default run.

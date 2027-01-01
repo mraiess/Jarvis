@@ -9,13 +9,13 @@
 | Gemini dashboard | Verified (read-only) | Existing Free tier project and model limits, 2026-12-31; see docs/ai/API_ACCESS.md |
 | Actual Gemini text inference | Not tested | Secure key injection + one synthetic request required |
 | Gemini Live | Not tested | Live session eligibility and audio quality required |
-| Telegram messaging | Not implemented | Owner bot credentials/allowlist required in M2 |
+| Telegram messaging | Tested with fixtures | Live owner authorization and private configuration pending |
 | Telegram native calls | Not implemented | Dedicated account and bidirectional audio spike M3 |
 | Local prototype | Verified locally | J-001–J-009, synthetic data and mock delivery |
 | VPS deployment | Not started | M5; existing VPS, no paid resources |
 
 ## Active sprint
-Sprint 1 verified on a clean local checkout. Next: J-010 requires owner-authorized free-tier inference testing. No external services have been connected.
+Sprint 1 verified on a clean local checkout. Sprint 2 offline testing is in progress. J-010 requires owner-authorized free-tier inference testing. No external services have been connected.
 
 ## Update template (append after each meaningful change)
 - Date/time:
@@ -58,3 +58,4 @@ Avoid marking mock tests as live integration verification; record both separatel
 ## Sprint 2 offline preparation
 
 - Started `feat/jarvis-m2-gemini-telegram` from `4b6b97b`. J-010 has an optional Google GenAI SDK probe, a fixed synthetic prompt, explicit free-tier and one-shot gates and safe response classification. Tested via `uv sync --frozen --extra gemini` and `.venv/bin/pytest -q` (33 passed, including 10 probe cases, HTTP transport mocked and sockets blocked for these cases). Migrating test dependencies to httpx2 resolved the earlier deprecation warning. No live call, paid fallback or project change. The project tier, model availability and real response still need the owner gate in [API access](../ai/API_ACCESS.md).
+- J-012 after `552802e` — added a separate opt-in bot poller and command handler. Ran `.venv/bin/pytest -q tests/test_telegram.py` (16 passed). Synthetic HTTP tests covered exact owner and chat ID, rejected forwards/groups/stale updates, duplicate suppression after restart or bot token rotation, uncertain outcomes, pause, cancel and secret handling. No owner credentials used, no real updates consumed, no Telegram sends. See [bot limits](../integrations/TELEGRAM_VOICE.md).

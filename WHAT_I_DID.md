@@ -31,3 +31,5 @@ Automated accessibility checks reported no findings on six sampled views. I chec
 ## Sprint 2 preparation
 
 On `feat/jarvis-m2-gemini-telegram`, I added an [optional Gemini diagnostic](docs/ai/API_ACCESS.md). Ten offline tests exercise configuration, consent, the synthetic request, error handling and reply verification. The updated test dependencies also resolved the earlier deprecation warning. Real inference remains untested and the app still uses the local provider.
+
+The [Telegram command adapter](docs/integrations/TELEGRAM_VOICE.md) is separate from normal startup. Synthetic tests covered rejecting other senders, repeated updates, delivery uncertainty and owner commands. No bot token was used and no real message was sent.

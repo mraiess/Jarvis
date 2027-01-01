@@ -97,22 +97,28 @@ def execute(db: sqlite3.Connection, command: Command, zone: str, now: datetime) 
 
 
 def converse(content: str, zone: str = "UTC", provider: Provider | None = None) -> dict:
+    with connect() as db:
+        return respond(db, content, zone, provider)
+
+
+def respond(
+    db: sqlite3.Connection, content: str, zone: str, provider: Provider | None = None
+) -> dict:
     conversation = uid()
     now = datetime.now(ZoneInfo(zone))
     provider = provider or MockProvider()
-    with connect() as db:
-        try:
-            intent = Intent.model_validate_json(provider.respond(content, now)).root
-            if intent != parse_owner(content, now):
-                raise ValueError("Command does not match owner input")
-            result = execute(db, intent, zone, now)
-        except (ValueError, TypeError, OverflowError, RecursionError):
-            event(db, "action.denied", conversation)
-            result = INVALID
-        for role, text in [("user", content), ("assistant", result)]:
-            db.execute(
-                "INSERT INTO messages VALUES(?,?,?,?,?)",
-                (uid(), conversation, role, text, time.time()),
-            )
-        event(db, "response.complete", conversation)
+    try:
+        intent = Intent.model_validate_json(provider.respond(content, now)).root
+        if intent != parse_owner(content, now):
+            raise ValueError("Command does not match owner input")
+        result = execute(db, intent, zone, now)
+    except (ValueError, TypeError, OverflowError, RecursionError):
+        event(db, "action.denied", conversation)
+        result = INVALID
+    for role, text in [("user", content), ("assistant", result)]:
+        db.execute(
+            "INSERT INTO messages VALUES(?,?,?,?,?)",
+            (uid(), conversation, role, text, time.time()),
+        )
+    event(db, "response.complete", conversation)
     return {"id": conversation, "content": result, "provider": "mock"}

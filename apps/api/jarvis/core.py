@@ -153,3 +153,25 @@ def finish(ticket: Claim, now: float) -> bool:
 def tick(now: float | None = None) -> bool:
     ticket = claim(time.time() if now is None else now)
     return bool(ticket and finish(ticket, time.time() if now is None else now))
+
+
+def set_paused(db: sqlite3.Connection, value: bool) -> None:
+    event(db, "system.paused" if value else "system.resumed", "system")
+    if value:
+        db.execute("""UPDATE occurrences SET status='pending',lease=NULL,claim_token=NULL,
+            attempts=MAX(0,attempts-1) WHERE status='claimed'""")
+        db.execute("UPDATE approvals SET status='cancelled' WHERE status='pending'")
+
+
+def cancel_task(db: sqlite3.Connection, key: str) -> bool:
+    if not db.execute(
+        "UPDATE tasks SET status='cancelled' WHERE id=? AND status='pending'", (key,)
+    ).rowcount:
+        return False
+    db.execute(
+        """UPDATE occurrences SET status='cancelled',lease=NULL,claim_token=NULL,retry_at=NULL
+        WHERE task_id=? AND status IN ('pending','claimed')""",
+        (key,),
+    )
+    event(db, "task.cancelled", key)
+    return True

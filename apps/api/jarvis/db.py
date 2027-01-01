@@ -36,6 +36,12 @@ MIGRATIONS = [
     CREATE INDEX expiry ON memories(expires);
     CREATE TABLE worker_status (id INTEGER PRIMARY KEY CHECK (id=1), last_seen REAL NOT NULL);
     """,
+    """
+    CREATE TABLE bot_updates (
+        scope TEXT NOT NULL, update_id INTEGER NOT NULL, received REAL NOT NULL,
+        status TEXT NOT NULL, PRIMARY KEY(scope, update_id));
+    CREATE INDEX bot_cursor ON bot_updates(scope,received);
+    """,
 ]
 
 

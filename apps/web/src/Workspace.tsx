@@ -128,11 +128,9 @@ export function Tasks({
   initial,
 }: { edit?: (t: Task) => void; initial?: Task } & Common) {
   const [editing, set] = useState<Task | undefined>(initial);
-  const titleRef = useRef<HTMLInputElement>(null);
   const [filter, filterBy] = useState("All");
   function begin(t: Task) {
     set(t);
-    requestAnimationFrame(() => titleRef.current?.focus());
   }
   const shown = data.tasks.filter((t) =>
     edit
@@ -271,7 +269,7 @@ export function Tasks({
             Reminder title
             <input
               name="title"
-              ref={titleRef}
+              autoFocus={!!editing}
               required
               maxLength={300}
               defaultValue={editing?.title}
@@ -358,7 +356,6 @@ export function Notebook({
   const [query, search] = useState(
     initial?.skill === "memory.find" ? initial.query : "",
   );
-  const first = useRef<HTMLInputElement>(null);
   const matches = data.memory.filter((m) =>
     (m.subject + " " + m.value)
       .toLocaleLowerCase()
@@ -403,7 +400,6 @@ export function Notebook({
                 onClick={() => {
                   clear();
                   set(m);
-                  requestAnimationFrame(() => first.current?.focus());
                 }}
               >
                 <Pencil />
@@ -468,7 +464,7 @@ export function Notebook({
             Subject
             <input
               required
-              ref={first}
+              autoFocus={!!editing}
               name="subject"
               maxLength={100}
               defaultValue={editing?.subject ?? draft?.subject}

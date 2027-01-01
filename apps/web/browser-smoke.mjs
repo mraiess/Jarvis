@@ -198,19 +198,45 @@ try {
   await btn("Send").click();
   await text("Math").waitFor();
   assert.equal(await field("Search memory").inputValue(), "Course");
+  // Select the fact immediately after the editor mounts. A deferred autofocus
+  // used to steal this selection before the browser inserted the new value.
+  await page.evaluate(() => {
+    const old = document.querySelector('textarea[name="value"]');
+    const observer = new MutationObserver(() => {
+      const next = document.querySelector('textarea[name="value"]');
+      if (next && next !== old) {
+        observer.disconnect();
+        next.focus();
+        next.select();
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
   await btn("Edit").click();
   await page.getByRole("heading", { name: "Edit memory" }).waitFor();
   const fact = page.getByRole("textbox", { name: "Fact", exact: true });
   assert.equal(await fact.inputValue(), "Math");
-  await fact.fill("Physics");
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  assert(await fact.evaluate((el) => el === document.activeElement));
+  await page.keyboard.insertText("Physics");
+  assert.equal(await fact.inputValue(), "Physics");
   const edited = page.waitForResponse(
     (response) =>
       response.request().method() === "PATCH" &&
       response.url().includes("/api/v1/memory/"),
   );
   await btn("Save memory").click();
-  assert.equal((await edited).status(), 200);
-  await text("Physics").waitFor();
+  const patch = await edited;
+  assert.equal(patch.status(), 200);
+  const payload = patch.request().postDataJSON();
+  assert.equal(payload.subject, "Course");
+  assert.equal(payload.value, "Physics");
+  await page
+    .locator("article.memory")
+    .getByText("Physics", { exact: true })
+    .waitFor();
+  const persisted = await context.request.get(url + "/api/v1/memory");
+  assert.equal((await persisted.json())[0].value, "Physics");
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "Export JSON" }).click();
   assert.equal((await download).suggestedFilename(), "jarvis-memory.json");

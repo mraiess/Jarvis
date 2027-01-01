@@ -26,9 +26,13 @@ The Sprint 2 branch `feat/jarvis-m2-gemini-telegram` includes Sprint 1 and these
 
 ## Device pairing
 
-The latest local branch is `feat/jarvis-m4-devices`. It includes the reviewed prototype and the Sprint 2 work. The live provider checks and native calls remain open. I continued with [J-017](docs/integrations/SKILLS_AUTOMATION.md#j-017-local-linux-pairing) because it depends only on the local login and permission system.
+The latest local branch is `feat/jarvis-local-recovery`. It includes the reviewed prototype and the Sprint 2 work. The live provider checks and native calls remain open. I continued with [J-017](docs/integrations/SKILLS_AUTOMATION.md#j-017-local-linux-pairing) because it depends only on the local login and permission system.
 
 The dashboard now pairs a local Linux client through a single-use code and fingerprint confirmation. It shows CPU count, load average and last contact. A stale connection hides the measurements. Revoking a device blocks further reports. The foreground client has no command execution or file access capability for the server.
+
+## Local recovery
+
+I added [encrypted manual backup and restore](docs/operations/DEPLOYMENT.md#j-022-manual-recovery-for-the-native-local-app) for small native Linux databases. A recovered copy starts paused. It keeps task and delivery history while dropping active sessions, outstanding approvals, pending Telegram sends and device registrations. I tested the process with fictional data, including a database with an open transaction. The original stayed active.
 
 ## How I checked it
 

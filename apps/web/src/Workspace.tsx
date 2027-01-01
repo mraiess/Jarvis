@@ -561,6 +561,8 @@ export function Approvals({ data, update, busy }: Common) {
 const actions: Record<string, string> = {
   "memory.propose": "Memory draft requested",
   "memory.find": "Memory search requested",
+  "recovery.snapshot": "Backup prepared with jobs paused",
+  "recovery.restored": "Restored local copy",
   "device.invited": "Device pairing code created",
   "device.claimed": "Device fingerprint ready for review",
   "device.paired": "Read-only device paired",

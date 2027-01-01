@@ -25,7 +25,7 @@ Sprint 1 verified locally after review. See PROGRESS.md for scope and verificati
 | J-019 | P1 | GitHub, calendar, Gmail reads | J-006 | Scopes limited, sources verified, disconnect works | Planned |
 | J-020 | P1 | Exact-action approval UI and external write skill | J-006/009 | Token binds recipient/content, expiry/replay denied | Planned |
 | J-021 | P1 | Mission planning and durable steps | J-005/006/011 | Multi-step resumed after restart; partial result explicit | Planned |
-| J-022 | P1 | Docker deploy and backup/restore | M1/M2 | 2 GiB budget measured; TLS/backup/rollback verified | Planned |
+| J-022 | P1 | Docker deploy and backup/restore | M1/M2 | 2 GiB budget measured; TLS/backup/rollback verified | Encrypted native local restore tested with fictional data. Deployment, resource budget, TLS and remote rollback pending |
 | J-023 | P1 | Security and release review | J-022 | No critical findings, no exposed secrets or paid defaults | Planned |
 | J-024 | P2 | Local model worker | J-017/011 | Qwen/Ollama benchmark, privacy routing and PC offline fallback | Planned |
 | J-025 | P2 | Wake word and richer voice | J-016/017 | Explicit opt-in, mic off when disabled, latency measured | Planned |

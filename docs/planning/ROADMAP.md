@@ -37,7 +37,7 @@ Gate: PC offline does not prevent server tasks; action trace correct; policy and
 ## M5 — Mission mode and operations
 - [ ] Multi-step planner, persistent mission/step lifecycle, meaningful proactive reports.
 - [ ] UI polish, agent role extensions as warranted.
-- [ ] Docker deployment on existing VPS, backups, measured usage, rollback.
+- [~] Manual encrypted local recovery tested. Docker deployment on existing VPS, backup automation, resource measurement and hosted rollback pending.
 Gate: end-to-end demo on actual deployment, security/resource tests, owner review. Avoid paid resources.
 
 ## M6 — Optional expansion

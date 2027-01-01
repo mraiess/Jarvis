@@ -54,3 +54,9 @@ device:
 	uv run --frozen python -m jarvis.device_client run
 device-fingerprint:
 	uv run --frozen python -m jarvis.device_client fingerprint
+
+.PHONY: backup restore
+backup:
+	uv run --frozen python -m jarvis.recovery backup
+restore:
+	uv run --frozen python -m jarvis.recovery restore
